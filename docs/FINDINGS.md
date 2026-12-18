@@ -104,9 +104,11 @@ be said about this one:
   integer written out in binary digits, each bit a variable of the problem. A state
   of charge is not stored anywhere: it is `S_0` plus a sum of charge and discharge
   decisions up to slot `t`, one such sum per slot, all sharing the same bits. Using
-  their penalty on it would first need the sum copied into a binary register, which
-  is an auxiliary register again. That reading is mine; the paper does not discuss
-  cumulative or multi-period constraints.
+  their penalty on it would need one of two things first: the sum copied into a
+  binary register, which is an auxiliary register again, or a substitution that
+  writes each binary digit of the sum as a polynomial in the decision bits, which
+  needs no extra variables and raises the degree well past two. That reading is
+  mine; the paper does not discuss cumulative or multi-period constraints.
 - **Theirs is higher-order; this one is quadratic.** Their penalties have up to `k`
   product terms of degree up to `k` for a `k`-bit integer, and the paper records
   that the slack-free property "may not be fully preserved after quadratization".
