@@ -264,9 +264,9 @@ intractability.
 
 Every study here was **pre-registered before it ran** (`docs/plans/` then
 `docs/results/`), and the sweep scripts refuse to run against an uncommitted plan, so
-the ordering is checkable in `git log` rather than asserted. **Four write-ups report
+the ordering is checkable in `git log` rather than asserted. **Five write-ups report
 a registered prediction falsified in their verdict line**;
-[`PREDICTIONS.md`](PREDICTIONS.md) scores all **26** registered predictions, **8** of
+[`PREDICTIONS.md`](PREDICTIONS.md) scores all **29** registered predictions, **10** of
 them falsified. Every number in every write-up is pinned by a test to the artifact
 that produced it, and the limiting sentences —
 the caveats — are pinned too, because a document that keeps its findings and loses

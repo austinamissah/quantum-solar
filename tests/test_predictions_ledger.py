@@ -50,7 +50,7 @@ LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 VERDICTS = {"held", "falsified", "rule verdict", "not run"}
 WORDS = {"four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
-         "thirteen": 13, "fourteen": 14, "twenty-six": 26}
+         "thirteen": 13, "fourteen": 14, "fifteen": 15, "twenty-six": 26, "twenty-nine": 29}
 README_TEXT = (ROOT / "README.md").read_text()
 README_SENTENCE = re.compile(
     r"(\w[\w-]*) predictions were registered across (\w+) pre-registrations before the "
@@ -111,10 +111,10 @@ def check_header_tally(pred_text: str) -> None:
 def check_prose_agrees(pred_text: str, findings_text: str, results: Path = RESULTS) -> None:
     """The ledger against every count stated in prose elsewhere in the repository."""
     flat = flatten(findings_text)
-    assert "Four write-ups report a registered prediction falsified" in flat, (
+    assert "Five write-ups report a registered prediction falsified" in flat, (
         "FINDINGS.md no longer states the write-up count in the pinned form")
-    assert len(writeups_headlining_a_falsification(results)) == 4, (
-        "the number of write-ups headlining a falsification is not four")
+    assert len(writeups_headlining_a_falsification(results)) == 5, (
+        "the number of write-ups headlining a falsification is not five")
 
     stated = re.search(r"scores all \*\*(\d+)\*\* registered predictions, "
                        r"\*\*(\d+)\*\* of them falsified", flat)
@@ -138,7 +138,7 @@ def check_logbook_size(dec_text: str) -> None:
 def test_there_are_rows_to_check():
     """Guard the guard: a parser that matched nothing would pass every test below."""
     assert len(ROWS) >= 20, f"parsed only {len(ROWS)} rows; the table did not parse"
-    assert len(list(PLANS.glob("*.md"))) == 14
+    assert len(list(PLANS.glob("*.md"))) == 15
 
 
 def test_every_plan_file_is_scored():
@@ -188,10 +188,10 @@ def test_the_header_tally_matches_the_rows():
 
 def test_the_header_tally_guard_catches_a_perturbed_count():
     """Guard the guard: move one count in the header and the check must fail."""
-    original = "8 falsified"
+    original = "10 falsified"
     assert original in PRED_TEXT, "the header phrasing moved; this mutation tests nothing"
     with pytest.raises(AssertionError, match="header 'falsified'"):
-        check_header_tally(PRED_TEXT.replace(original, "7 falsified"))
+        check_header_tally(PRED_TEXT.replace(original, "9 falsified"))
 
 
 def test_the_header_tally_guard_catches_a_flipped_verdict():
@@ -209,7 +209,7 @@ def test_findings_and_the_ledger_agree_on_both_counts():
 
 
 def test_the_prose_guard_catches_a_perturbed_prediction_count():
-    original = "registered predictions, **8** of"
+    original = "registered predictions, **10** of"
     assert original in FINDINGS_TEXT, "the FINDINGS sentence moved; this tests nothing"
     with pytest.raises(AssertionError, match="prose falsified count"):
         check_prose_agrees(PRED_TEXT, FINDINGS_TEXT.replace(
@@ -239,21 +239,21 @@ def test_the_readme_sentence_agrees_with_the_ledger():
 
 
 def test_the_readme_guard_catches_a_perturbed_count():
-    original = "eight were falsified"
+    original = "ten were falsified"
     assert original in README_TEXT, "the README sentence moved; this mutation tests nothing"
     with pytest.raises(AssertionError, match="README falsified"):
         check_readme_agrees(PRED_TEXT, README_TEXT.replace(original, "four were falsified"))
 
 
 def test_the_prose_guard_catches_a_perturbed_writeup_count(tmp_path):
-    """Add a write-up that headlines a falsification and the four must stop matching."""
+    """Add a write-up that headlines a falsification and the five must stop matching."""
     fake = tmp_path / "results"
     fake.mkdir()
     for src in RESULTS.glob("*.md"):
         (fake / src.name).write_text(src.read_text())
-    assert len(writeups_headlining_a_falsification(fake)) == 4
+    assert len(writeups_headlining_a_falsification(fake)) == 5
     (fake / "invented-study.md").write_text("# Invented\n\nVerdict: FALSIFIED.\n")
-    with pytest.raises(AssertionError, match="is not four"):
+    with pytest.raises(AssertionError, match="is not five"):
         check_prose_agrees(PRED_TEXT, FINDINGS_TEXT, fake)
 
 
@@ -275,6 +275,7 @@ def test_the_falsified_rows_land_where_their_writeups_report_them():
     expected = {
         "basin-structure.md": 1,
         "basin-structure-reps2.md": 1,
+        "gate-count-study.md": 2,
         "hardware-run-depth.md": 2,
         "hardware-run-depth-replication.md": 1,
         "hardware-run-encoding.md": 2,
@@ -289,9 +290,9 @@ def test_the_falsified_rows_land_where_their_writeups_report_them():
 
 
 def test_not_run_is_empty_and_says_why():
-    """All fourteen plans ran; the declined experiment never reached a plan file."""
+    """All fifteen plans ran; the declined experiment never reached a plan file."""
     assert tally(ROWS)["not run"] == 0
-    assert "*not run* is empty: all fourteen plans ran" in flatten(PRED_TEXT)
+    assert "*not run* is empty: all fifteen plans ran" in flatten(PRED_TEXT)
     assert "DECISIONS.md" in PRED_TEXT
 
 
