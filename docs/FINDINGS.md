@@ -84,6 +84,45 @@ A 2026 survey of quantum computing for unit commitment — the application area 
 exactly this constraint structure — records no encoding carrying a proved
 containment of this kind.
 
+**A later paper proves the stronger statement, for a different object.** Mochida and
+Yasuda, *Compact Slack-Free Penalty Functions for Inequality Constraints in
+Higher-Order Unconstrained Binary Optimization* (arXiv:2611.25102, 18 November 2026),
+construct a penalty for `X ≤ U`, `L ≤ X` and `L ≤ X ≤ U` on a binary-encoded integer
+`X` directly from the bits of the threshold, with no slack variables, and prove by
+induction that it vanishes **if and only if** the constraint holds. In their words
+the result is a penalty "whose zero-energy set coincides exactly with the feasible
+set". It postdates the first release here by nearly three months, so it is not prior art,
+but it is the nearest published statement of the same kind and it changes what can
+be said about this one:
+
+- **A proved zero-set guarantee for a slack-free inequality penalty is not unique to
+  this repository.** Theirs is also the stronger of the two: an equality of sets.
+  The guarantee here is a containment. Pinning the state of charge also removes
+  feasible schedules, the ones that hold charge across a checkpoint, and that loss
+  is what [`results/slack-free-encoding.md`](results/slack-free-encoding.md) prices.
+- **Their variable is a register; this one is a running sum.** Their `X` is an
+  integer written out in binary digits, each bit a variable of the problem. A state
+  of charge is not stored anywhere: it is `S_0` plus a sum of charge and discharge
+  decisions up to slot `t`, one such sum per slot, all sharing the same bits. Using
+  their penalty on it would need one of two things first: the sum copied into a
+  binary register, which is an auxiliary register again, or a substitution that
+  writes each binary digit of the sum as a polynomial in the decision bits, which
+  needs no extra variables and raises the degree well past two. That reading is
+  mine; the paper does not discuss cumulative or multi-period constraints.
+- **Theirs is higher-order; this one is quadratic.** Their penalties have up to `k`
+  product terms of degree up to `k` for a `k`-bit integer, and the paper records
+  that the slack-free property "may not be fully preserved after quadratization".
+  Unbanded, `Checkpoint` is an equality penalty of degree two on the decision bits,
+  the form QAOA's cost layer takes directly.
+- **Theirs is a construction; nothing in it is run.** The paper verifies its zero
+  sets exhaustively at `k = 6` and reports no solver or hardware comparison, which
+  it lists among its limitations.
+
+So the surviving claim is narrower by one more step: not "a slack-free inequality
+penalty with a proved zero set", which now exists in general form for threshold
+constraints, but a **quadratic** one for a **running-sum** constraint, by
+containment, enforced at construction.
+
 **What it costs when the guarantee is absent, measured.** At a penalty weight below
 the soundness threshold, the QUBO's own minimum-energy assignment is infeasible — and
 the standard metric cannot tell:
@@ -251,3 +290,13 @@ nearest prior art to the leg-1 claim was one citation hop from a document alread
 hand, which is precisely the gap "no citation-graph traversal was done" describes. The
 claim was narrowed on finding it: slack removal and the qubit saving are no longer
 claimed as new, and what remains is the containment property alone.
+
+**Extended 2026-12-18.** Mochida and Yasuda (arXiv:2611.25102) came from a search for
+2026 work on slack-free penalties, run with an AI assistant, and the paper was then
+read in full. It was submitted on 18 November 2026, after every release of this
+repository to date, and is positioned under Leg 1 above. Two other 2026 preprints
+turned up by the same search were not read and are not characterized here:
+arXiv:2610.04908 (custom penalties through a Walsh-Hadamard transform) and
+arXiv:2606.25117 (penalty weights scheduled as variational parameters). Both concern
+slack-free handling of inequality constraints in QAOA and either could bear on this
+claim.
