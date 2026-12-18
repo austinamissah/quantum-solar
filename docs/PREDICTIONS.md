@@ -6,13 +6,13 @@ the write-up that resolved it. A plan that registered two predictions has two ro
 resolves, and the counts match the prose in [`FINDINGS.md`](FINDINGS.md).
 
 *held* and *falsified* are decided at the definition the plan pinned. *rule verdict*
-marks the five studies that registered a decision rule rather than a directional
+marks the six studies that registered a decision rule rather than a directional
 claim; the rule's own verdict word is quoted in the outcome column, and the value is
-never used where a falsification condition was met. *not run* is empty: all fourteen
+never used where a falsification condition was met. *not run* is empty: all fifteen
 plans ran. The experiment I designed, costed and declined never had a plan file; it
 is in [`DECISIONS.md`](DECISIONS.md).
 
-**Counts: 26 predictions — 13 held, 8 falsified, 5 rule verdicts, 0 not run.**
+**Counts: 29 predictions — 13 held, 10 falsified, 6 rule verdicts, 0 not run.**
 
 | plan | what was predicted | what happened | verdict | result |
 |---|---|---|---|---|
@@ -20,6 +20,9 @@ is in [`DECISIONS.md`](DECISIONS.md).
 | [basin-structure-reps2.md](plans/basin-structure-reps2.md) | P1: at reps=2 the single-basin regime does not survive, so basin count at α\* exceeds 1 | 15 basins at α\*, and 11 is the smallest count anywhere on the ladder | **held** | [basin-structure-reps2.md](results/basin-structure-reps2.md) |
 | [basin-structure-reps2.md](plans/basin-structure-reps2.md) | P2: the best of 40 tunings at α\* stays below the 0.078125 bar | one tuning reached 0.07952 | **falsified** | [basin-structure-reps2.md](results/basin-structure-reps2.md) |
 | [eval-censoring.md](plans/eval-censoring.md) | a verdict ladder on the censored-cell count and the median mass shift, not a directional claim | ladder fired: 16 of 36 α\* cells at the cap, and censored cells moved a median 100% against a 10% threshold, so every α\* mass is a lower bound | *rule verdict* | [eval-censoring.md](results/eval-censoring.md) |
+| [gate-count-study.md](plans/gate-count-study.md) | P1: native RZZ gates on heavy-hex remove at least 20% of the 6-slot circuit's two-qubit gates at level 3 | 6.3%, 277 to 259.5; the saving is 21.0% at level 1, where the `cz` baseline has not yet been optimized | **falsified** | [gate-count-study.md](results/gate-count-study.md) |
+| [gate-count-study.md](plans/gate-count-study.md) | P2: a square lattice with `cz` removes at least 15% at level 3 | 13.0%, 277 to 241 | **falsified** | [gate-count-study.md](results/gate-count-study.md) |
+| [gate-count-study.md](plans/gate-count-study.md) | a decision rule: the free-plan arm's median count at level 1 against 290, the largest count flown | "WITHIN FLOWN RANGE": 271.5, with all 20 seeds between 252 and 288; the write-up records that this is not a case for submitting the circuit | *rule verdict* | [gate-count-study.md](results/gate-count-study.md) |
 | [hardware-run.md](plans/hardware-run.md) | device-noise distance rises with transpiled two-qubit gate count | monotonic across 37, 77, 124 and 290 gates: 0.119, 0.203, 0.383, 0.459 | **held** | [experiment_hardware.ipynb](../notebooks/experiment_hardware.ipynb) |
 | [hardware-run.md](plans/hardware-run.md) | H1: at each size, reps=1 hardware optimal mass is at least reps=2's; refuted, the plan says, if reps=2 exceeds reps=1 | reps=1 won at 2 slots and reps=2 at 3 slots, which is the stated refutation; the notebook's first reading, "partially supported at best", is corrected in place; the 3-slot counts sit at the shot floor (1 and 9 of 4096) and the ordering mirrors the ideal one, which bounds what the result says about depth | **falsified** | [experiment_hardware.ipynb](../notebooks/experiment_hardware.ipynb) |
 | [hardware-run-depth.md](plans/hardware-run-depth.md) | primary: a dead heat on hardware optimal mass, the depolarizing model's +0.000003, against a 0.00765 threshold | +0.03613, and +0.03320 on the second replicate | **falsified** | [hardware-run-depth.md](results/hardware-run-depth.md) |
@@ -53,8 +56,9 @@ before submission. The amended form is the one that failed. The same plan was al
 amended to real-backend gate counts before submission, which widened the predicted
 separation slightly.
 
-Four write-ups headline a falsification in their verdict line, which is the number
-`FINDINGS.md` and the README give. Counted per prediction there are eight: both
+Five write-ups headline a falsification in their verdict line, which is the number
+`FINDINGS.md` and the README give. Counted per prediction there are ten: both predictions in
+`gate-count-study.md` failed under one verdict line, both
 secondaries in `hardware-run-encoding.md` failed under headings that name the noise
 model rather than the prediction, and H1 in `hardware-run.md` met its own refutation
 condition, which the notebook first recorded as "partially supported at best" and
