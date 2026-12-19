@@ -60,6 +60,23 @@ budget-limited lower bound and swings with α in the third decimal, so three
 significant figures claim more than was measured (the qualification is in
 [`slack-free-encoding.md`](results/slack-free-encoding.md)).
 
+![QAOA output distribution at both penalty weights](figures/web/penalty_weight.png)
+
+Same problem, same encoding, same circuit, same optimizer, same seed — only the
+penalty scale differs. At the rule-of-thumb weight the single most likely output is
+a plan that **charges and discharges in the same hour**, which no battery can do;
+rescaled to `α*`, the best schedule becomes the most likely output instead. The size
+of that swing is optimizer-path-sensitive, so it is stated as what holds across runs
+rather than as one factor: `α*` lifts the optimum to **~0.14 (~9× uniform)** in every
+run, while the default weight leaves it anywhere from **~0.001 to ~0.04**, depending
+on which of two near-tied COBYLA basins wins at `maxiter=200` — a separation of
+**≥4×**. The committed figure above is the reference run where the default weight
+landed in its worst basin (0.0011 → **131×** on the exact minimum-energy state, the
+metric reported elsewhere here).
+Regenerate with `python scripts/make_penalty_weight_figure.py`. On the instance drawn
+there, α\* is 0.0217; across these instances the default weight is ~46–48× the span
+of the actual electricity cost.
+
 **If you take one thing from this document, take this:** for any constrained
 problem you hand to a variational quantum algorithm, compute the ratio between
 your constraint penalties and the spread of your actual objective. If it is much
@@ -97,6 +114,10 @@ Then I looked at the data from a run that had already happened:
 Degradation tracks **gate count**, monotonically, across a 7.8× range. Qubit count
 takes two values and explains nothing — circuits A and B have identical qubit
 counts and differ by 71% in degradation.
+
+![Hardware degradation against gate count and against qubit count](figures/web/gates_vs_qubits.png)
+
+Regenerate with `python scripts/make_gates_vs_qubits_figure.py`.
 
 Gates matter because each two-qubit gate is a physical operation with an error
 rate (~0.3–1% on current hardware), and errors compound multiplicatively. A qubit

@@ -16,6 +16,16 @@ budget, against a pre-registered threshold of 10%. Every α\* mass value in
 [`slack-free-encoding.md`](slack-free-encoding.md) is therefore a **lower bound**,
 and the numbers there are conservative rather than wrong.
 
+Measured exactly rather than by sampling, the α\* weight is worth **4–20x uniform
+random at every size tested (T=2..5), with no decay as the problem grows** —
+against roughly parity, collapsing at T=5, at the default weight. An earlier
+chart concluded there was "no measurable quantum advantage as the problem scales
+up"; that was an artifact of a metric that reads zero below one part in 4096
+combined with the mis-scaled weight, and is retracted. The bar is a low one —
+`dp_solve` returns the exact optimum for every one of these instances in
+microseconds — so this measures concentration, not advantage. Figure:
+`docs/figures/web/mass_ratio_exact.png`.
+
 ---
 
 ## 0. The metric had never run at the sizes it was being asked about

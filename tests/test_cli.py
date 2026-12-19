@@ -54,13 +54,13 @@ def test_runs_without_network_or_api_key(monkeypatch, capsys):
 
 @pytest.mark.parametrize("round_trip,export_ratio,expected", [
     # (no_system, solar_only, optimized, solar_savings, battery_savings)
-    # Every figure below is measured, not derived. The README states the anchors
+    # Every figure below is measured, not derived. The named document states the anchors
     # marked; the remaining components are pinned from the same run so the whole
     # split is locked rather than just the two numbers that got published.
     (1.00, 1.00, (1747.83, 777.22, 321.50, 970.61, 455.72)),    # README: the table
     (0.90, 1.00, (1747.83, 777.22, 372.94, 970.61, 404.28)),    # README: battery $404.28
-    (0.90, 0.10, (1747.83, 1178.69, 691.75, 569.14, 486.94)),   # README: battery $486.94
-    (1.00, 0.10, (1747.83, 1178.69, 670.06, 569.14, 508.62)),   # README: solar $569.14
+    (0.90, 0.10, (1747.83, 1178.69, 691.75, 569.14, 486.94)),   # capacity-rate-sensitivity.md: battery $486.94
+    (1.00, 0.10, (1747.83, 1178.69, 670.06, 569.14, 508.62)),   # capacity-rate-sensitivity.md: solar $569.14
 ])
 def test_annual_split_matches_the_readme(snapshot, round_trip, export_ratio, expected):
     """The three-way split the README quotes, recomputed from committed data."""

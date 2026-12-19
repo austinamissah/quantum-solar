@@ -51,7 +51,8 @@ LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 VERDICTS = {"held", "falsified", "rule verdict", "not run"}
 WORDS = {"four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
          "thirteen": 13, "fourteen": 14, "fifteen": 15, "twenty-six": 26, "twenty-nine": 29}
-README_TEXT = (ROOT / "README.md").read_text()
+#: The sentence under the process figure. It sat in the README until the figure and
+#: its paragraph moved into the ledger itself.
 README_SENTENCE = re.compile(
     r"(\w[\w-]*) predictions were registered across (\w+) pre-registrations before the "
     r"runs they describe; (\w+) were falsified and (\w+) resolved by a decision rule")
@@ -281,11 +282,12 @@ def test_the_prose_guard_catches_a_perturbed_prediction_count():
 
 
 def check_readme_agrees(pred_text: str, readme_text: str) -> None:
-    """The README sentence under the process figure, against the ledger rows.
+    """The sentence under the process figure, against the ledger rows.
 
-    This sentence used to read "Fourteen predictions were registered", which counted
-    plan files; it sits directly under a figure that now counts predictions, so it is
-    the restatement most likely to drift back.
+    It now lives in PREDICTIONS.md beside the figure, moved from the README with this
+    check. It used to read "Fourteen predictions were registered", which counted plan
+    files; it sits directly under a figure that counts predictions, so it is the
+    restatement most likely to drift back.
     """
     m = README_SENTENCE.search(flatten(readme_text))
     assert m, "README no longer states the prediction counts in the pinned form"
@@ -299,14 +301,14 @@ def check_readme_agrees(pred_text: str, readme_text: str) -> None:
 
 
 def test_the_readme_sentence_agrees_with_the_ledger():
-    check_readme_agrees(PRED_TEXT, README_TEXT)
+    check_readme_agrees(PRED_TEXT, PRED_TEXT)
 
 
 def test_the_readme_guard_catches_a_perturbed_count():
     original = "ten were falsified"
-    assert original in README_TEXT, "the README sentence moved; this mutation tests nothing"
+    assert original in PRED_TEXT, "the sentence moved; this mutation tests nothing"
     with pytest.raises(AssertionError, match="README falsified"):
-        check_readme_agrees(PRED_TEXT, README_TEXT.replace(original, "four were falsified"))
+        check_readme_agrees(PRED_TEXT, PRED_TEXT.replace(original, "four were falsified"))
 
 
 def test_the_prose_guard_catches_a_perturbed_writeup_count(tmp_path):

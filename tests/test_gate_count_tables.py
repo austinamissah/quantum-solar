@@ -268,9 +268,9 @@ def test_the_plan_still_registers_what_was_scored():
 
 
 #: Where the older "No encoding makes it submittable" sentence points at this study,
-#: and the link each file uses to reach the write-up.
+#: and the link the file uses to reach the write-up. The README carried a second copy
+#: until it was cut down to link to LESSONS section 2.
 POINTERS = {
-    "README.md": "(docs/results/gate-count-study.md)",
     "docs/LESSONS.md": "(results/gate-count-study.md)",
 }
 

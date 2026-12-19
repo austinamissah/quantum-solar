@@ -66,3 +66,20 @@ model rather than the prediction, and H1 in `hardware-run.md` met its own refuta
 condition, which the notebook first recorded as "partially supported at best" and
 now corrects in place. The test
 pins both numbers; they count different things.
+
+## The process figure
+
+![Timeline of pre-registrations, reported results, hardware runs and commit activity](figures/web/process.png)
+
+The build order, and what was put in place to catch each stage being wrong. Each
+stage rests on the one before it and none was trusted on its own: the classical
+solver is checked against brute-force enumeration, QAOA against the exact optimum,
+the encodings against brute force again, the fast statevector against Qiskit, the
+sizing rule at all 56 swept points. Twenty-nine predictions were registered across
+fifteen pre-registrations before the runs they describe; ten were falsified and
+six resolved by a decision rule rather than a directional claim. Eight of seventeen
+write-ups carry a correction or a retraction, and one hardware experiment was
+designed, costed, and then not run. The stage order is not asserted:
+`scripts/make_process_figure.py` refuses to draw unless each stage's modules first
+appear in the repository no earlier than the previous stage's, so a tidier story
+than the one that happened fails instead of printing.
