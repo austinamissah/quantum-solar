@@ -116,6 +116,14 @@ level 3 — the gap holds at either setting, and the mixed pairing was the only 
 wrong. That is this document's own §6 rule ("make comparisons differ in exactly one
 thing") failing on the document itself.
 
+*"No encoding makes it submittable" holds for encodings.* A later compile-only
+study changed the gate basis instead: with native RZZ gates the fractional-gate arm
+compiles the same 6-slot circuit to a median of **271.5** two-qubit gates at
+`optimization_level=1`, the level the table above uses. That is under 290 but still
+not a case for submitting, because circuit D at 290 had already produced almost no
+usable signal. The counts are in
+[`results/gate-count-study.md`](results/gate-count-study.md).
+
 **Lesson: find out what actually limits you before optimizing anything.** Fifteen
 minutes with the existing data would have reordered the whole project.
 

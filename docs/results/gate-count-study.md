@@ -78,6 +78,21 @@ reversal is explained here. The real day ran on 5 seeds rather than 20, and at l
 1 the same two arms are 18.6% and 15.5% below the baseline, so the reversals are
 specific to level 3.
 
+Per-seed counts on the real day at level 3, reps=1:
+
+| seed | heavy-hex `cz` | heavy-hex RZZ | square `cz` |
+|---:|---:|---:|---:|
+| 0 | 4520 | 5140 | 4822 |
+| 1 | 4293 | 5101 | 4593 |
+| 2 | 4312 | 5056 | 4889 |
+| 3 | 4681 | 5131 | 4828 |
+| 4 | 4886 | 5194 | 4850 |
+
+The heavy-hex RZZ reversal is not one seed moving a median: that arm is above the
+`cz` baseline on all 5 seeds, and its smallest count, 5056, is above the baseline's
+largest, 4886. The square lattice with `cz` is above the baseline on 4 of 5 seeds.
+Both reversals remain unexplained.
+
 **Topology and basis compound.** The square lattice with native RZZ removes 30.7% of
 the 6-slot circuit at level 3 and 42.4% at level 1. At level 1 that is the sum of
 the two separate effects, to within 0.1 points on every row. At level 3 it is more
