@@ -290,7 +290,7 @@ result.battery_savings                            # $/yr from the battery alone
 
 ## Environment & Commands
 
-A virtualenv already exists at `.venv` (Python 3.12).
+The commands assume a virtualenv at `.venv` (Python 3.12 or newer; CI runs 3.12).
 
 ```bash
 source .venv/bin/activate         # activate the environment
