@@ -186,6 +186,39 @@ def check_prose(doc: str) -> None:
         assert value in flat, f"{value} is in the data and not in the write-up"
 
 
+def check_seed_table(doc: str) -> None:
+    """The real day's level-3 per-seed rows, and the sentences that summarize them."""
+    real = "T24/cp5band (real day)"
+    arms = (ARMS[0], ARMS[1], ARMS[2])
+    lead_in = "Per-seed counts on the real day at level 3, reps=1:"
+    assert lead_in in doc, "the per-seed table's lead-in is gone"
+    lines = doc[doc.index(lead_in):].splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith("| seed"))
+    header = [c.strip() for c in lines[start].strip().strip("|").split("|")]
+    assert header == ["seed", "heavy-hex `cz`", "heavy-hex RZZ", "square `cz`"]
+    rows = []
+    for line in lines[start + 2:]:
+        if not line.startswith("|"):
+            break
+        rows.append([int(c) for c in line.strip().strip("|").split("|")])
+    per_arm = [counts(real, 1, t, b, 3) for t, b in arms]
+    assert rows == [[seed, *(c[i] for c in per_arm)]
+                    for i, seed in enumerate(DATA["real_seeds"])], (
+        "per-seed rows are not the stored counts, seed for seed")
+
+    base, rzz, square = per_arm
+    flat = flatten(doc)
+    m = re.search(r"that arm is above the `cz` baseline on all (\d+) seeds, and its smallest "
+                  r"count, (\d+), is above the baseline's largest, (\d+)", flat)
+    assert m, "the per-seed RZZ sentence is gone"
+    assert [int(g) for g in m.groups()] == [len(base), min(rzz), max(base)]
+    assert min(rzz) > max(base), "the sentence says the arms do not overlap; they do"
+    m = re.search(r"The square lattice with `cz` is above the baseline on (\d+) of (\d+) seeds",
+                  flat)
+    assert m, "the per-seed square-lattice sentence is gone"
+    assert [int(g) for g in m.groups()] == [sum(s > b for s, b in zip(square, base)), len(base)]
+
+
 #: The sentences that bound the result. Each is asserted whole.
 CAVEATS = (
     "WITHIN FLOWN RANGE is not a case for submitting the 6-slot circuit.",
@@ -193,6 +226,7 @@ CAVEATS = (
     "The square-lattice columns are a connectivity counterfactual.",
     "The real day stays far out of reach in every arm.",
     "Neither reversal is explained here.",
+    "Both reversals remain unexplained.",
 )
 
 
@@ -202,7 +236,7 @@ def check_caveats(doc: str) -> None:
         assert sentence in flat, f"caveat dropped: {sentence!r}"
 
 
-CHECKS = (check_tables, check_verdicts, check_prose, check_caveats)
+CHECKS = (check_tables, check_verdicts, check_prose, check_seed_table, check_caveats)
 
 
 @pytest.mark.parametrize("check", CHECKS, ids=lambda f: f.__name__)
@@ -233,6 +267,47 @@ def test_the_plan_still_registers_what_was_scored():
     assert "`T6/cp3band` at reps=1" in flat
 
 
+#: Where the older "No encoding makes it submittable" sentence points at this study,
+#: and the link each file uses to reach the write-up.
+POINTERS = {
+    "README.md": "(docs/results/gate-count-study.md)",
+    "docs/LESSONS.md": "(results/gate-count-study.md)",
+}
+
+
+def check_pointer(text: str, link: str) -> None:
+    """The free-plan figure restated beside the sentence, with its level and its bound."""
+    flat = flatten(text)
+    assert "No encoding makes it submittable" in flat, "the sentence the pointer follows is gone"
+    tail = flat[flat.index("No encoding makes it submittable"):]
+    _, _, flown = plan_thresholds()
+    free = med(PRIMARY, 1, "heavy_hex", "fractional", 1)
+    m = re.search(r"holds for encodings\..{0,200}?fractional-gate arm.{0,80}?median of "
+                  r"\*{0,2}([\d.]+)\*{0,2} two-qubit gates at `optimization_level=(\d)`.{0,60}?"
+                  r"under (\d+) but still not a case for submitting", tail)
+    assert m, "the pointer no longer states the count, its level and the bound"
+    assert (float(m.group(1)), int(m.group(2)), int(m.group(3))) == (free, 1, flown)
+    assert free <= flown, "'under' no longer describes the count"
+    assert link in tail[m.end():m.end() + 250], "the pointer lost its link to the write-up"
+
+
+@pytest.mark.parametrize("relative", POINTERS)
+def test_the_submittable_sentence_points_here(relative):
+    text = (ROOT / relative).read_text()
+    check_pointer(text, POINTERS[relative])
+    for old, new in (("271.5", "261.5"), ("`optimization_level=1`, ", "`optimization_level=3`, "),
+                     ("but still not a case for", "and so a case for"),
+                     ("gate-count-study.md", "gate-count.md")):
+        # Mutate inside the pointer only: other passages quote these strings too.
+        start = text.index("holds for encodings.")
+        head, body = text[:start], text[start:start + 700]
+        pattern = r"\s+".join(re.escape(word) for word in old.split(" "))
+        mutated, hits = re.subn(pattern, new, body)
+        assert hits, f"{relative}: {old!r} is not in the pointer"
+        with pytest.raises(AssertionError):
+            check_pointer(head + mutated + text[start + 700:], POINTERS[relative])
+
+
 # --- mutations: each breaks one thing a check claims to protect ----------------
 
 MUTATIONS = [
@@ -255,6 +330,14 @@ MUTATIONS = [
     ("gate-kind caveat dropped", check_caveats, "**One `rzz` is counted as one `cz`.**", ""),
     ("unexplained reversal claimed explained", check_caveats,
      "Neither\nreversal is explained here.", ""),
+    ("a per-seed count moved", check_seed_table, "| 2 | 4312 | 5056 | 4889 |",
+     "| 2 | 4312 | 5046 | 4889 |"),
+    ("per-seed rows reordered", check_seed_table,
+     "| 0 | 4520 | 5140 | 4822 |\n| 1 | 4293 | 5101 | 4593 |",
+     "| 0 | 4293 | 5101 | 4593 |\n| 1 | 4520 | 5140 | 4822 |"),
+    ("square-lattice seed tally inflated", check_seed_table, "on 4 of 5 seeds", "on 5 of 5 seeds"),
+    ("per-seed reversal claimed explained", check_caveats,
+     "Both reversals remain unexplained.", ""),
 ]
 
 

@@ -494,7 +494,13 @@ of them (3 slots, 2 layers, 290 gates), which had already returned almost no
 usable signal. (At the more aggressive `optimization_level=3` the pair is 269
 against 237; the gap holds either way, but the two settings must not be mixed.)
 **No encoding makes it submittable**, and fifteen minutes with data already in hand
-would have said so. Regenerate with
+would have said so. (The sentence holds for encodings. A later compile-only study
+changes the gate basis instead: with native RZZ gates the fractional-gate arm
+compiles the same 6-slot circuit to a median of 271.5 two-qubit gates at
+`optimization_level=1`, which is under 290 but still not a case for submitting,
+since the circuit that flew at 290 returned almost no usable signal. See
+[`docs/results/gate-count-study.md`](docs/results/gate-count-study.md).)
+Regenerate with
 `python scripts/make_gates_vs_qubits_figure.py`; the account is
 [`docs/LESSONS.md`](docs/LESSONS.md) §2.
 
