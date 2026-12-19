@@ -2,7 +2,7 @@
 
 **Exploratory and post hoc, not scored.** Compilation only, 52-qubit real day,
 reps=1, seeds 0 to 4, Qiskit 2.6.3.
-[Plan](../plans/real-day-level3-reversal.md); `scripts/real_day_level3_reversal.py`.
+[Plan](../plans/real-day-level3-reversal.md), [data](real_day_level3_reversal.json).
 
 ## Verdict: none of the plan's five outcomes occurred
 

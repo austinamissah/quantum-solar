@@ -1,0 +1,947 @@
+{
+ "plan_commit": "b6cd6fd44825e13b4ac6787cbcd9d7d5d7292ada",
+ "qiskit": "2.6.3",
+ "qiskit_ibm_runtime": "0.53.0",
+ "circuit": "T24/cp5band (real day)",
+ "reps": 1,
+ "qubits": 52,
+ "interactions": 1228,
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "levels": [
+  1,
+  3
+ ],
+ "key": "topology|routing basis|level|seed",
+ "guard": {
+  "checked": 40,
+  "mismatches": 0
+ },
+ "cells": {
+  "heavy_hex|cz|1|0": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1400
+   },
+   "swaps": 1400,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 6656,
+    "by_gate": {
+     "cz": 6656,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 5428,
+    "by_gate": {
+     "cz": 4200,
+     "rzz": 1228
+    }
+   }
+  },
+  "heavy_hex|cz|1|1": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1377
+   },
+   "swaps": 1377,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 6587,
+    "by_gate": {
+     "cz": 6587,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 5359,
+    "by_gate": {
+     "cz": 4131,
+     "rzz": 1228
+    }
+   }
+  },
+  "heavy_hex|cz|1|2": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1359
+   },
+   "swaps": 1359,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 6533,
+    "by_gate": {
+     "cz": 6533,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 5305,
+    "by_gate": {
+     "cz": 4077,
+     "rzz": 1228
+    }
+   }
+  },
+  "heavy_hex|cz|1|3": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1285
+   },
+   "swaps": 1285,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 6311,
+    "by_gate": {
+     "cz": 6311,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 5083,
+    "by_gate": {
+     "cz": 3855,
+     "rzz": 1228
+    }
+   }
+  },
+  "heavy_hex|cz|1|4": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1391
+   },
+   "swaps": 1391,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 6629,
+    "by_gate": {
+     "cz": 6629,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 5401,
+    "by_gate": {
+     "cz": 4173,
+     "rzz": 1228
+    }
+   }
+  },
+  "heavy_hex|cz|3|0": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1304
+   },
+   "swaps": 1304,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4520,
+    "by_gate": {
+     "cz": 4520,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 5140,
+    "by_gate": {
+     "cz": 3912,
+     "rzz": 1228
+    }
+   }
+  },
+  "heavy_hex|cz|3|1": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1291
+   },
+   "swaps": 1291,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4293,
+    "by_gate": {
+     "cz": 4293,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 5101,
+    "by_gate": {
+     "cz": 3873,
+     "rzz": 1228
+    }
+   }
+  },
+  "heavy_hex|cz|3|2": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1276
+   },
+   "swaps": 1276,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4312,
+    "by_gate": {
+     "cz": 4312,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 5056,
+    "by_gate": {
+     "cz": 3828,
+     "rzz": 1228
+    }
+   }
+  },
+  "heavy_hex|cz|3|3": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1301
+   },
+   "swaps": 1301,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4681,
+    "by_gate": {
+     "cz": 4681,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 5131,
+    "by_gate": {
+     "cz": 3903,
+     "rzz": 1228
+    }
+   }
+  },
+  "heavy_hex|cz|3|4": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1322
+   },
+   "swaps": 1322,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4886,
+    "by_gate": {
+     "cz": 4886,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 5194,
+    "by_gate": {
+     "cz": 3966,
+     "rzz": 1228
+    }
+   }
+  },
+  "heavy_hex|fractional|1|0": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1400
+   },
+   "swaps": 1400,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5428,
+    "by_gate": {
+     "cz": 4200,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 6656,
+    "by_gate": {
+     "cz": 6656,
+     "rzz": 0
+    }
+   }
+  },
+  "heavy_hex|fractional|1|1": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1377
+   },
+   "swaps": 1377,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5359,
+    "by_gate": {
+     "cz": 4131,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 6587,
+    "by_gate": {
+     "cz": 6587,
+     "rzz": 0
+    }
+   }
+  },
+  "heavy_hex|fractional|1|2": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1359
+   },
+   "swaps": 1359,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5305,
+    "by_gate": {
+     "cz": 4077,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 6533,
+    "by_gate": {
+     "cz": 6533,
+     "rzz": 0
+    }
+   }
+  },
+  "heavy_hex|fractional|1|3": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1285
+   },
+   "swaps": 1285,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5083,
+    "by_gate": {
+     "cz": 3855,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 6311,
+    "by_gate": {
+     "cz": 6311,
+     "rzz": 0
+    }
+   }
+  },
+  "heavy_hex|fractional|1|4": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1391
+   },
+   "swaps": 1391,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5401,
+    "by_gate": {
+     "cz": 4173,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 6629,
+    "by_gate": {
+     "cz": 6629,
+     "rzz": 0
+    }
+   }
+  },
+  "heavy_hex|fractional|3|0": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1304
+   },
+   "swaps": 1304,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5140,
+    "by_gate": {
+     "cz": 3912,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 4520,
+    "by_gate": {
+     "cz": 4520,
+     "rzz": 0
+    }
+   }
+  },
+  "heavy_hex|fractional|3|1": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1291
+   },
+   "swaps": 1291,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5101,
+    "by_gate": {
+     "cz": 3873,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 4293,
+    "by_gate": {
+     "cz": 4293,
+     "rzz": 0
+    }
+   }
+  },
+  "heavy_hex|fractional|3|2": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1276
+   },
+   "swaps": 1276,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5056,
+    "by_gate": {
+     "cz": 3828,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 4312,
+    "by_gate": {
+     "cz": 4312,
+     "rzz": 0
+    }
+   }
+  },
+  "heavy_hex|fractional|3|3": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1301
+   },
+   "swaps": 1301,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5131,
+    "by_gate": {
+     "cz": 3903,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 4681,
+    "by_gate": {
+     "cz": 4681,
+     "rzz": 0
+    }
+   }
+  },
+  "heavy_hex|fractional|3|4": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1322
+   },
+   "swaps": 1322,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5194,
+    "by_gate": {
+     "cz": 3966,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 4886,
+    "by_gate": {
+     "cz": 4886,
+     "rzz": 0
+    }
+   }
+  },
+  "square|cz|1|0": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1052
+   },
+   "swaps": 1052,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5612,
+    "by_gate": {
+     "cz": 5612,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 4384,
+    "by_gate": {
+     "cz": 3156,
+     "rzz": 1228
+    }
+   }
+  },
+  "square|cz|1|1": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1004
+   },
+   "swaps": 1004,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5468,
+    "by_gate": {
+     "cz": 5468,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 4240,
+    "by_gate": {
+     "cz": 3012,
+     "rzz": 1228
+    }
+   }
+  },
+  "square|cz|1|2": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1048
+   },
+   "swaps": 1048,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5600,
+    "by_gate": {
+     "cz": 5600,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 4372,
+    "by_gate": {
+     "cz": 3144,
+     "rzz": 1228
+    }
+   }
+  },
+  "square|cz|1|3": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1036
+   },
+   "swaps": 1036,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5564,
+    "by_gate": {
+     "cz": 5564,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 4336,
+    "by_gate": {
+     "cz": 3108,
+     "rzz": 1228
+    }
+   }
+  },
+  "square|cz|1|4": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1032
+   },
+   "swaps": 1032,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 5552,
+    "by_gate": {
+     "cz": 5552,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 4324,
+    "by_gate": {
+     "cz": 3096,
+     "rzz": 1228
+    }
+   }
+  },
+  "square|cz|3|0": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 984
+   },
+   "swaps": 984,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4822,
+    "by_gate": {
+     "cz": 4822,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 4180,
+    "by_gate": {
+     "cz": 2952,
+     "rzz": 1228
+    }
+   }
+  },
+  "square|cz|3|1": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 939
+   },
+   "swaps": 939,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4593,
+    "by_gate": {
+     "cz": 4593,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 4045,
+    "by_gate": {
+     "cz": 2817,
+     "rzz": 1228
+    }
+   }
+  },
+  "square|cz|3|2": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 999
+   },
+   "swaps": 999,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4889,
+    "by_gate": {
+     "cz": 4889,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 4225,
+    "by_gate": {
+     "cz": 2997,
+     "rzz": 1228
+    }
+   }
+  },
+  "square|cz|3|3": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 990
+   },
+   "swaps": 990,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4828,
+    "by_gate": {
+     "cz": 4828,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 4198,
+    "by_gate": {
+     "cz": 2970,
+     "rzz": 1228
+    }
+   }
+  },
+  "square|cz|3|4": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 992
+   },
+   "swaps": 992,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4850,
+    "by_gate": {
+     "cz": 4850,
+     "rzz": 0
+    }
+   },
+   "other_basis": {
+    "basis": "fractional",
+    "gates": 4204,
+    "by_gate": {
+     "cz": 2976,
+     "rzz": 1228
+    }
+   }
+  },
+  "square|fractional|1|0": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1052
+   },
+   "swaps": 1052,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4384,
+    "by_gate": {
+     "cz": 3156,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 5612,
+    "by_gate": {
+     "cz": 5612,
+     "rzz": 0
+    }
+   }
+  },
+  "square|fractional|1|1": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1004
+   },
+   "swaps": 1004,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4240,
+    "by_gate": {
+     "cz": 3012,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 5468,
+    "by_gate": {
+     "cz": 5468,
+     "rzz": 0
+    }
+   }
+  },
+  "square|fractional|1|2": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1048
+   },
+   "swaps": 1048,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4372,
+    "by_gate": {
+     "cz": 3144,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 5600,
+    "by_gate": {
+     "cz": 5600,
+     "rzz": 0
+    }
+   }
+  },
+  "square|fractional|1|3": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1036
+   },
+   "swaps": 1036,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4336,
+    "by_gate": {
+     "cz": 3108,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 5564,
+    "by_gate": {
+     "cz": 5564,
+     "rzz": 0
+    }
+   }
+  },
+  "square|fractional|1|4": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 1032
+   },
+   "swaps": 1032,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4324,
+    "by_gate": {
+     "cz": 3096,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 5552,
+    "by_gate": {
+     "cz": 5552,
+     "rzz": 0
+    }
+   }
+  },
+  "square|fractional|3|0": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 984
+   },
+   "swaps": 984,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4180,
+    "by_gate": {
+     "cz": 2952,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 4822,
+    "by_gate": {
+     "cz": 4822,
+     "rzz": 0
+    }
+   }
+  },
+  "square|fractional|3|1": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 939
+   },
+   "swaps": 939,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4045,
+    "by_gate": {
+     "cz": 2817,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 4593,
+    "by_gate": {
+     "cz": 4593,
+     "rzz": 0
+    }
+   }
+  },
+  "square|fractional|3|2": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 999
+   },
+   "swaps": 999,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4225,
+    "by_gate": {
+     "cz": 2997,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 4889,
+    "by_gate": {
+     "cz": 4889,
+     "rzz": 0
+    }
+   }
+  },
+  "square|fractional|3|3": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 990
+   },
+   "swaps": 990,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4198,
+    "by_gate": {
+     "cz": 2970,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 4828,
+    "by_gate": {
+     "cz": 4828,
+     "rzz": 0
+    }
+   }
+  },
+  "square|fractional|3|4": {
+   "routed_two_qubit_ops": {
+    "rzz": 1228,
+    "swap": 992
+   },
+   "swaps": 992,
+   "interactions": 1228,
+   "same_basis": {
+    "gates": 4204,
+    "by_gate": {
+     "cz": 2976,
+     "rzz": 1228
+    }
+   },
+   "other_basis": {
+    "basis": "cz",
+    "gates": 4850,
+    "by_gate": {
+     "cz": 4850,
+     "rzz": 0
+    }
+   }
+  }
+ }
+}

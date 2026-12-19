@@ -346,3 +346,94 @@ def test_each_guard_fires_on_its_mutation(label, check, old, new):
     assert DOC.count(old) == 1, f"{label}: the text to mutate is not present exactly once"
     with pytest.raises(AssertionError):
         check(DOC.replace(old, new))
+
+
+# --- the exploratory follow-up on the real day ---------------------------------
+
+REVERSAL_DOC = (ROOT / "docs" / "results" / "real-day-level3-reversal.md").read_text()
+REVERSAL = json.loads((ROOT / "docs" / "results" / "real_day_level3_reversal.json").read_text())
+REVERSAL_ROWS = {"heavy-hex, level 1": ("heavy_hex", 1), "heavy-hex, level 3": ("heavy_hex", 3),
+                 "square, level 1": ("square", 1), "square, level 3": ("square", 3)}
+
+
+def reversal_seeds(topology: str, level: int) -> list[tuple[int, int, int, float]]:
+    """Per seed: swaps, `cz` count, RZZ count from the same routed circuit, implied merges."""
+    out = []
+    for seed in REVERSAL["seeds"]:
+        cell = REVERSAL["cells"][f"{topology}|cz|{level}|{seed}"]
+        assert cell["other_basis"]["basis"] == "fractional"
+        swaps, cz, rzz = cell["swaps"], cell["same_basis"]["gates"], cell["other_basis"]["gates"]
+        out.append((swaps, cz, rzz, (2 * REVERSAL["interactions"] + 3 * swaps - cz) / 2))
+    return out
+
+
+def check_reversal(doc: str) -> None:
+    """The write-up's one table and its prose figures, recomputed from the run's output."""
+    flat = flatten(doc)
+    interactions = REVERSAL["interactions"]
+    assert interactions == DATA["circuits"]["T24/cp5band (real day)"]["couplings"]
+    assert f"2 × {interactions:,} + 3 × swaps" in flat and REVERSAL["qiskit"] in flat
+
+    lines = doc.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith("| | swaps"))
+    rows = {}
+    for line in lines[start + 2:]:
+        if not line.startswith("|"):
+            break
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        rows[cells[0]] = [float(c) for c in cells[1:]]
+    assert set(rows) == set(REVERSAL_ROWS), "the table's rows are not the four arms"
+    for label, (topology, level) in REVERSAL_ROWS.items():
+        columns = list(zip(*reversal_seeds(topology, level)))
+        assert rows[label] == [float(median(c)) for c in columns], f"{label}: not the medians"
+
+    heavy, square = reversal_seeds("heavy_hex", 3), reversal_seeds("square", 3)
+    m = re.search(r"half the interactions, (\d+): they are (\d+) to (\d+) on heavy-hex and "
+                  r"(\d+) to (\d+) on the square lattice", flat)
+    assert m, "the merge-range sentence is gone"
+    merges = [[s[3] for s in arm] for arm in (heavy, square)]
+    assert [int(g) for g in m.groups()] == [
+        interactions // 2, min(merges[0]), max(merges[0]), min(merges[1]), max(merges[1])]
+    m = re.search(r"the RZZ basis is (\d+) to (\d+) gates above `cz`", flat)
+    gaps = [rzz - cz for _, cz, rzz, _ in heavy]
+    assert m and [int(g) for g in m.groups()] == [min(gaps), max(gaps)], "outcome 3's range"
+
+    # The five outcomes, each as the data has it; the verdict line stands on all five.
+    none_occurred = (
+        all(s[3] == 0 for t in ("heavy_hex", "square") for s in reversal_seeds(t, 1))
+        and all(REVERSAL["cells"][f"{t}|cz|{lvl}|{seed}"]["swaps"]
+                == REVERSAL["cells"][f"{t}|fractional|{lvl}|{seed}"]["swaps"]
+                for t in ("heavy_hex", "square") for lvl in (1, 3) for seed in REVERSAL["seeds"])
+        and min(gaps) > 0
+        and all(rzz == interactions + 3 * swaps for t in ("heavy_hex", "square")
+                for lvl in (1, 3) for swaps, _, rzz, _ in reversal_seeds(t, lvl))
+        and all(rzz < cz and 0 <= m_ <= interactions for _, cz, rzz, m_ in square))
+    assert ("## Verdict: none of the plan's five outcomes occurred" in doc) == none_occurred
+    assert REVERSAL["guard"] == {"checked": 40, "mismatches": 0}
+    for caveat in ("The merges were inferred, not counted.",
+                   "The hypothesis was fitted to these counts",
+                   "Exploratory and post hoc, not scored."):
+        assert caveat in flat, f"caveat dropped: {caveat!r}"
+
+
+def test_reversal_write_up_matches_its_data():
+    check_reversal(REVERSAL_DOC)
+    # The same-basis counts in the new file are the committed study's, seed for seed.
+    for key, cell in REVERSAL["cells"].items():
+        topology, basis, level, seed = key.split("|")
+        assert cell["same_basis"]["gates"] == counts(
+            "T24/cp5band (real day)", 1, topology, basis, int(level))[int(seed)]
+
+
+@pytest.mark.parametrize("old,new", [
+    ("| heavy-hex, level 3 | 1301 | 4520 | 5131 | 924 |", "| heavy-hex, level 3 | 1301 | 4520 | 5131 | 1024 |"),
+    ("| square, level 3 | 990 |", "| square, level 3 | 980 |"),
+    ("768 to 1018 on heavy-hex", "868 to 1018 on heavy-hex"),
+    ("308 to 808", "408 to 808"),
+    ("none of the plan's five outcomes occurred", "outcome 3 of the plan's five occurred"),
+    ("**The merges were inferred, not counted.**", ""),
+])
+def test_reversal_guard_fires_on_its_mutation(old, new):
+    assert REVERSAL_DOC.count(old) == 1, f"{old!r} is not present exactly once"
+    with pytest.raises(AssertionError):
+        check_reversal(REVERSAL_DOC.replace(old, new))
