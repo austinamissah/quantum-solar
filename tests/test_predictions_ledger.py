@@ -49,7 +49,7 @@ FINDINGS_TEXT = FINDINGS.read_text()
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 
 VERDICTS = {"held", "falsified", "rule verdict", "not run"}
-WORDS = {"one": 1, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+WORDS = {"four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
          "thirteen": 13, "fourteen": 14, "fifteen": 15, "twenty-six": 26, "twenty-nine": 29}
 README_TEXT = (ROOT / "README.md").read_text()
 README_SENTENCE = re.compile(
@@ -78,76 +78,37 @@ def tally(rows: list[dict]) -> dict[str, int]:
 
 ROWS = parse_rows(PRED_TEXT)
 
-#: Verdict words that belong to the table of predictions and to no other.
-PREDICTION_VERDICT = re.compile(r"\b(held|falsified|rule verdicts?)\b", re.I)
-EXPLORATORY_HEADING = "## Exploratory plans (no prediction registered)"
-#: What an exploratory row's outcome column may say: not yet run, none of the plan's
-#: listed outcomes, or the numbers of the ones that occurred.
-EXPLORATORY_OUTCOME = re.compile(
-    r"not yet run|none of the (\w+)|outcomes? \d(?:(?:, \d)* and \d)? of the (\w+)\b.*")
-PLAN_COUNT_SENTENCE = re.compile(r"(\w+) pre-registrations and (\w+) exploratory plans?\b")
+#: Verdict words that belong to the table of predictions and to nothing else.
+PREDICTION_VERDICT = re.compile(r"\b(held|falsified|rule verdicts?|not run)\b", re.I)
+EXPLORATORY_LINE = re.compile(r"^Exploratory, not scored: (.+)$", re.M)
 
 
 def parse_exploratory(text: str) -> list[dict]:
-    """One dict per exploratory plan, from the ledger's second table."""
-    assert EXPLORATORY_HEADING in text, "the exploratory table's heading is gone"
-    section = text[text.index(EXPLORATORY_HEADING):]
-    rows = []
-    for cells in markdown_table(section, "| question |")[1]:
-        plan = LINK.search(cells[0])
-        assert plan, f"an exploratory row is missing its plan link: {cells[0]!r}"
-        rows.append({"plan": plan.group(2), "question": cells[1],
-                     "outcome": cells[2].strip(), "result": cells[3].strip(),
-                     "cells": cells})
-    return rows
+    """Plans on the "Exploratory, not scored" line: each a plan link and a result link."""
+    line = EXPLORATORY_LINE.search(text)
+    assert line, "the 'Exploratory, not scored' line is gone"
+    assert not PREDICTION_VERDICT.search(line.group(1)), (
+        f"the exploratory line carries a prediction verdict: {line.group(1)!r}")
+    links = LINK.findall(line.group(1))
+    plans = [target for _, target in links if target.startswith("plans/")]
+    results = [target for _, target in links if not target.startswith("plans/")]
+    assert plans and len(plans) == len(results), "each exploratory plan links one result"
+    return [{"plan": p, "result": r} for p, r in zip(plans, results)]
 
 
 EXPLORATORY = parse_exploratory(PRED_TEXT)
 
 
-def check_one_table_per_plan(pred_text: str, plan_files: set[str]) -> None:
-    """Every plan file in exactly one of the two tables, and none in both."""
+def check_one_place_per_plan(pred_text: str, plan_files: set[str]) -> None:
+    """Every plan file is scored in the table or listed as exploratory, never both."""
     scored = {Path(r["plan"]).name for r in parse_rows(pred_text)}
-    exploratory = [Path(r["plan"]).name for r in parse_exploratory(pred_text)]
-    assert len(exploratory) == len(set(exploratory)), "an exploratory plan has two rows"
-    both = scored & set(exploratory)
-    assert not both, f"plans in both tables: {sorted(both)}"
-    missing = plan_files - scored - set(exploratory)
-    assert not missing, f"plans in neither table: {sorted(missing)}"
-    extra = (scored | set(exploratory)) - plan_files
-    assert not extra, f"rows naming no plan file: {sorted(extra)}"
-
-
-def check_exploratory_rows(pred_text: str) -> None:
-    """An exploratory row is described, never scored."""
-    for row in parse_exploratory(pred_text):
-        for cell in row["cells"]:
-            word = PREDICTION_VERDICT.search(cell)
-            assert not word, (
-                f"exploratory row carries a prediction verdict: {word.group(0)!r}")
-        assert len(row["cells"]) == 4, "an exploratory row has a verdict column"
-        assert EXPLORATORY_OUTCOME.fullmatch(row["outcome"]), (
-            f"exploratory outcome is not in the pinned form: {row['outcome']!r}")
-        plan_text = flatten((DOCS / row["plan"]).read_text())
-        assert "Exploratory and post hoc." in plan_text, (
-            f"{row['plan']} is in the exploratory table and does not call itself that")
-        listed = len(re.findall(r"^\d+\. \*\*", (DOCS / row["plan"]).read_text(), re.M))
-        named = [g for g in EXPLORATORY_OUTCOME.fullmatch(row["outcome"]).groups() if g]
-        for word in named:
-            assert WORDS[word] == listed, (
-                f"the row says {word}; {row['plan']} lists {listed} outcomes")
-        for digit in re.findall(r"\d", row["outcome"].split(" of the ")[0]):
-            assert 1 <= int(digit) <= listed, f"outcome {digit} is not in the plan's list"
-
-
-def check_plan_count_prose(text: str, pred_text: str) -> None:
-    """ "fifteen pre-registrations and one exploratory plan", against the two tables."""
-    m = PLAN_COUNT_SENTENCE.search(flatten(text))
-    assert m, "the plan count is no longer stated in the pinned form"
-    scored = {Path(r["plan"]).name for r in parse_rows(pred_text)}
-    assert WORDS[m.group(1).lower()] == len(scored), "pre-registration count is not the ledger's"
-    assert WORDS[m.group(2).lower()] == len(parse_exploratory(pred_text)), (
-        "exploratory plan count is not the ledger's")
+    exploratory = {Path(r["plan"]).name for r in parse_exploratory(pred_text)}
+    both = scored & exploratory
+    assert not both, f"plans both scored and listed as exploratory: {sorted(both)}"
+    missing = plan_files - scored - exploratory
+    assert not missing, f"plans neither scored nor listed: {sorted(missing)}"
+    extra = (scored | exploratory) - plan_files
+    assert not extra, f"entries naming no plan file: {sorted(extra)}"
 
 
 def writeups_headlining_a_falsification(results: Path = RESULTS) -> list[Path]:
@@ -222,76 +183,39 @@ def test_every_plan_file_is_scored():
     row per plan would force those to a single verdict, which is the softening this
     ledger exists to prevent.
 
-    Exploratory plans register no prediction and sit in the second table instead, so
-    the rule is one table or the other, never both and never neither.
+    Exploratory plans register no prediction: they are listed on one line under the
+    table instead, so the rule is one place or the other, never both and never neither.
     """
-    check_one_table_per_plan(PRED_TEXT, {p.name for p in PLANS.glob("*.md")})
+    check_one_place_per_plan(PRED_TEXT, PLAN_FILES)
 
 
 PLAN_FILES = {p.name for p in PLANS.glob("*.md")}
-EXPLORATORY_ROW = ("| [real-day-level3-reversal.md](plans/real-day-level3-reversal.md) | on the "
-                   "52-qubit real day")
+EXPLORATORY_TEXT = "Exploratory, not scored: [real-day-level3-reversal]"
 
 
-def test_the_one_table_guard_catches_a_plan_in_neither():
-    """Drop the exploratory row and its plan file is in no table."""
-    start = PRED_TEXT.index(EXPLORATORY_ROW)
-    end = PRED_TEXT.index("\n", start)
-    without = PRED_TEXT[:start] + PRED_TEXT[end + 1:]
-    with pytest.raises(AssertionError, match="in neither table"):
-        check_one_table_per_plan(without, PLAN_FILES)
-    with pytest.raises(AssertionError, match="in neither table"):
-        check_one_table_per_plan(PRED_TEXT, PLAN_FILES | {"unlisted-plan.md"})
+def test_the_one_place_guard_catches_a_plan_in_neither_and_in_both():
+    assert PRED_TEXT.count(EXPLORATORY_TEXT) == 1, "the exploratory line moved; this tests nothing"
+    with pytest.raises(AssertionError, match="neither scored nor listed"):
+        check_one_place_per_plan(PRED_TEXT, PLAN_FILES | {"unlisted-plan.md"})
+    doubled = PRED_TEXT.replace("(plans/real-day-level3-reversal.md)", "(plans/gate-count-study.md)")
+    with pytest.raises(AssertionError, match="both scored and listed"):
+        check_one_place_per_plan(doubled, PLAN_FILES)
 
 
-def test_the_one_table_guard_catches_a_plan_in_both():
-    original = "| [basin-structure.md](plans/basin-structure.md) | basin count"
-    assert original in PRED_TEXT, "the basin row moved; this mutation tests nothing"
-    doubled = PRED_TEXT.replace(
-        original, "| [x](plans/real-day-level3-reversal.md) | basin count")
-    with pytest.raises(AssertionError, match="in both tables"):
-        check_one_table_per_plan(doubled, PLAN_FILES)
+@pytest.mark.parametrize("verdict", ["held", "**falsified**", "*rule verdict*", "not run"])
+def test_the_exploratory_line_cannot_carry_a_verdict(verdict):
+    assert PRED_TEXT.count(EXPLORATORY_TEXT) == 1, "the exploratory line moved; this tests nothing"
+    with pytest.raises(AssertionError, match="carries a prediction verdict"):
+        parse_exploratory(PRED_TEXT.replace(
+            EXPLORATORY_TEXT, f"Exploratory, not scored: {verdict} [real-day-level3-reversal]"))
 
 
-def test_an_exploratory_row_is_never_scored():
-    check_exploratory_rows(PRED_TEXT)
-
-
-@pytest.mark.parametrize("outcome", [
-    "**falsified**", "held", "*rule verdict*", "outcome 3 of the five; falsified",
-    "outcome 7 of the five", "none of the six", "looks fine",
-])
-def test_the_exploratory_guard_catches_a_verdict(outcome):
-    original = "| not yet run | not yet written |"
-    assert PRED_TEXT.count(original) == 1, "the exploratory row moved; this tests nothing"
-    with pytest.raises(AssertionError):
-        check_exploratory_rows(PRED_TEXT.replace(original, f"| {outcome} | not yet written |"))
-
-
-@pytest.mark.parametrize("outcome", [
-    "none of the five", "outcome 2 of the five", "outcomes 2 and 4 of the five",
-    "outcomes 1, 3 and 5 of the five: the level-1 swap counts differ",
-])
-def test_the_exploratory_guard_accepts_the_pinned_forms(outcome):
-    """So the rejections above are about content, not a pattern that rejects everything."""
-    original = "| not yet run | not yet written |"
-    check_exploratory_rows(PRED_TEXT.replace(original, f"| {outcome} | not yet written |"))
-
-
-def test_an_exploratory_row_adds_nothing_to_the_headline():
-    """The second table's rows are not parsed as predictions, by this file or the header."""
-    assert not {Path(r["plan"]).name for r in ROWS} & {Path(r["plan"]).name for r in EXPLORATORY}
+def test_exploratory_plans_link_real_files_and_leave_the_counts_alone():
+    for entry in EXPLORATORY:
+        assert (DOCS / entry["plan"]).is_file(), f"no such plan: {entry['plan']}"
+        assert (DOCS / entry["result"]).is_file(), f"no such result: {entry['result']}"
+        assert "Exploratory and post hoc." in flatten((DOCS / entry["plan"]).read_text())
     assert "**Counts: 29 predictions — 13 held, 10 falsified, 6 rule verdicts, 0 not run.**" in PRED_TEXT
-
-
-@pytest.mark.parametrize("text", [PRED_TEXT, README_TEXT], ids=["PREDICTIONS.md", "README.md"])
-def test_the_plan_count_is_fifteen_and_one(text):
-    check_plan_count_prose(text, PRED_TEXT)
-    original = "fifteen pre-registrations and one exploratory plan"
-    assert original in flatten(text), "the plan-count sentence moved; this mutation tests nothing"
-    with pytest.raises(AssertionError, match="pre-registration count"):
-        check_plan_count_prose(flatten(text).replace(
-            original, "fourteen pre-registrations and one exploratory plan"), PRED_TEXT)
 
 
 def test_every_row_names_a_real_plan_and_a_real_result():

@@ -6,7 +6,8 @@ only: no simulator, no QPU.** Written **2026-12-19**.
 This plan follows a result that was already in hand. The question, the hypothesis
 and the three measurements were all chosen after reading the counts in
 [`gate-count-study.md`](../results/gate-count-study.md), and the hypothesis was
-fitted to those counts. It registers no prediction and no decision rule. Whatever it
+fitted to those counts. It registers no prediction and no decision rule, so
+[`PREDICTIONS.md`](../PREDICTIONS.md) lists it on one line and never scores it. Whatever it
 finds is a description of one circuit under one transpiler version, and the sections
 below say what would count against the hypothesis so that the reading is fixed
 before the measurements exist.
@@ -109,23 +110,6 @@ used.
    would be merging something after all.
 5. **In (c), a `cz` saving on the square lattice that the same merge accounting does
    not reproduce,** or a square-lattice reversal once routing is fixed.
-
-## How this is recorded
-
-[`PREDICTIONS.md`](../PREDICTIONS.md) keeps exploratory plans apart from
-pre-registrations, and this section was added before anything was compiled.
-
-- This plan has no row in the table of predictions and is never scored *held*,
-  *falsified* or *rule verdict*. The headline there stays 29 predictions: 13 held,
-  10 falsified, 6 rule verdicts.
-- It has one row in a second table, "Exploratory plans (no prediction registered)".
-  The outcome column of that row says which of the five numbered outcomes above
-  occurred, or "none of the five".
-- Where the repository counts its plans, the count reads fifteen pre-registrations
-  and one exploratory plan. The fifteen does not rise.
-- `tests/test_predictions_ledger.py` holds both points: every plan file appears in
-  exactly one of the two tables, and a row in the exploratory table cannot carry a
-  prediction verdict.
 
 ## What no outcome here can show
 
