@@ -78,6 +78,38 @@ def tally(rows: list[dict]) -> dict[str, int]:
 
 ROWS = parse_rows(PRED_TEXT)
 
+#: Verdict words that belong to the table of predictions and to nothing else.
+PREDICTION_VERDICT = re.compile(r"\b(held|falsified|rule verdicts?|not run)\b", re.I)
+EXPLORATORY_LINE = re.compile(r"^Exploratory, not scored: (.+)$", re.M)
+
+
+def parse_exploratory(text: str) -> list[dict]:
+    """Plans on the "Exploratory, not scored" line: each a plan link and a result link."""
+    line = EXPLORATORY_LINE.search(text)
+    assert line, "the 'Exploratory, not scored' line is gone"
+    assert not PREDICTION_VERDICT.search(line.group(1)), (
+        f"the exploratory line carries a prediction verdict: {line.group(1)!r}")
+    links = LINK.findall(line.group(1))
+    plans = [target for _, target in links if target.startswith("plans/")]
+    results = [target for _, target in links if not target.startswith("plans/")]
+    assert plans and len(plans) == len(results), "each exploratory plan links one result"
+    return [{"plan": p, "result": r} for p, r in zip(plans, results)]
+
+
+EXPLORATORY = parse_exploratory(PRED_TEXT)
+
+
+def check_one_place_per_plan(pred_text: str, plan_files: set[str]) -> None:
+    """Every plan file is scored in the table or listed as exploratory, never both."""
+    scored = {Path(r["plan"]).name for r in parse_rows(pred_text)}
+    exploratory = {Path(r["plan"]).name for r in parse_exploratory(pred_text)}
+    both = scored & exploratory
+    assert not both, f"plans both scored and listed as exploratory: {sorted(both)}"
+    missing = plan_files - scored - exploratory
+    assert not missing, f"plans neither scored nor listed: {sorted(missing)}"
+    extra = (scored | exploratory) - plan_files
+    assert not extra, f"entries naming no plan file: {sorted(extra)}"
+
 
 def writeups_headlining_a_falsification(results: Path = RESULTS) -> list[Path]:
     """Write-ups whose own text carries the verdict word, as the prose counts them.
@@ -138,7 +170,9 @@ def check_logbook_size(dec_text: str) -> None:
 def test_there_are_rows_to_check():
     """Guard the guard: a parser that matched nothing would pass every test below."""
     assert len(ROWS) >= 20, f"parsed only {len(ROWS)} rows; the table did not parse"
-    assert len(list(PLANS.glob("*.md"))) == 15
+    assert len({Path(row["plan"]).name for row in ROWS}) == 15
+    assert len(EXPLORATORY) == 1
+    assert len(list(PLANS.glob("*.md"))) == 15 + 1
 
 
 def test_every_plan_file_is_scored():
@@ -148,10 +182,40 @@ def test_every_plan_file_is_scored():
     one prediction, and several split held from falsified within a single plan. One
     row per plan would force those to a single verdict, which is the softening this
     ledger exists to prevent.
+
+    Exploratory plans register no prediction: they are listed on one line under the
+    table instead, so the rule is one place or the other, never both and never neither.
     """
-    scored = {Path(row["plan"]).name for row in ROWS}
-    missing = {p.name for p in PLANS.glob("*.md")} - scored
-    assert not missing, f"plans with no row in PREDICTIONS.md: {sorted(missing)}"
+    check_one_place_per_plan(PRED_TEXT, PLAN_FILES)
+
+
+PLAN_FILES = {p.name for p in PLANS.glob("*.md")}
+EXPLORATORY_TEXT = "Exploratory, not scored: [real-day-level3-reversal]"
+
+
+def test_the_one_place_guard_catches_a_plan_in_neither_and_in_both():
+    assert PRED_TEXT.count(EXPLORATORY_TEXT) == 1, "the exploratory line moved; this tests nothing"
+    with pytest.raises(AssertionError, match="neither scored nor listed"):
+        check_one_place_per_plan(PRED_TEXT, PLAN_FILES | {"unlisted-plan.md"})
+    doubled = PRED_TEXT.replace("(plans/real-day-level3-reversal.md)", "(plans/gate-count-study.md)")
+    with pytest.raises(AssertionError, match="both scored and listed"):
+        check_one_place_per_plan(doubled, PLAN_FILES)
+
+
+@pytest.mark.parametrize("verdict", ["held", "**falsified**", "*rule verdict*", "not run"])
+def test_the_exploratory_line_cannot_carry_a_verdict(verdict):
+    assert PRED_TEXT.count(EXPLORATORY_TEXT) == 1, "the exploratory line moved; this tests nothing"
+    with pytest.raises(AssertionError, match="carries a prediction verdict"):
+        parse_exploratory(PRED_TEXT.replace(
+            EXPLORATORY_TEXT, f"Exploratory, not scored: {verdict} [real-day-level3-reversal]"))
+
+
+def test_exploratory_plans_link_real_files_and_leave_the_counts_alone():
+    for entry in EXPLORATORY:
+        assert (DOCS / entry["plan"]).is_file(), f"no such plan: {entry['plan']}"
+        assert (DOCS / entry["result"]).is_file(), f"no such result: {entry['result']}"
+        assert "Exploratory and post hoc." in flatten((DOCS / entry["plan"]).read_text())
+    assert "**Counts: 29 predictions — 13 held, 10 falsified, 6 rule verdicts, 0 not run.**" in PRED_TEXT
 
 
 def test_every_row_names_a_real_plan_and_a_real_result():
@@ -290,9 +354,9 @@ def test_the_falsified_rows_land_where_their_writeups_report_them():
 
 
 def test_not_run_is_empty_and_says_why():
-    """All fifteen plans ran; the declined experiment never reached a plan file."""
+    """All fifteen pre-registrations ran; the declined experiment never reached a plan file."""
     assert tally(ROWS)["not run"] == 0
-    assert "*not run* is empty: all fifteen plans ran" in flatten(PRED_TEXT)
+    assert "*not run* is empty: all fifteen pre-registrations ran" in flatten(PRED_TEXT)
     assert "DECISIONS.md" in PRED_TEXT
 
 

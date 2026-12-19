@@ -2,14 +2,14 @@
 
 One row per prediction registered in `docs/plans/` before its run, scored against
 the write-up that resolved it. A plan that registered two predictions has two rows.
-`tests/test_predictions_ledger.py` pins the table: every plan has a row, every link
-resolves, and the counts match the prose in [`FINDINGS.md`](FINDINGS.md).
+`tests/test_predictions_ledger.py` pins the table: every pre-registration has a row,
+every link resolves, and the counts match the prose in [`FINDINGS.md`](FINDINGS.md).
 
 *held* and *falsified* are decided at the definition the plan pinned. *rule verdict*
 marks the six studies that registered a decision rule rather than a directional
 claim; the rule's own verdict word is quoted in the outcome column, and the value is
 never used where a falsification condition was met. *not run* is empty: all fifteen
-plans ran. The experiment I designed, costed and declined never had a plan file; it
+pre-registrations ran. The experiment I designed, costed and declined never had a plan file; it
 is in [`DECISIONS.md`](DECISIONS.md).
 
 **Counts: 29 predictions — 13 held, 10 falsified, 6 rule verdicts, 0 not run.**
@@ -45,6 +45,8 @@ is in [`DECISIONS.md`](DECISIONS.md).
 | [selection-rule-replication.md](plans/selection-rule-replication.md) | P3: where `⟨H⟩` misses the bar but some tuning clears it, feasible mass clears in more than half, or is reported not estimable if no such cell exists | 3 of 3, the stratum being non-empty after all | **held** | [selection-rule-replication.md](results/selection-rule-replication.md) |
 | [selection-rule-scaling.md](plans/selection-rule-scaling.md) | P1: at T=7 the true optimum is present in a 4,096-shot sample in fewer than half of 20 tunings | 7 of 20 | **held** | [selection-rule-scaling.md](results/selection-rule-scaling.md) |
 | [selection-rule-scaling.md](plans/selection-rule-scaling.md) | P2: feasible mass matches or beats `⟨H⟩` in at least 3 of the 4 sizes | 4 wins, 0 losses | **held** | [selection-rule-scaling.md](results/selection-rule-scaling.md) |
+
+Exploratory, not scored: [real-day-level3-reversal](plans/real-day-level3-reversal.md) ([result](results/real-day-level3-reversal.md)).
 
 ## Amendments, and where the falsified count comes from
 
