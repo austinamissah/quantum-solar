@@ -24,7 +24,8 @@ approximate encoding from quietly returning an infeasible schedule.
 
 Every process number in the summary is recomputed at draw time: predictions and
 their verdicts tallied from the rows of `docs/PREDICTIONS.md`, pre-registrations
-counted from `docs/plans/`, corrections from the write-ups themselves, hardware
+counted from `docs/plans/` less the exploratory plans the ledger lists in its second
+table, corrections from the write-ups themselves, hardware
 totals parsed from the generated provenance table. The script refuses to draw if any
 of them stops holding, or if the ledger's own header disagrees with its rows.
 
@@ -195,6 +196,7 @@ LEDGER_HEADER = re.compile(
     r"\*\*Counts: (\d+) predictions .*? (\d+) held, (\d+) falsified, "
     r"(\d+) rule verdicts, (\d+) not run\.\*\*")
 LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
+EXPLORATORY_HEADING = "## Exploratory plans (no prediction registered)"
 
 
 def ledger() -> dict:
@@ -205,11 +207,22 @@ def ledger() -> dict:
     drawing whichever one happened to be parsed.
     """
     text = LEDGER.read_text()
-    rows = []
-    for line in text.splitlines():
-        if line.startswith("| [") and "plans/" in line:
-            cells = [c.strip() for c in line.strip("|").split("|")]
-            rows.append((LINK.search(cells[0]).group(2), cells[3].strip("*_ ")))
+    # Exploratory plans register no prediction. Their rows sit under their own
+    # heading, are never scored, and are counted apart from the pre-registrations.
+    scored_part, found, exploratory_part = text.partition(EXPLORATORY_HEADING)
+    if not found:
+        raise SystemExit("REFUSING TO DRAW: PREDICTIONS.md lost its exploratory table.")
+    exploratory_part = exploratory_part.split("\n## ")[0]
+
+    def plan_rows(part: str) -> list[list[str]]:
+        return [[c.strip() for c in line.strip("|").split("|")]
+                for line in part.splitlines()
+                if line.startswith("| [") and "plans/" in line]
+
+    rows = [(LINK.search(cells[0]).group(2), cells[3].strip("*_ "))
+            for cells in plan_rows(scored_part)]
+    exploratory = {Path(LINK.search(cells[0]).group(2)).name
+                   for cells in plan_rows(exploratory_part)}
     counts = {"held": 0, "falsified": 0, "rule verdict": 0, "not run": 0}
     for _plan, verdict in rows:
         if verdict not in counts:
@@ -224,7 +237,8 @@ def ledger() -> dict:
         raise SystemExit(
             f"REFUSING TO DRAW: PREDICTIONS.md's header says {stated} but its rows "
             f"tally to {{'total': {len(rows)}, **{counts}}}. Fix the ledger first.")
-    return {"total": len(rows), "plans": {Path(p).name for p, _ in rows}, **counts}
+    return {"total": len(rows), "plans": {Path(p).name for p, _ in rows},
+            "exploratory": exploratory, **counts}
 
 
 def gather():
@@ -238,10 +252,16 @@ def gather():
     # The guards below check the claims are non-vacuous and agree with each other,
     # not that they are a fixed size.
     led = ledger()
-    if led["plans"] != {p.name for p in plans}:
+    if led["plans"] & led["exploratory"]:
         raise SystemExit(
-            "REFUSING TO DRAW: the plans scored in PREDICTIONS.md are not the files "
-            f"in docs/plans/: {sorted(led['plans'] ^ {p.name for p in plans})}.")
+            "REFUSING TO DRAW: plans in both of PREDICTIONS.md's tables: "
+            f"{sorted(led['plans'] & led['exploratory'])}.")
+    if led["plans"] | led["exploratory"] != {p.name for p in plans}:
+        raise SystemExit(
+            "REFUSING TO DRAW: the plans listed in PREDICTIONS.md are not the files in "
+            "docs/plans/: "
+            f"{sorted((led['plans'] | led['exploratory']) ^ {p.name for p in plans})}.")
+    plans = [p for p in plans if p.name not in led["exploratory"]]
     if not led["falsified"]:
         raise SystemExit(
             "REFUSING TO DRAW: the summary says predictions were falsified and "

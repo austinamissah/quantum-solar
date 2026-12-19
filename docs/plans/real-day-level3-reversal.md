@@ -71,8 +71,13 @@ hypothesis came from, so none of it is evidence for it.
 The circuit, the two coupling maps, the two basis-gate lists, transpiler seeds 0 to
 4 and levels 1 and 3 are those of the gate-count study, unchanged. Compilation is
 against connectivity only, with no error data. The Qiskit and `qiskit-ibm-runtime`
-versions are recorded in the output, and the existing level-1 and level-3 counts are
-reproduced first as a check that the setup is the same.
+versions are recorded in the output.
+
+**A guard before any result is read.** Measurements (a) to (c) need the compilation
+split in two: route, then translate and optimize. Every committed per-seed count for
+this circuit, 4 arms × 2 levels × 5 seeds, is first reproduced through that split
+path itself, with both halves in the same basis. If any seed differs, the split has
+changed the compilation and the run stops there with nothing else read.
 
 **(a) Swap count after routing, in each arm at both levels.** The number of `swap`
 instructions in the circuit as it leaves the routing stage, before translation to
@@ -93,17 +98,34 @@ used.
 
 ## What would count against the hypothesis
 
-- **Level 1 swap counts from (a) that are not the ones implied above.** The
-  accounting would be wrong at its simplest point.
-- **Level 3 swap counts from (a) that differ between the two bases by enough to
-  cover the gap.** The reversal would then be a routing difference, not a merging
-  one.
-- **In (b), an RZZ count at level 3 at or below the `cz` count from the same routed
-  circuit.** With routing fixed, the basis would not be what costs the gates.
-- **In (b), an RZZ count that is not interactions plus 3 per swap.** The RZZ arm
-  would be merging something after all.
-- **In (c), a `cz` saving on the square lattice that the same merge accounting does
-  not reproduce,** or a square-lattice reversal once routing is fixed.
+1. **Level 1 swap counts from (a) that are not the ones implied above.** The
+   accounting would be wrong at its simplest point.
+2. **Level 3 swap counts from (a) that differ between the two bases by enough to
+   cover the gap.** The reversal would then be a routing difference, not a merging
+   one.
+3. **In (b), an RZZ count at level 3 at or below the `cz` count from the same routed
+   circuit.** With routing fixed, the basis would not be what costs the gates.
+4. **In (b), an RZZ count that is not interactions plus 3 per swap.** The RZZ arm
+   would be merging something after all.
+5. **In (c), a `cz` saving on the square lattice that the same merge accounting does
+   not reproduce,** or a square-lattice reversal once routing is fixed.
+
+## How this is recorded
+
+[`PREDICTIONS.md`](../PREDICTIONS.md) keeps exploratory plans apart from
+pre-registrations, and this section was added before anything was compiled.
+
+- This plan has no row in the table of predictions and is never scored *held*,
+  *falsified* or *rule verdict*. The headline there stays 29 predictions: 13 held,
+  10 falsified, 6 rule verdicts.
+- It has one row in a second table, "Exploratory plans (no prediction registered)".
+  The outcome column of that row says which of the five numbered outcomes above
+  occurred, or "none of the five".
+- Where the repository counts its plans, the count reads fifteen pre-registrations
+  and one exploratory plan. The fifteen does not rise.
+- `tests/test_predictions_ledger.py` holds both points: every plan file appears in
+  exactly one of the two tables, and a row in the exploratory table cannot carry a
+  prediction verdict.
 
 ## What no outcome here can show
 

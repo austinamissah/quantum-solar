@@ -265,7 +265,8 @@ agree), then plots the optimal schedule for a full day. Its real-data cells need
   table, with what the run returned and whether it held.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — the forks where a cheaper or more
   flattering option was available, and what taking the other one cost.
-- `docs/plans/` — pre-registrations, written before the runs they describe.
+- `docs/plans/` — pre-registrations, written before the runs they describe, and one
+  exploratory plan written after the result it follows up.
   `docs/results/` — the corresponding write-ups, including the retractions.
 
 ![Timeline of pre-registrations, reported results, hardware runs and commit activity](docs/figures/web/process.png)
@@ -276,7 +277,10 @@ solver is checked against brute-force enumeration, QAOA against the exact optimu
 the encodings against brute force again, the fast statevector against Qiskit, the
 sizing rule at all 56 swept points. Twenty-nine predictions were registered across
 fifteen pre-registrations before the runs they describe; ten were falsified and
-six resolved by a decision rule rather than a directional claim. Eight of sixteen
+six resolved by a decision rule rather than a directional claim. `docs/plans/`
+holds fifteen pre-registrations and one exploratory plan; the exploratory plan
+registers no prediction and is listed apart from the 29 in
+[`docs/PREDICTIONS.md`](docs/PREDICTIONS.md). Eight of sixteen
 write-ups carry a correction or a retraction, and one hardware experiment was
 designed, costed, and then not run. The stage order is not asserted:
 `scripts/make_process_figure.py` refuses to draw unless each stage's modules first

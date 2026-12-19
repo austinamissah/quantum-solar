@@ -2,14 +2,19 @@
 
 One row per prediction registered in `docs/plans/` before its run, scored against
 the write-up that resolved it. A plan that registered two predictions has two rows.
-`tests/test_predictions_ledger.py` pins the table: every plan has a row, every link
-resolves, and the counts match the prose in [`FINDINGS.md`](FINDINGS.md).
+`tests/test_predictions_ledger.py` pins the table: every pre-registration has a row,
+every link resolves, and the counts match the prose in [`FINDINGS.md`](FINDINGS.md).
+
+`docs/plans/` holds fifteen pre-registrations and one exploratory plan. The
+exploratory plan registers no prediction, so it has no row in the table of
+predictions and no part in its counts; it is in the
+[second table](#exploratory-plans-no-prediction-registered) below.
 
 *held* and *falsified* are decided at the definition the plan pinned. *rule verdict*
 marks the six studies that registered a decision rule rather than a directional
 claim; the rule's own verdict word is quoted in the outcome column, and the value is
 never used where a falsification condition was met. *not run* is empty: all fifteen
-plans ran. The experiment I designed, costed and declined never had a plan file; it
+pre-registrations ran. The experiment I designed, costed and declined never had a plan file; it
 is in [`DECISIONS.md`](DECISIONS.md).
 
 **Counts: 29 predictions — 13 held, 10 falsified, 6 rule verdicts, 0 not run.**
@@ -45,6 +50,19 @@ is in [`DECISIONS.md`](DECISIONS.md).
 | [selection-rule-replication.md](plans/selection-rule-replication.md) | P3: where `⟨H⟩` misses the bar but some tuning clears it, feasible mass clears in more than half, or is reported not estimable if no such cell exists | 3 of 3, the stratum being non-empty after all | **held** | [selection-rule-replication.md](results/selection-rule-replication.md) |
 | [selection-rule-scaling.md](plans/selection-rule-scaling.md) | P1: at T=7 the true optimum is present in a 4,096-shot sample in fewer than half of 20 tunings | 7 of 20 | **held** | [selection-rule-scaling.md](results/selection-rule-scaling.md) |
 | [selection-rule-scaling.md](plans/selection-rule-scaling.md) | P2: feasible mass matches or beats `⟨H⟩` in at least 3 of the 4 sizes | 4 wins, 0 losses | **held** | [selection-rule-scaling.md](results/selection-rule-scaling.md) |
+
+## Exploratory plans (no prediction registered)
+
+One row per plan that was written after the result it follows up and registers no
+prediction and no decision rule. Such a plan lists in advance the outcomes that
+would count against its hypothesis; the outcome column names which of them
+occurred, by the plan's own numbering, or says "none of the five". These rows are
+never scored with the verdict words of the table above, and they add nothing to the
+29.
+
+| plan | question | outcome | result |
+|---|---|---|---|
+| [real-day-level3-reversal.md](plans/real-day-level3-reversal.md) | on the 52-qubit real day, why does level 3 remove 31% of the heavy-hex `cz` count and 4% of the heavy-hex RZZ count? | not yet run | not yet written |
 
 ## Amendments, and where the falsified count comes from
 
