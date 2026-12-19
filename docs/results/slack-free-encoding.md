@@ -40,6 +40,24 @@ genuinely feasible when `⌊k/2⌋ ≤ min(k₀, n_max − k₀)`. Verified exha
 small `T` and by `qubo_min_exact` through T=24. Spacing is pinned and validated,
 never derived.
 
+![Where the qubits go: exact slack against checkpointing](../figures/web/encoding.png)
+
+Where those qubits go: a QUBO expresses equalities natively but not
+inequalities, so the exact encoding buys each `0 ≤ S_t ≤ Q` with a bounded
+binary slack register at **every interior hour** — 23 hours × 3 bits = 69
+auxiliary qubits on top of the 48 decision bits. Checkpointing pins the state of
+charge only every 5th hour, inside a *tightened* band, and lets the path do what
+it likes in between: 4 checkpoints × 1 bit = **4** auxiliary qubits, for the same
+daily bill by a different route. It is **sound** — between two slots pinned `k`
+apart the trajectory rises at most `j` steps and must fall within the remaining
+`k−j`, so the excursion is bounded by `⌊k/2⌋`, and pinning every `k`-th slot
+keeps the whole path in band whenever `⌊k/2⌋ ≤ min(k₀, n_max−k₀)`. Here that is
+`2 ≤ 2`: `k=5` is exactly `max_sound_spacing` on this instance, with no margin.
+Every zero-penalty assignment is therefore genuinely feasible, so this encoding's
+optimum can be suboptimal but never *infeasible* — which the unsound alternatives
+in `encodings.py` cannot promise. Regenerate with
+`python scripts/make_encoding_figure.py`.
+
 > **Asymmetric hardware widens this gap (2026-08-07).** Once `charge_energy` and
 > `discharge_energy` may differ, the SoC grid refines to their GCD, and the slack
 > register — which must represent every level — widens with it. At T=6/Q=10 the

@@ -115,7 +115,9 @@ by design. `tests/test_optional_qiskit.py` enforces this by blocking
 qiskit in `sys.meta_path`, so a stray top-level import fails the suite rather than
 passing silently in an environment that happens to have qiskit.
 - `annual.py` — `annual_savings` sweeps **all 365 days exactly** (PVWatts fetched
-  once, URDB memoized per `(month, weekend)`; ~0.1 s, no extra API calls). Days are
+  once, URDB memoized per `(month, weekend)`; ~0.1 s, no extra API calls), so an
+  exact full-year total is cheaper than a weighted representative-day estimate and
+  needs no weighting scheme. Days are
   independent by the `S_T = S_0` constraint, so the annual optimum is the sum of
   per-day `dp_solve` optima. Reports the **three-way** counterfactual split (no
   system / solar only / solar + optimal battery) as `AnnualResult`/`DayResult`;
@@ -208,7 +210,40 @@ Gotchas:
 - `QAOAAnsatz` emits an `NLocal`/`BlueprintCircuit` `DeprecationWarning`
   (Qiskit 2.1, removal in 3.0). Functional; revisit before a Qiskit 3 upgrade.
 
+## How the simulator works
+
+QAOA runs on Aer, which imitates a quantum computer by tracking the circuit's full
+statevector: the n-qubit state is an array of 2^n complex amplitudes, each gate is
+a matrix operation on that array, interference is those complex amplitudes
+canceling or reinforcing, and a measurement draws an outcome with probability equal
+to its amplitude squared. Every added qubit doubles the array, so exact statevector
+simulation runs out of memory around 30 qubits on ordinary hardware. This project's
+largest simulated instance is 22 qubits, about four million amplitudes (2^22), and
+that exponential cost is why the largest (6-slot) QAOA runs take minutes while the
+exact classical DP finishes in microseconds. The simulated qubits are ideal and
+noise-free, which is why the ideal-simulator and real-hardware (`ibm_fez`) results
+in the hardware comparison differ; the qubit counts here are physical circuit
+qubits, with no error correction.
+
+Qiskit and Aer are IBM's open-source quantum framework, a C++ simulation core with
+a Python interface under active development, which is also why the hardware script
+uses a saved account rather than the legacy `channel="ibm_quantum"` retired in the
+2025 platform migration (see the Hardware section).
+
 ## Data & secrets
+
+```python
+from quantum_solar.data import load_nrel_instance
+
+problem = load_nrel_instance(lat=39.74, lon=-105.18, day=172)  # 24 hourly slots
+```
+
+```python
+from quantum_solar import annual_savings
+
+result = annual_savings(lat=39.74, lon=-105.18)   # 365 exact DP solves, ~0.1 s
+result.battery_savings                            # $/yr from the battery alone
+```
 
 - `synthetic_instance` is the built-in synthetic source. `quantum_solar.data.load_nrel_instance`
   builds a **fully real** instance (`num_slots=24` only): **generation** (NREL
@@ -296,6 +331,31 @@ do:
   Monday 06:00 UTC cron.
 - `gh run list` / `gh run view` — check Actions status.
 - `gh pr create` — open pull requests.
+
+## Hardware (IBM Quantum)
+
+Running the tuned QAOA circuits on real hardware uses an extra dependency, kept
+out of the main requirements:
+
+```bash
+pip install -r requirements-hardware.txt   # qiskit-ibm-runtime (hardware only)
+```
+
+`scripts/experiment_hardware.py` has three separated stages:
+
+```bash
+python scripts/experiment_hardware.py optimize   # (a) simulator: tune angles -> hardware_params.json
+python scripts/experiment_hardware.py submit     # (b) DRY RUN: prints backend/circuits/shots/est. QPU s
+python scripts/experiment_hardware.py submit --yes-spend-qpu   # actually samples (SamplerV2, 4096 shots)
+```
+
+Stage (b) only ever runs sampling (never optimization) on hardware, is a dry run
+unless `--yes-spend-qpu` is given, and records the actual QPU seconds from job
+metadata. Auth uses a saved account: run `QiskitRuntimeService.save_account(...)`
+once (stored in `~/.qiskit`); the script uses a bare `QiskitRuntimeService()` —
+**not** the legacy `channel="ibm_quantum"` (sunset in the 2025 migration).
+`notebooks/experiment_hardware.ipynb` compares exact vs ideal-simulated vs
+hardware distributions (TVD, optimal mass, feasibility).
 
 ## Stack
 
@@ -395,3 +455,17 @@ do:
 - Commits carry no attribution or co-author trailers.
 - Editor and local tooling configuration stays out of the repository, in
   `.gitignore` rather than committed.
+
+## Open items
+
+- Bill US federal holidays off-peak instead of as ordinary weekdays. URDB carries
+  no holiday schedule and ResStock's weekday aggregate folds holidays in, so both
+  the price and the load side currently treat them as weekdays, while under this
+  tariff most of them bill off-peak like a weekend. **11 weekday holidays** in AMY
+  2018 are affected, and the annual figure overstates battery arbitrage on each,
+  because the model sees an on/off-peak spread the real tariff does not charge.
+  `is_federal_holiday` already identifies them, rule-derived rather than
+  hardcoded, and is not wired into the annual loop. This is the last thing in the
+  repository still carrying the v1 label (`src/quantum_solar/data/calendar.py`).
+- Whether `max_sound_spacing` is tight: [`FINDINGS.md`](FINDINGS.md), Leg 1. What
+  is open is whether the bound gives up qubit savings that are actually sound.

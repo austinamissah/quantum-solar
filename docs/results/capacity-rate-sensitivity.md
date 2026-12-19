@@ -11,6 +11,10 @@ JSON) and `python scripts/battery_sizing_study.py`
 
 ## The result
 
+![Annual saving against capacity and against inverter rating, with both knees](../figures/web/sizing.png)
+
+Regenerate with `python scripts/make_sizing_figure.py`.
+
 Sweeping capacity at a fixed 2 kW rating, then rating at a fixed 10 kWh:
 
 | capacity (kWh) @ 2 kW | saving | | rating (kW) @ 10 kWh | saving |
@@ -157,6 +161,10 @@ DP via `annual_from_inputs`.)
 
 ## Payback: the arithmetic a buyer needs
 
+![Payback against the export credit assumption, against a 10-year warranty](../figures/web/payback.png)
+
+Regenerate with `python scripts/make_payback_figure.py`.
+
 **Round-trip losses are now priced** (they were assumed away when this section was
 first written — see the retraction below). A residential Li-ion system with its
 inverter is typically specified around a **0.90 AC round trip**, which is the
@@ -210,6 +218,15 @@ assumption at all**. Payback at $11,500 is bracketed in **[23.6, 28.4] years**
 across the whole plausible range, against a 10-year warranty. Every remaining
 uncertainty has been swept, and none of it reaches the bar.
 
+The export credit is the one input a reader is most likely to argue with — it is
+jurisdiction-specific and cannot be verified from the committed snapshot — so it is
+swept end to end rather than assumed. Every point on the sweep clears the warranty
+line, so **the conclusion does not depend on which assumption you believe**. Note
+the direction: the *pessimistic* end gives the *shorter* payback, because a worse
+export credit hands the battery self-consumption value on top of arbitrage. That is
+why this is a bracket rather than a point estimate, and why the solar and battery
+legs must never be summed.
+
 ### The conclusion
 
 **On a two-tier tariff, arbitrage alone does not pay for the hardware within its
@@ -250,6 +267,17 @@ wants backup may well be making a sound decision. What does not survive the
 arithmetic is the *savings* pitch.
 
 ## Caveats
+
+**The dollar amounts are a tariff snapshot** (URDB label `69bd927af5cd25efec0e9aad`, as of
+August 2026). On August 20, 2026 Colorado's PUC
+approved a **$157 million** Xcel increase (proceeding
+[25AL-0494E](https://puc.colorado.gov/electric-rate-cases)), roughly half the
+~$356 million originally filed: about **$5 a month** on an average residential
+bill, $104.91 to $109.92 at 601 kWh. Those rates **take effect at the end of
+December 2026**, so the figures here still match what is billed today, and the
+URDB label pins the version tested against. Weekends contribute **$0** battery
+savings: the RE-TOU weekend schedule is flat off-peak, so there is no spread to
+arbitrage.
 
 **Losses are modeled; one optimistic assumption remains**
 (see [`../ARCHITECTURE.md`](../ARCHITECTURE.md)):

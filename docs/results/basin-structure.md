@@ -13,6 +13,10 @@ matching the registered value.
 
 ## Verdict: the registered prediction is FALSIFIED
 
+![Basin count against penalty weight, with the usable window and where the encoding breaks](../figures/web/basin.png)
+
+Regenerate with `python scripts/make_basin_figure.py`.
+
 The prediction was a **U-shape with a strict minimum at α\***. The falsification
 criterion was "basin count at α\* is not a **strict** minimum over the ladder".
 
