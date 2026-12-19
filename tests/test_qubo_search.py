@@ -172,8 +172,21 @@ def test_every_zero_penalty_assignment_is_feasible():
     """
     free = PenaltyWeights(mutual_exclusion=0.0, soc_bounds=0.0, terminal=0.0)
 
-    for t, capacity, initial in ((3, 3.0, 1.0), (4, 3.0, 1.0), (4, 4.0, 2.0)):
-        problem = _problem(t, capacity, initial)
+    symmetric = [_problem(t, capacity, initial)
+                 for t, capacity, initial in ((3, 3.0, 1.0), (4, 3.0, 1.0), (4, 4.0, 2.0))]
+    # Unequal rates, in both directions. In the first, a charge moves two grid levels
+    # and a discharge one, so a gap of three slots admits a two-level rise (charge,
+    # discharge, discharge) from S_0: the case the equal-rate bound let through.
+    asymmetric = [
+        synthetic_instance(t, seed=1, capacity=capacity, charge_energy=charge,
+                           discharge_energy=discharge, initial_soc=initial)
+        for t, capacity, charge, discharge, initial in (
+            (3, 3.0, 2.0, 1.0, 2.0), (3, 3.0, 1.0, 2.0, 1.0),
+            (4, 6.0, 2.0, 1.0, 3.0), (4, 6.0, 1.0, 2.0, 3.0),
+            (4, 3.0, 1.5, 1.0, 1.5), (4, 3.0, 1.0, 1.5, 1.5))]
+    assert any(max_sound_spacing(p) > 1 for p in asymmetric), "no asymmetric spacing past 1"
+    for problem in symmetric + asymmetric:
+        t, capacity = problem.num_slots, problem.capacity
         weights = default_weights(problem)
         for spacing in range(1, max_sound_spacing(problem) + 1):
             for banded in (False, True):
@@ -203,7 +216,13 @@ def test_the_soundness_guard_refuses_an_unsound_spacing():
     has no guarantee, which is exactly the failure `docs/FINDINGS.md` says the
     published alternatives have.
     """
-    problem = _problem(6, 3.0, 1.0)
-    too_far = max_sound_spacing(problem) + 1
-    with pytest.raises(ValueError, match="headroom"):
-        build_qubo(problem, default_weights(problem), Encoding.checkpoint(too_far))
+    asymmetric = synthetic_instance(3, seed=1, capacity=3.0, charge_energy=2.0,
+                                    discharge_energy=1.0, initial_soc=2.0)
+    assert max_sound_spacing(asymmetric) == 2   # the equal-rate bound said 3
+    for problem in (_problem(6, 3.0, 1.0), asymmetric):
+        too_far = max_sound_spacing(problem) + 1
+        for banded in (False, True):
+            with pytest.raises(ValueError, match="headroom"):
+                build_qubo(problem, default_weights(problem),
+                           Encoding.checkpoint(too_far, banded=banded))
+        build_qubo(problem, default_weights(problem), Encoding.checkpoint(1))  # never refused

@@ -151,9 +151,8 @@ Gotchas:
   - **Asymmetry costs qubits, and only in the slack encoding.** A finer grid needs
     a wider slack register: at T=6/Q=10, `EXACT` goes 27 → **37** qubits for
     2.0-in/1.5-out and 42 for 2.0/1.25, while slack-free `checkpoint(3)` stays at
-    **12 regardless**. So asymmetric hardware *widens* the encoding gap that
-    `docs/results/slack-free-encoding.md` measured, in the slack-free encoding's
-    favor.
+    **12**. That is not an advantage: at those rates `checkpoint(3)` permits only
+    the idle schedule (`docs/results/slack-free-encoding.md`).
   - **`qubo_min_exact` rejects `WindowDrift` + asymmetric rates.** That search packs
     each SoC step into one base-3 digit (−1/0/+1), which cannot hold the four
     distinct steps asymmetry produces. Every other encoding has no drift term, so

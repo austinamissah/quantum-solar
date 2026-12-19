@@ -35,8 +35,9 @@ a hardware measurement.
 ## The encoding
 
 `Checkpoint` is **sound**: pinning SoC every `k` slots bounds the
-between-checkpoint excursion by `⌊k/2⌋`, so every zero-penalty assignment is
-genuinely feasible when `⌊k/2⌋ ≤ min(k₀, n_max − k₀)`. Verified exhaustively at
+between-checkpoint excursion (`⌊k/2⌋` at equal rates; the bound is in
+[`FINDINGS.md`](../FINDINGS.md), Leg 1), so every zero-penalty assignment is
+genuinely feasible when it fits in `min(k₀, n_max − k₀)`. Verified exhaustively at
 small `T` and by `qubo_min_exact` through T=24. Spacing is pinned and validated,
 never derived.
 
@@ -48,26 +49,23 @@ binary slack register at **every interior hour** — 23 hours × 3 bits = 69
 auxiliary qubits on top of the 48 decision bits. Checkpointing pins the state of
 charge only every 5th hour, inside a *tightened* band, and lets the path do what
 it likes in between: 4 checkpoints × 1 bit = **4** auxiliary qubits, for the same
-daily bill by a different route. It is **sound** — between two slots pinned `k`
-apart the trajectory rises at most `j` steps and must fall within the remaining
-`k−j`, so the excursion is bounded by `⌊k/2⌋`, and pinning every `k`-th slot
-keeps the whole path in band whenever `⌊k/2⌋ ≤ min(k₀, n_max−k₀)`. Here that is
-`2 ≤ 2`: `k=5` is exactly `max_sound_spacing` on this instance, with no margin.
+daily bill by a different route. It is **sound** by the bound above, `⌊k/2⌋` at equal
+rates: here `2 ≤ 2`, so `k=5` is exactly `max_sound_spacing`, with no margin.
 Every zero-penalty assignment is therefore genuinely feasible, so this encoding's
 optimum can be suboptimal but never *infeasible* — which the unsound alternatives
 in `encodings.py` cannot promise. Regenerate with
 `python scripts/make_encoding_figure.py`.
 
-> **Asymmetric hardware widens this gap (2026-08-07).** Once `charge_energy` and
-> `discharge_energy` may differ, the SoC grid refines to their GCD, and the slack
-> register — which must represent every level — widens with it. At T=6/Q=10 the
-> `EXACT` encoding goes **27 → 37** qubits for a 2.0-in/1.5-out battery and **42**
-> for 2.0/1.25, while `Checkpoint(3)` stays at **12 regardless**, having no slack
-> register to widen. The slack-free encoding's advantage is therefore *understated*
-> by the symmetric-rate comparison below: real inverters commonly charge and
-> discharge at different rates, and every such split costs the exact encoding
-> qubits and costs the slack-free one nothing. See `docs/ARCHITECTURE.md` on
-> `soc_quantum`.
+> **Asymmetric hardware and this gap (2026-08-07, corrected 2026-12-19).** Once
+> `charge_energy` and `discharge_energy` may differ, the SoC grid refines to their
+> GCD, and the slack register — which must represent every level — widens with it.
+> At T=6/Q=10 the `EXACT` encoding goes **27 → 37** qubits for a 2.0-in/1.5-out
+> battery and **42** for 2.0/1.25, while `Checkpoint(3)` stays at **12**, having no
+> slack register to widen. This note used to conclude that the symmetric-rate
+> comparison *understated* the slack-free encoding's advantage. That is withdrawn:
+> at 2.0 in / 1.5 out `Checkpoint(3)` permits only the idle schedule, because no mix
+> of charges and discharges returns to a pin within three slots. See
+> `docs/ARCHITECTURE.md` on `soc_quantum`.
 
 ### Annual dollars (Golden CO, real 365-day instance, battery worth $455.72/yr)
 
