@@ -66,7 +66,7 @@ from quantum_solar import (  # noqa: E402
     dp_solve,
     max_sound_spacing,
 )
-from quantum_solar.encodings import soc_grid  # noqa: E402
+from quantum_solar.encodings import checkpoint_excursion, soc_grid, soc_steps  # noqa: E402
 from quantum_solar.qubo_search import qubo_min_exact  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -170,7 +170,10 @@ def main() -> None:
     exact_bits_each = exact_aux // len(exact_slots)
     cp_bits_each = cp_aux // len(cp_slots)
 
-    half = SPACING // 2                     # the drift bound, floor(k/2)
+    half = checkpoint_excursion(problem, SPACING)   # floor(k/2) at equal rates
+    if soc_steps(problem) != (1, 1):
+        raise SystemExit("REFUSING TO DRAW: the labels state the bound as ⌊k/2⌋, "
+                         "which holds only at equal charge and discharge rates.")
     headroom = min(k0, n_max - k0)
     ceiling = max_sound_spacing(problem)
 

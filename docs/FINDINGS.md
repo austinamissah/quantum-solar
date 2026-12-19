@@ -36,9 +36,12 @@ all three are worth writing down together.
 
 `Checkpoint` pins the battery's state of charge every `k` slots instead of carrying a
 slack register at every interior hour. Pinning bounds the between-checkpoint
-excursion by `⌊k/2⌋`, so **every zero-penalty assignment is genuinely feasible**
-whenever `⌊k/2⌋ ≤ min(k₀, n_max − k₀)` — the condition `max_sound_spacing()`
-computes. This is a *proved* property of the encoding, not a bias.
+excursion by `E(k) = max_j min(c·j, d·(k−j))` grid levels, where a charge moves `c`
+levels and a discharge `d`; that is `⌊k/2⌋` at equal rates. So **every zero-penalty
+assignment is genuinely feasible** whenever `E(k) ≤ min(k₀, n_max − k₀)` — the
+condition `max_sound_spacing()` computes. This is a *proved* property of the
+encoding, not a bias. Until 2026-12-19 the guard assumed equal rates and accepted
+unsound spacings at unequal ones.
 
 **What is not new here.** Removing slack variables is a crowded field — unbalanced
 penalization, exponential and Heaviside custom penalties, Lagrangian and

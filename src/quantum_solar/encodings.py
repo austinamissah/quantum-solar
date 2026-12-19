@@ -32,11 +32,12 @@ of the study: ``dp_solve`` is exact and independent of the QUBO, so the rate at
 which each encoding's optimum departs from the true optimum is measurable at
 every ``T``.
 
-Soundness of :class:`Checkpoint`: between two slots pinned to the same SoC level
-and ``k`` apart, the trajectory rises at most ``j`` steps and must fall within the
-remaining ``k−j``, so its excursion is bounded by ``max_j min(j, k−j) = ⌊k/2⌋``.
-Pinning every ``k``-th slot therefore keeps the whole path in band provided
-``⌊k/2⌋`` steps of headroom exist on both sides — see :func:`max_sound_spacing`.
+Soundness of :class:`Checkpoint`: between two pinned slots ``k`` apart, a peak
+``j`` slots in is at most ``c·j`` levels above the first pin and ``d·(k−j)`` above
+the second, so the excursion is bounded by :func:`checkpoint_excursion`, which is
+``⌊k/2⌋`` at equal rates. Pinning every ``k``-th slot therefore keeps the whole
+path in band provided that many levels of headroom exist on both sides — see
+:func:`max_sound_spacing`.
 Spacing is always an explicit, validated argument; it is deliberately *not*
 derived from the instance, because the sound ceiling depends on ``initial_soc``
 and silently inheriting it hides the constraint that matters most.
@@ -134,16 +135,35 @@ def soc_terms(problem: BatteryProblem, upto: int) -> list[tuple[int, float]]:
     ]
 
 
+def checkpoint_excursion(problem: BatteryProblem, spacing: int) -> int:
+    """Grid levels a path can stray beyond two pins ``spacing`` slots apart.
+
+    ``E(k) = max_j min(c·j, d·(k−j))`` over whole slots ``j``, with ``c`` and ``d``
+    the levels a charge and a discharge move: a peak ``j`` slots in is within
+    ``c·j`` of the first pin and ``d·(k−j)`` of the second, and a trough is the same
+    with the roles swapped. The maximum sits at one of the two integers next to the
+    crossing ``d·k/(c+d)``. At equal rates this is ``⌊k/2⌋``, and ``E(1) = 0``.
+    This is the single place the bound is computed; every use below calls it.
+    """
+    c, d = soc_steps(problem)
+    j = (d * spacing) // (c + d)
+    return max(min(c * i, d * (spacing - i)) for i in (j, min(j + 1, spacing)))
+
+
 def max_sound_spacing(problem: BatteryProblem) -> int:
     """Largest :class:`Checkpoint` spacing that stays sound on this instance.
 
-    A checkpoint gap of ``k`` admits excursions of ``⌊k/2⌋`` grid steps either
-    way, so the headroom ``h = min(k_0, n_max − k_0)`` caps it at ``2h + 1``.
-    Returns ``1`` when ``S_0`` sits on a boundary (``h = 0``), where every slot
-    must be pinned and the encoding degenerates to "never move".
+    The largest ``k`` whose :func:`checkpoint_excursion` fits in the headroom
+    ``h = min(k_0, n_max − k_0)``; at equal rates that is ``2h + 1``. Returns ``1``
+    when ``S_0`` sits on a boundary (``h = 0``), where every slot must be pinned and
+    the encoding degenerates to "never move".
     """
     _, n_max, k0 = soc_grid(problem)
-    return 2 * min(k0, n_max - k0) + 1
+    headroom = min(k0, n_max - k0)
+    spacing = 1
+    while checkpoint_excursion(problem, spacing + 1) <= headroom:
+        spacing += 1
+    return spacing
 
 
 @runtime_checkable
@@ -262,7 +282,7 @@ class Checkpoint:
     With ``banded=False`` the pinned slots are held at exactly ``S_0``, an
     equality penalty on the decision bits alone: ``0`` aux qubits. With
     ``banded=True`` they may instead land anywhere in the *tightened* band
-    ``[⌊k/2⌋·e, Q − ⌊k/2⌋·e]``, encoded with a small slack register per
+    ``[E·e, Q − E·e]`` (``E`` from :func:`checkpoint_excursion`), with a small slack register per
     checkpoint — still sound (the tightening absorbs the worst-case excursion),
     much less rigid, and far cheaper than :class:`ExactSoC` because there are
     ``⌈T/k⌉−1`` checkpoints rather than ``T−1`` slots.
@@ -284,13 +304,13 @@ class Checkpoint:
 
     def _band_weights(self, problem: BatteryProblem) -> list[int]:
         _, n_max, _ = soc_grid(problem)
-        return bounded_int_weights(n_max - 2 * (self.spacing // 2))
+        return bounded_int_weights(n_max - 2 * checkpoint_excursion(problem, self.spacing))
 
     def validate(self, problem: BatteryProblem) -> None:
         if self.spacing < 1:
             raise ValueError(f"Checkpoint spacing must be >= 1, got {self.spacing}")
         _, n_max, k0 = soc_grid(problem)
-        half = self.spacing // 2
+        half = checkpoint_excursion(problem, self.spacing)
         headroom = min(k0, n_max - k0)
         if half > headroom:
             raise ValueError(
@@ -319,7 +339,7 @@ class Checkpoint:
 
         band_weights = self._band_weights(problem)
         b = len(band_weights)
-        floor_level = e * (self.spacing // 2)
+        floor_level = e * checkpoint_excursion(problem, self.spacing)
         for m, t in enumerate(slots):
             terms = soc_terms(problem, t - 1)
             terms += [(aux_base + m * b + k, -e * w) for k, w in enumerate(band_weights)]
@@ -331,7 +351,7 @@ class Checkpoint:
     ) -> np.ndarray:
         e, n_max, k0 = soc_grid(problem)
         pen = np.zeros((problem.num_slots - 1, len(levels)))
-        half = self.spacing // 2
+        half = checkpoint_excursion(problem, self.spacing)
         width = n_max - 2 * half  # validate() guarantees this is >= 0
         for t in self._slots(problem):
             if self.banded:
@@ -351,7 +371,7 @@ class Checkpoint:
             return np.zeros(0, dtype=np.int8)
         _, n_max, _ = soc_grid(problem)
         w = self._band_weights(problem)
-        half = self.spacing // 2
+        half = checkpoint_excursion(problem, self.spacing)
         width = n_max - 2 * half
         bits: list[int] = []
         for t in self._slots(problem):
