@@ -150,11 +150,9 @@ real-data cells need an `NREL_API_KEY`.
 
 ## Citation
 
-Each release is archived on Zenodo. The **concept DOI**
-[`10.5281/zenodo.22105805`](https://doi.org/10.5281/zenodo.22105805) resolves to the
-newest version, and each release also carries its own version DOI, listed on the
-Zenodo record. `CITATION.cff` at the repository root holds the metadata, and both the
-Zenodo record and GitHub's "Cite this repository" button are built from it.
+Each release is archived on Zenodo under the concept DOI
+[`10.5281/zenodo.22105805`](https://doi.org/10.5281/zenodo.22105805), with the
+metadata in `CITATION.cff`.
 
 > Amissah, A. (2026). *quantum-solar: an exactly-solved battery-scheduling instance
 > for QAOA method work, with a slack-free encoding* (v1.0.2). Zenodo.
