@@ -3,9 +3,9 @@
 [![tests](https://github.com/austinamissah/quantum-solar/actions/workflows/tests.yml/badge.svg)](https://github.com/austinamissah/quantum-solar/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22105805.svg)](https://doi.org/10.5281/zenodo.22105805)
 
-A home battery in Golden, Colorado saves $456 a year under Xcel's Colorado
-RE-TOU tariff, and that number has a closed form: 8 kWh of peak-hour discharge,
-times each season's peak/off-peak price spread, summed over the year's 261
+A home battery in Golden, Colorado saves $456 a year under Xcel's Colorado RE-TOU rates in
+effect through December 2026, and that number has a closed form: 8 kWh of peak-hour
+discharge, times each season's peak/off-peak price spread, summed over the year's 261
 weekdays. I built an exact classical optimizer to confirm it on all 365 days.
 The quantum half asked two questions: is the QUBO encoding of this problem
 correct (proved sound, and checked against exhaustive enumeration at 2 to 4

@@ -13,7 +13,8 @@ JSON) and `python scripts/battery_sizing_study.py`
 
 ![Annual saving against capacity and against inverter rating, with both knees](../figures/web/sizing.png)
 
-Regenerate with `python scripts/make_sizing_figure.py`.
+The line is the rule; the points are exact 365-day solves. Regenerate with
+`python scripts/make_sizing_figure.py`.
 
 Sweeping capacity at a fixed 2 kW rating, then rating at a fixed 10 kWh:
 
@@ -274,8 +275,8 @@ approved a **$157 million** Xcel increase (proceeding
 [25AL-0494E](https://puc.colorado.gov/electric-rate-cases)), roughly half the
 ~$356 million originally filed: about **$5 a month** on an average residential
 bill, $104.91 to $109.92 at 601 kWh. Those rates **take effect at the end of
-December 2026**, so the figures here still match what is billed today, and the
-URDB label pins the version tested against. Weekends contribute **$0** battery
+December 2026**, so the figures here use the RE-TOU rates in effect through
+December 2026, and the URDB label pins the version tested against. Weekends contribute **$0** battery
 savings: the RE-TOU weekend schedule is flat off-peak, so there is no spread to
 arbitrage.
 
