@@ -39,9 +39,8 @@ def test_the_table_rows_are_the_replicates_prices_and_power():
 def test_the_total_is_under_the_cap_with_the_second_day():
     assert f"**${power.total_cost():.2f}, plus step zero.**" in FLAT
     assert power.total_cost() + 10 < power.CAP == 500 and "hard cap of **$500**" in FLAT
-    assert "`ibm_kingston`, IQM Emerald and Rigetti run again" in FLAT
-    rates = [power.PER_SHOT[m] for m in list(power.REPLICATES)[1:]]
-    assert "($" + ", $".join(f"{r:g}" for r in rates) + ")" in FLAT and f"${power.PER_TASK} a task" in FLAT
+    assert "`ibm_kingston`, IQM Emerald and Rigetti run again on another day" in FLAT
+    assert f"${power.PER_TASK} a task plus the per-shot rate" in FLAT
 
 
 def test_the_comparison_power_figures():
@@ -64,6 +63,13 @@ def test_the_draft_is_short_and_says_what_it_is():
     assert len(PLAN.read_text().splitlines()) <= 45
     assert "**Status: DRAFT, not registered.**" in FLAT
     for sentence in ("It ranks no vendor in general.", "deciding no verdict",
-                     "no prediction is registered for that machine",
-                     "re-sends the saved reps=1 `cz` + `rzz` circuit"):
+                     "none where that estimate is within 0.05 of IBM's",
+                     "re-sends the saved reps=1 `cz` + `rzz` circuit",
+                     "registered angles",
+                     "AQT and IonQ credits are bought only after each passes step zero",
+                     "refuses one the balance cannot cover",
+                     "at most ten jobs active (the Public limit)",
+                     "no evidence of which device ran is flagged for a decision",
+                     "the account holds 25 free ones",
+                     "openquantum.com/citation"):
         assert sentence in FLAT, sentence
