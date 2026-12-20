@@ -226,6 +226,18 @@ PLANS = {
         # the same one. Unavailable => fail, never substitute.
         "backend": "ibm_kingston",
     },
+    "fractional-replication": {
+        # The replication the fractional plan provides for: the same circuits on
+        # the same registered qubits, checked against the same dry-run record.
+        # Only the counts file differs.
+        "targets": DEPTH_TARGETS,
+        "params": RESULTS_DIR / "hardware_params_depth.json",
+        "counts": RESULTS_DIR / "hardware_counts_fractional_replication.json",
+        "dryrun": RESULTS_DIR / "hardware_fractional_dryrun.json",
+        "expand": expand_fractional,
+        "fractional": True,
+        "backend": "ibm_kingston",
+    },
     "slackfree": {
         "targets": SLACKFREE_TARGETS,
         "params": RESULTS_DIR / "hardware_params_slackfree.json",

@@ -121,7 +121,11 @@ def analyze(counts_file: dict, params: list[dict]) -> dict:
 
 
 def main() -> None:
-    cfg = eh.PLANS["fractional"]
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--plan", default="fractional",
+                        choices=("fractional", "fractional-replication"))
+    cfg = eh.PLANS[parser.parse_args().plan]
     counts_file = json.loads(cfg["counts"].read_text())
     result = analyze(counts_file, json.loads(cfg["params"].read_text()))
     print(f"backend {counts_file['backend']}, jobs {counts_file['job_ids']}, "

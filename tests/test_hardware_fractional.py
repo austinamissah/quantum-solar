@@ -360,3 +360,11 @@ def test_the_limits_are_stated_and_the_writeup_is_short():
     assert "no replication has been run" in WFLAT
     assert len(WRITEUP.read_text().splitlines()) <= 40
 
+
+# --- the replication flies the registered circuits ------------------------------
+
+def test_the_replication_entry_differs_from_the_first_job_only_in_its_counts_file():
+    first, second = eh.PLANS["fractional"], eh.PLANS["fractional-replication"]
+    assert {k for k in first if first[k] != second.get(k)} == {"counts"}
+    assert set(first) == set(second)
+
