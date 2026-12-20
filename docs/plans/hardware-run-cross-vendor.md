@@ -47,3 +47,10 @@ deciding no verdict:** IBM, IQM and Rigetti run again another day, the shift rep
 gaps. **Cannot show:** one circuit, one or two days per machine, five repeats on IonQ. It ranks no vendor
 in general. **Credit:** Kuhn, R., Armbruster, O., & Wold, B. (2026). Open Quantum: An open infrastructure
 layer for quantum computing [Preprint]. Zenodo. https://doi.org/10.5281/zenodo.22103261
+
+**Note, 2026-12-20, step zero: three deviations.** (1) A script fault sent IonQ's step-zero task to
+Forte-1 while it was in maintenance: availability was read from a record that does not carry it. The
+job was canceled and refunded, the check now reads the backend list and refuses when it is silent, and
+the task went to Forte Enterprise, as the rule above gives. (2) The platform rejects a circuit with idle
+qubits, so the known-answer circuit carries an identity gate on the four idle ones. (3) The queue is named
+"Standard Queue"; the script accepts only that or "Standard", at a price increase of zero.

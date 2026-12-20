@@ -65,7 +65,12 @@ def test_the_draft_is_short_and_says_what_it_is():
     import json
     import cross_vendor_run as run
 
-    assert len(PLAN.read_text().splitlines()) <= 49
+    registered, _, notes = PLAN.read_text().partition("\n**Note, 2026-12-20, step zero")
+    assert len(registered.splitlines()) <= 49 and len(notes.splitlines()) <= 7
+    for deviation in ("sent IonQ's step-zero task to Forte-1 while it was in maintenance",
+                      "canceled and refunded", "identity gate on the four idle ones",
+                      'only that or "Standard", at a price increase of zero'):
+        assert deviation in FLAT, deviation
     assert "**Status: REGISTERED 2026-12-20; nothing submitted.**" in FLAT
     for sentence in (
         "It ranks no vendor in general.", "deciding no verdict",

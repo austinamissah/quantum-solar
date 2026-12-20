@@ -1,5 +1,5 @@
 {
- "balance_credits": 18,
+ "balance_credits": 23,
  "jobs": [
   {
    "machine": "IQM Emerald",
@@ -21,7 +21,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T22:28:27Z"
+   "read": "2026-12-20T22:36:31Z"
   },
   {
    "machine": "Rigetti Cepheus-1-108Q",
@@ -50,7 +50,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T22:28:27Z"
+   "read": "2026-12-20T22:36:31Z"
   },
   {
    "machine": "AQT IBEX Q1",
@@ -72,7 +72,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T22:28:27Z"
+   "read": "2026-12-20T22:36:31Z"
   },
   {
    "machine": "IonQ Forte-1",
@@ -86,15 +86,66 @@
    "job_id": "0925587f-5455-47ea-a5ec-f84700a65746",
    "submitted": "2026-12-20T20:14:49Z",
    "provenance": "run through Open Quantum Public Compute",
-   "status": "Queued",
-   "message": null,
+   "withdrawn": {
+    "status": "Queued",
+    "cancel_requested": true,
+    "balance_before": 18,
+    "balance_after": 18,
+    "at": "2026-12-20T22:28:39Z"
+   },
+   "status": "Canceled",
+   "message": "User canceled",
    "submitted_at": "2026-12-20T20:14:49.780Z",
    "transaction_id": null,
    "has_output": false,
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T22:28:27Z"
+   "read": "2026-12-20T22:36:31Z"
+  },
+  {
+   "machine": "Rigetti Cepheus-1-108Q",
+   "stage": "step-zero",
+   "replicate": 1,
+   "shots": 20,
+   "list_price": 0.1851,
+   "short_code": "rigetti:cepheus-1-108q",
+   "quote_credits": 1,
+   "balance_before": 18,
+   "job_id": "98913ba4-203d-48c4-a9b6-c2242b3afcfc",
+   "submitted": "2026-12-20T22:28:58Z",
+   "provenance": "run through Open Quantum Public Compute",
+   "status": "Failed",
+   "message": "Edge component failed",
+   "submitted_at": "2026-12-20T22:28:58.040Z",
+   "transaction_id": null,
+   "has_output": false,
+   "has_calibration": false,
+   "proof": {},
+   "extra": {},
+   "read": "2026-12-20T22:36:31Z"
+  },
+  {
+   "machine": "IonQ Forte-1",
+   "stage": "step-zero",
+   "replicate": 1,
+   "shots": 100,
+   "list_price": 4.98,
+   "short_code": "ionq:forte-ent",
+   "quote_credits": 5,
+   "balance_before": 17,
+   "job_id": "80c3d876-1472-4814-848c-f2ff0cb630ab",
+   "submitted": "2026-12-20T22:29:00Z",
+   "provenance": "run through Open Quantum Public Compute",
+   "status": "Failed",
+   "message": "Edge component failed",
+   "submitted_at": "2026-12-20T22:29:00.685Z",
+   "transaction_id": null,
+   "has_output": false,
+   "has_calibration": false,
+   "proof": {},
+   "extra": {},
+   "read": "2026-12-20T22:36:31Z"
   }
  ]
 }

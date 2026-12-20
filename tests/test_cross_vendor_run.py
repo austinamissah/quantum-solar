@@ -263,3 +263,39 @@ def test_availability_is_read_from_the_backend_list_and_silence_is_a_refusal():
     with pytest.raises(run.Refused, match="not in the platform's backend list"):
         run.accepting_jobs(Silent(), "ionq:forte-ent")
 
+
+def test_the_queue_is_matched_by_exact_name_at_no_surcharge():
+    def quote(queue_name, increase=0, plan_name="Public Plan"):
+        return [NS(name=plan_name, price=1, execution_plan_id="pub", queue_priorities=[
+            NS(name=queue_name, price_increase=increase, queue_priority_id="q")])]
+
+    for name in run.STANDARD_QUEUE_NAMES:
+        assert run.public_standard(quote(name)) == ("pub", "q", 1)
+    for refused in (quote("Standard Plus"), quote("Standard Queue", increase=1),
+                    quote("standard queue"), quote("Standard", plan_name="Public Premium")):
+        with pytest.raises(run.Refused):
+            run.public_standard(refused)
+
+
+def test_a_withdrawn_task_frees_the_arm_and_stays_in_the_ledger(tmp_path):
+    class Cancelable(Fake):
+        canceled = []
+
+        def get_job(self, job_id):
+            return NS(status="Queued", cancel_requested=job_id in self.canceled)
+
+        def cancel_job(self, job_id):
+            self.canceled.append(job_id)
+            raise ValueError("empty body")       # as the platform answers
+
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text(json.dumps([{"machine": "IonQ Forte-1", "stage": "step-zero",
+                                   "short_code": "ionq:forte-1", "job_id": "j", "list_price": 4.98}]))
+    fake = Cancelable(accepting=False)
+    run.run_withdraw("step-zero", "IonQ Forte-1", cancel=True, management=fake, scheduler=fake,
+                     ledger_path=ledger)
+    kept = json.loads(ledger.read_text())
+    assert fake.canceled == ["j"] and kept[0]["withdrawn"]["cancel_requested"] is True
+    assert run.spent_so_far(kept) == 4.98                    # still counts toward the cap
+    assert run.decide_backend("IonQ Forte-1", "step-zero", kept, fake) == "ionq:forte-ent"
+
