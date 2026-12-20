@@ -357,7 +357,7 @@ def test_the_post_hoc_observation_and_its_pointer(result):
 
 def test_the_limits_are_stated_and_the_writeup_is_short():
     assert "It does not show that one `rzz` is as clean as one `cz`" in WFLAT
-    assert len(WRITEUP.read_text().splitlines()) <= 45
+    assert len(WRITEUP.read_text().splitlines()) <= 51
 
 
 # --- the replication re-sends the first job's circuits ---------------------------
@@ -456,4 +456,55 @@ def test_the_replication_flew_the_first_jobs_circuits_in_a_later_calibration():
             > COUNTS["backend_calibration"]["last_update_date"])
     ledger = (ROOT / "docs" / "PREDICTIONS.md").read_text()
     assert "Replication: reproduced, +0.0682 [+0.0613, +0.0751]" in ledger
+
+
+# --- the post hoc note: five further measures, both jobs -------------------------
+
+MEASURES = [analysis.post_hoc_measures(COUNTS, PARAMS),
+            analysis.post_hoc_measures(REPLICATION, PARAMS)]
+#: +1 where a larger value is better, -1 where a smaller one is.
+BETTER = {"tvd": -1, "cross_entropy": 1, "hellinger": 1, "top8": 1, "feasible": 1, "energy": -1}
+
+
+def favors(job: dict, reps: int, measure: str) -> str:
+    edge = BETTER[measure] * (job[f"reps{reps}_cz+rzz"][measure] - job[f"reps{reps}_cz"][measure])
+    return "rzz" if edge > 0 else "cz"
+
+
+def test_the_post_hoc_note_quotes_the_computed_measures():
+    cells = [f"{job['reps2_cz+rzz'][m]:.{d}f} against {job['reps2_cz'][m]:.{d}f}"
+             for m, d in (("hellinger", 4), ("cross_entropy", 3), ("top8", 3)) for job in MEASURES]
+    assert (f"Hellinger fidelity ({cells[0]}, then {cells[1]}) favor RZZ, while linear cross-entropy "
+            f"fidelity ({cells[2]}, then {cells[3]}) and mass on the ideal's eight likeliest states "
+            f"({cells[4]}, then {cells[5]}) favor `cz`, as does mean energy narrowly.") in WFLAT
+    assert "**Post hoc: which arm is better at reps=2 depends on the measure.**" in WFLAT
+    assert "The registered verdict is unchanged." in WFLAT
+
+
+def test_the_directions_the_note_states_hold_in_both_jobs():
+    for job in MEASURES:
+        assert [favors(job, 2, m) for m in ("tvd", "hellinger")] == ["rzz", "rzz"]
+        assert [favors(job, 2, m) for m in ("cross_entropy", "top8", "energy")] == ["cz"] * 3
+        assert {favors(job, 1, m) for m in BETTER} == {"rzz"}
+    # feasible mass at reps=2 is left out of the note because the jobs disagree on it
+    assert [favors(job, 2, "feasible") for job in MEASURES] == ["cz", "rzz"]
+
+
+def test_the_post_hoc_tvd_is_the_registered_statistic(result):
+    for name, row in MEASURES[0].items():
+        assert row["tvd"] == pytest.approx(result["arms"][name]["tvd_mean"])
+        assert row["feasible"] == pytest.approx(result["arms"][name]["feasibility"])
+
+
+def test_cross_entropy_fidelity_is_zero_and_tvd_is_one_for_uniform_counts():
+    """The normalizations, on counts that are exactly uniform."""
+    record = submission_records()[0]
+    for label, counts, want in (
+        ("uniform", {format(i, "06b"): 64 for i in range(64)}, 0.0),
+    ):
+        fake = {"results": [{**{k: record[k] for k in ("T", "seed", "reps", "m", "encoding", "alpha",
+                                                        "basis")}, "counts": counts}]}
+        row = analysis.post_hoc_measures(fake, PARAMS)["reps2_cz"]
+        assert row["cross_entropy"] == pytest.approx(want, abs=1e-12), label
+        assert row["tvd"] == pytest.approx(1.0)
 

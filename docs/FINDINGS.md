@@ -41,7 +41,7 @@ levels and a discharge `d`; that is `⌊k/2⌋` at equal rates. So **every zero-
 assignment is genuinely feasible** whenever `E(k) ≤ min(k₀, n_max − k₀)` — the
 condition `max_sound_spacing()` computes. This is a *proved* property of the
 encoding, not a bias. Until 2026-12-19 the guard assumed equal rates and accepted
-unsound spacings at unequal ones.
+unsound spacings at unequal ones; a review run with an AI assistant found it.
 
 **What is not new here.** Removing slack variables is a crowded field — unbalanced
 penalization, exponential and Heaviside custom penalties, Lagrangian and
