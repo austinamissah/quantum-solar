@@ -22,10 +22,10 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import experiment_hardware as eh  # noqa: E402
+from hardware_fractional_analysis import welch_interval  # noqa: E402
 
 SEED = 20261220
 TRIALS = 4000
@@ -79,11 +79,10 @@ def simulate(reps: int, estimate: str, *, n: int | None = None, sd_factor: float
     eps_a, eps_b = infidelities(reps, estimate)
     a = _replicates(rng, dist, eps_a, n, DEVICE_SD * sd_factor, trials)
     b = _replicates(rng, dist, eps_b, n, DEVICE_SD * sd_factor, trials)
-    t, p = stats.ttest_ind(a, b, axis=1, equal_var=False)
-    # A two-sided Welch test at 0.05 is the 95% interval excluding zero.
-    return {"better": float(np.mean((p < 0.05) & (t > 0))),
-            "worse": float(np.mean((p < 0.05) & (t < 0))),
-            "gap": float((a.mean(1) - b.mean(1)).mean())}
+    # The same interval the analysis scores with: BETTER above zero, WORSE below.
+    gap, low, high = welch_interval(a, b)
+    return {"better": float(np.mean(low > 0)), "worse": float(np.mean(high < 0)),
+            "gap": float(gap.mean())}
 
 
 def main() -> None:

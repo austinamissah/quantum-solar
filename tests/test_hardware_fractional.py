@@ -164,3 +164,94 @@ def test_submit_pins_the_registered_qubits_and_refuses_on_a_mismatch():
     assert source.index("no registered dry-run record") < source.index("sampler.run(")
     assert "**Amended 2026-12-20, before submission.**" in FLAT
 
+
+# --- the analysis, on simulated counts ----------------------------------------
+
+import numpy as np  # noqa: E402
+from scipy import stats  # noqa: E402
+
+import hardware_fractional_analysis as analysis  # noqa: E402
+
+PARAMS = json.loads(eh.PLANS["fractional"]["params"].read_text())
+
+
+def simulated_counts(eps: dict, *, seed: int = 7, drop: int = 0) -> dict:
+    """A counts file in the submit path's shape, sampled at a chosen infidelity per arm."""
+    rng = np.random.default_rng(seed)
+    results = []
+    for record in submission_records():
+        dist = power.ideal(record["reps"])
+        e = eps[record["reps"], record["basis"]]
+        p = (1 - e) * dist + e / dist.size
+        sample = rng.multinomial(eh.SHOTS, p)
+        arm = ARMS[record["reps"], record["basis"]]
+        results.append({
+            **{k: record[k] for k in ("T", "seed", "reps", "m", "encoding", "alpha",
+                                      "basis", "replicate")},
+            "two_qubit_gates": arm["two_qubit_gates"], "depth": arm["depth"],
+            "counts": {format(i, f"0{record['m']}b"): int(c)
+                       for i, c in enumerate(sample) if c}})
+    return {"backend": "simulated", "results": results[:len(results) - drop]}
+
+
+def test_welch_interval_is_scipys_welch_test():
+    rng = np.random.default_rng(3)
+    a, b = rng.normal(0.15, 0.02, 25), rng.normal(0.12, 0.03, 25)
+    gap, low, high = analysis.welch_interval(a, b)
+    ci = stats.ttest_ind(a, b, equal_var=False).confidence_interval(0.95)
+    assert (low, high) == pytest.approx((ci.low, ci.high), rel=1e-10)
+    assert gap == pytest.approx(a.mean() - b.mean())
+
+
+def test_the_power_script_scores_with_the_analysis_rule():
+    assert power.welch_interval is analysis.welch_interval
+
+
+@pytest.mark.parametrize("low,high,word,scored,wording", [
+    (0.01, 0.03, "RZZ BETTER", "held", "RZZ better"),
+    (-0.03, -0.01, "RZZ WORSE", "falsified", "RZZ worse"),
+    (-0.01, 0.01, "UNRESOLVED", "falsified", "no detectable difference"),
+])
+def test_the_verdict_rule_and_its_scoring(low, high, word, scored, wording):
+    assert analysis.verdict(low, high) == word
+    assert analysis.SCORING[word] == (scored, wording)
+
+
+def test_the_analysis_recovers_a_planted_gap_in_each_direction():
+    planted = {(2, "cz"): 0.30, (2, "cz+rzz"): 0.20, (1, "cz"): 0.15, (1, "cz+rzz"): 0.10}
+    out = analysis.analyze(simulated_counts(planted), PARAMS)
+    assert out["complete"] and out["verdict"] == "RZZ BETTER" and out["scored"] == "held"
+    assert out["pairs"][2]["low"] > 0 and 0.05 < out["pairs"][2]["gap"] < 0.11
+    assert [a["n"] for a in out["arms"].values()] == [10, 10, 25, 25]
+
+    swapped = {(r, b): planted[r, "cz" if b == "cz+rzz" else "cz+rzz"] for r, b in planted}
+    out = analysis.analyze(simulated_counts(swapped), PARAMS)
+    assert out["verdict"] == "RZZ WORSE" and out["scored"] == "falsified"
+
+
+def test_no_planted_gap_is_unresolved_and_worded_as_no_detectable_difference():
+    same = {(2, "cz"): 0.2, (2, "cz+rzz"): 0.2, (1, "cz"): 0.1, (1, "cz+rzz"): 0.1}
+    out = analysis.analyze(simulated_counts(same), PARAMS)
+    assert out["verdict"] == "UNRESOLVED"
+    assert (out["scored"], out["wording"]) == ("falsified", "no detectable difference")
+
+
+def test_a_job_that_returns_fewer_replicates_gives_no_verdict():
+    planted = {(2, "cz"): 0.30, (2, "cz+rzz"): 0.20, (1, "cz"): 0.15, (1, "cz+rzz"): 0.10}
+    out = analysis.analyze(simulated_counts(planted, drop=1), PARAMS)
+    assert not out["complete"] and out["verdict"] is None and "secondary" not in out
+
+
+def test_the_per_gate_fit_recovers_a_known_rate_and_places_the_rzz_arms():
+    k = 0.004
+    assert analysis.per_gate_rate([46, 109], [1 - (1 - k) ** 46, 1 - (1 - k) ** 109]) == (
+        pytest.approx(k, rel=1e-6))
+    # rzz arms far cleaner than the cz rate predicts for their gate counts
+    eps = {(2, "cz"): 0.40, (1, "cz"): 0.20, (2, "cz+rzz"): 0.05, (1, "cz+rzz"): 0.02}
+    sec = analysis.analyze(simulated_counts(eps), PARAMS)["secondary"]
+    assert {r["side"] for r in sec["rzz"].values()} == {"below"}
+    assert [r["two_qubit_gates"] for r in sec["rzz"].values()] == [35, 83]
+    eps.update({(2, "cz+rzz"): 0.60, (1, "cz+rzz"): 0.40})
+    sec = analysis.analyze(simulated_counts(eps), PARAMS)["secondary"]
+    assert {r["side"] for r in sec["rzz"].values()} == {"above"}
+
