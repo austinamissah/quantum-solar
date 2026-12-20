@@ -120,8 +120,46 @@ def analyze(counts_file: dict, params: list[dict]) -> dict:
     return out
 
 
+POST_HOC = ("tvd", "cross_entropy", "hellinger", "top8", "feasible", "energy")
+
+
+def post_hoc_measures(counts_file: dict, params: list[dict]) -> dict:
+    """Five further measures per arm, replicate means. Post hoc: none was registered.
+
+    - ``cross_entropy``: linear cross-entropy fidelity, (D·Σ p·q − 1) / (D·Σ p² − 1),
+      which is 1 for the ideal distribution p and 0 for uniform;
+    - ``hellinger``: Hellinger fidelity, (Σ √(p·q))²;
+    - ``top8``: measured mass on the ideal's eight likeliest states;
+    - ``feasible``: measured mass on feasible states;
+    - ``energy``: mean QUBO energy, lower being better.
+    ``tvd`` is the registered statistic, repeated for comparison.
+    """
+    angles = {r["reps"]: r["params"] for r in params if r.get("replicate", 1) == 1}
+    refs, arms = {}, {}
+    for result in counts_file["results"]:
+        reps = result["reps"]
+        if reps not in refs:
+            record = {**result, "params": angles[reps]}
+            problem, qubo, _ = eh.build_from_record(record)
+            refs[reps] = {**_references(record), "energy": eh.qubo_energy_diagonal(qubo)}
+            refs[reps]["top"] = np.argsort(refs[reps]["ideal"])[-8:]
+        ref, q = refs[reps], eh.counts_to_probs(result["counts"], result["m"])
+        p, dim = ref["ideal"], ref["ideal"].size
+        arms.setdefault((reps, result["basis"]), []).append((
+            eh.tv_distance(p, q) / ref["denominator"],
+            (dim * (p * q).sum() - 1) / (dim * (p ** 2).sum() - 1),
+            np.sqrt(p * q).sum() ** 2,
+            q[ref["top"]].sum(), q[ref["feas"]].sum(), (q * ref["energy"]).sum()))
+    return {f"reps{reps}_{basis}": dict(zip(POST_HOC, map(float, np.mean(rows, axis=0))))
+            for (reps, basis), rows in sorted(arms.items())}
+
+
 def main() -> None:
-    cfg = eh.PLANS["fractional"]
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--plan", default="fractional",
+                        choices=("fractional", "fractional-replication"))
+    cfg = eh.PLANS[parser.parse_args().plan]
     counts_file = json.loads(cfg["counts"].read_text())
     result = analyze(counts_file, json.loads(cfg["params"].read_text()))
     print(f"backend {counts_file['backend']}, jobs {counts_file['job_ids']}, "
@@ -142,6 +180,8 @@ def main() -> None:
         return
     print(f"VERDICT: {result['verdict']} -> prediction {result['scored']} "
           f"(reported as \"{result['wording']}\")")
+    for name, row in post_hoc_measures(counts_file, json.loads(cfg["params"].read_text())).items():
+        print(f"post hoc {name:<14} " + " ".join(f"{k} {v:.4f}" for k, v in row.items()))
     sec = result["secondary"]
     print(f"secondary: cz per-gate rate {sec['per_gate_rate']:.4%}")
     for name, r in sec["rzz"].items():

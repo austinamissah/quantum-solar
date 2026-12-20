@@ -31,10 +31,21 @@ was substituted.
 
 **One observation, post hoc and not registered.** The `cz` arm barely moved between
 46 and 109 gates, 0.2416 to 0.2498, where the per-gate estimate expected about 0.53
-at 109. One job, one device; nothing was run to explain it.
+at 109. Nothing was run to explain it.
 
 **What this does not show.** A positive gap shows that compiling with fractional
 gates helped net. It does not show that one `rzz` is as clean as one `cz`, because
-the arms differ in gate count and depth. One instance, one encoding, one device, one
-job: no replication has been run, and nothing here bears on the 13-qubit or 52-qubit
-circuits.
+the arms differ in gate count and depth. One instance, one encoding, one device:
+nothing here bears on the 13-qubit or 52-qubit circuits.
+
+**Replication, 2026-12-20: reproduced.** Job `dck0sccf4m3s73cfhch0` re-sent the same
+seventy circuits after two recalibrations, **79 QPU seconds**. RZZ BETTER again:
+reps=2 gap **+0.0682** [+0.0613, +0.0751], reps=1 gap +0.0552 [+0.0345, +0.0759].
+The direction reproduced; the size did not, since the two reps=2 intervals do not
+overlap. Here the `cz` arm did rise with gate count, 0.2754 to 0.3092.
+
+**Post hoc: which arm is better at reps=2 depends on the measure.** In both jobs TVD and
+Hellinger fidelity (0.9676 against 0.9617, then 0.9648 against 0.9541) favor RZZ, while linear
+cross-entropy fidelity (0.855 against 0.893, then 0.886 against 0.936) and mass on the ideal's
+eight likeliest states (0.469 against 0.492, then 0.480 against 0.506) favor `cz`. At reps=1
+every measure favors RZZ. The registered verdict is unchanged.

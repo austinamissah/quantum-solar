@@ -357,6 +357,154 @@ def test_the_post_hoc_observation_and_its_pointer(result):
 
 def test_the_limits_are_stated_and_the_writeup_is_short():
     assert "It does not show that one `rzz` is as clean as one `cz`" in WFLAT
-    assert "no replication has been run" in WFLAT
-    assert len(WRITEUP.read_text().splitlines()) <= 40
+    assert len(WRITEUP.read_text().splitlines()) <= 51
+
+
+# --- the replication re-sends the first job's circuits ---------------------------
+
+SAVED = eh.load_circuits(eh.PLANS["fractional"]["circuits"])
+
+
+def test_the_replication_entry_differs_only_in_its_counts_file_and_in_resending():
+    first, second = eh.PLANS["fractional"], eh.PLANS["fractional-replication"]
+    assert {k for k in second if first.get(k) != second[k]} == {"counts", "resend"}
+    assert set(second) - set(first) == {"resend"}
+
+
+def test_the_saved_circuits_are_the_registered_ones_in_submission_order():
+    assert len(SAVED) == 70
+    assert eh.saved_circuit_mismatches(SAVED, submission_records(), DRYRUN) == []
+    by_arm = {}
+    for record, circuit in zip(submission_records(), SAVED):
+        by_arm.setdefault((record["reps"], record["basis"]), []).append(circuit)
+    assert all(all(c == group[0] for c in group) for group in by_arm.values())
+    assert all(c.num_parameters == 0 and c.num_qubits == 156 for c in SAVED)
+
+
+def test_the_saved_circuits_produce_the_ideal_distribution():
+    """They are the circuits the analysis compares against, not merely the right size."""
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Statevector
+
+    for reps, basis in [(1, "cz"), (1, "cz+rzz"), (2, "cz"), (2, "cz+rzz")]:
+        index = next(i for i, r in enumerate(submission_records())
+                     if (r["reps"], r["basis"]) == (reps, basis))
+        circuit = SAVED[index]
+        qubits = eh.circuit_summary(circuit)["qubits"]
+        where = {q: i for i, q in enumerate(qubits)}
+        small, clbit_of = QuantumCircuit(6), {}
+        for inst in circuit.data:
+            idx = [where[circuit.find_bit(q).index] for q in inst.qubits]
+            if inst.operation.name == "measure":
+                clbit_of[circuit.find_bit(inst.clbits[0]).index] = idx[0]
+            elif inst.operation.name != "barrier":
+                small.append(inst.operation, idx)
+        probs = Statevector(small).probabilities()
+        states = np.arange(64)
+        measured = np.zeros(64)
+        outcome = sum(((states >> clbit_of[c]) & 1) << c for c in range(6))
+        np.add.at(measured, outcome, probs)
+        assert eh.tv_distance(measured, power.ideal(reps)) < 1e-9
+
+
+def test_the_saved_circuit_guard_catches_a_wrong_order_and_a_short_file():
+    records = submission_records()
+    assert any("depth" in p for p in eh.saved_circuit_mismatches(SAVED[::-1], records, DRYRUN))
+    assert eh.saved_circuit_mismatches(SAVED[:-1], records, DRYRUN) == [
+        "69 saved circuits for 70 records"]
+
+
+def test_submit_resends_without_compiling_and_dry_runs_save_circuits():
+    import inspect
+    source = inspect.getsource(eh.run_submit)
+    assert source.index('cfg.get("resend")') < source.index("compile_fractional(")
+    assert source.index("saved_circuit_mismatches(") < source.index("sampler.run(")
+    assert "save_circuits(circuits, cfg[\"circuits\"])" in source
+    assert "**Amended 2026-12-20, before the replication.**" in FLAT
+    assert "seventy circuits instead of recompiling" in FLAT
+
+
+# --- the replication's counts and its lines in the write-up ---------------------
+
+REPLICATION = json.loads(eh.PLANS["fractional-replication"]["counts"].read_text())
+
+
+def test_the_replication_lines_are_the_analysis_of_its_counts(result):
+    second = analysis.analyze(REPLICATION, PARAMS)
+    assert second["complete"] and second["verdict"] == result["verdict"] == "RZZ BETTER"
+    p2, p1 = second["pairs"][2], second["pairs"][1]
+    assert (f"reps=2 gap **{p2['gap']:+.4f}** [{p2['low']:+.4f}, {p2['high']:+.4f}], reps=1 gap "
+            f"{p1['gap']:+.4f} [{p1['low']:+.4f}, {p1['high']:+.4f}]") in WFLAT
+    assert "**Replication, 2026-12-20: reproduced.**" in WFLAT
+    assert REPLICATION["job_ids"] == ["dck0sccf4m3s73cfhch0"] and REPLICATION["job_ids"][0] in WFLAT
+    assert REPLICATION["actual_qpu_seconds"] == 79.0 and "**79 QPU seconds**. RZZ BETTER again" in WFLAT
+    # "the size did not": the two primary intervals are disjoint
+    assert result["pairs"][2]["high"] < p2["low"]
+    assert "the two reps=2 intervals do not overlap" in WFLAT
+    a = second["arms"]
+    assert f"{a['reps1_cz']['tvd_mean']:.4f} to {a['reps2_cz']['tvd_mean']:.4f}" in WFLAT
+    assert a["reps2_cz"]["tvd_mean"] - a["reps1_cz"]["tvd_mean"] > 0.02
+
+
+def test_the_replication_flew_the_first_jobs_circuits_in_a_later_calibration():
+    assert [(r["reps"], r["basis"], r["replicate"], r["two_qubit_gates"], r["depth"], r["shots"])
+            for r in REPLICATION["results"]] == [
+           (r["reps"], r["basis"], r["replicate"], r["two_qubit_gates"], r["depth"], r["shots"])
+            for r in COUNTS["results"]]
+    assert REPLICATION["layout"] == COUNTS["layout"] and REPLICATION["backend"] == COUNTS["backend"]
+    assert (REPLICATION["backend_calibration"]["last_update_date"]
+            > COUNTS["backend_calibration"]["last_update_date"])
+    ledger = (ROOT / "docs" / "PREDICTIONS.md").read_text()
+    assert "Replication: reproduced, +0.0682 [+0.0613, +0.0751]" in ledger
+
+
+# --- the post hoc note: five further measures, both jobs -------------------------
+
+MEASURES = [analysis.post_hoc_measures(COUNTS, PARAMS),
+            analysis.post_hoc_measures(REPLICATION, PARAMS)]
+#: +1 where a larger value is better, -1 where a smaller one is.
+BETTER = {"tvd": -1, "cross_entropy": 1, "hellinger": 1, "top8": 1, "feasible": 1, "energy": -1}
+
+
+def favors(job: dict, reps: int, measure: str) -> str:
+    edge = BETTER[measure] * (job[f"reps{reps}_cz+rzz"][measure] - job[f"reps{reps}_cz"][measure])
+    return "rzz" if edge > 0 else "cz"
+
+
+def test_the_post_hoc_note_quotes_the_computed_measures():
+    cells = [f"{job['reps2_cz+rzz'][m]:.{d}f} against {job['reps2_cz'][m]:.{d}f}"
+             for m, d in (("hellinger", 4), ("cross_entropy", 3), ("top8", 3)) for job in MEASURES]
+    assert (f"Hellinger fidelity ({cells[0]}, then {cells[1]}) favor RZZ, while linear cross-entropy "
+            f"fidelity ({cells[2]}, then {cells[3]}) and mass on the ideal's eight likeliest states "
+            f"({cells[4]}, then {cells[5]}) favor `cz`.") in WFLAT
+    assert "**Post hoc: which arm is better at reps=2 depends on the measure.**" in WFLAT
+    assert "The registered verdict is unchanged." in WFLAT
+
+
+def test_the_directions_the_note_states_hold_in_both_jobs():
+    for job in MEASURES:
+        assert [favors(job, 2, m) for m in ("tvd", "hellinger")] == ["rzz", "rzz"]
+        assert [favors(job, 2, m) for m in ("cross_entropy", "top8")] == ["cz"] * 2
+        assert {favors(job, 1, m) for m in BETTER} == {"rzz"}
+    # feasible mass at reps=2 is left out of the note because the jobs disagree on it
+    assert [favors(job, 2, "feasible") for job in MEASURES] == ["cz", "rzz"]
+
+
+def test_the_post_hoc_tvd_is_the_registered_statistic(result):
+    for name, row in MEASURES[0].items():
+        assert row["tvd"] == pytest.approx(result["arms"][name]["tvd_mean"])
+        assert row["feasible"] == pytest.approx(result["arms"][name]["feasibility"])
+
+
+def test_cross_entropy_fidelity_is_zero_and_tvd_is_one_for_uniform_counts():
+    """The normalizations, on counts that are exactly uniform."""
+    record = submission_records()[0]
+    for label, counts, want in (
+        ("uniform", {format(i, "06b"): 64 for i in range(64)}, 0.0),
+    ):
+        fake = {"results": [{**{k: record[k] for k in ("T", "seed", "reps", "m", "encoding", "alpha",
+                                                        "basis")}, "counts": counts}]}
+        row = analysis.post_hoc_measures(fake, PARAMS)["reps2_cz"]
+        assert row["cross_entropy"] == pytest.approx(want, abs=1e-12), label
+        assert row["tvd"] == pytest.approx(1.0)
 

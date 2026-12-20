@@ -116,3 +116,11 @@ gate count and depth.
 
 > **Run 2026-12-20.** Job `dcjnbccs3rfc73bba0pg`;
 > [result](../results/hardware-run-fractional.md).
+
+> **Amended 2026-12-20, before the replication.** The replication re-sends the first
+> job's seventy circuits instead of recompiling. After `ibm_kingston` recalibrated,
+> compiling on the same six qubits no longer gave the registered table (the RZZ arms
+> came out at 26 `rzz` + 9 `cz` and 41 + 42, with different depths), and `submit`
+> refused. The circuits were fetched from IBM's record of the job, match the
+> registered gate counts, depths and qubits, and are saved in
+> [`hardware_fractional_circuits.qpy`](../results/hardware_fractional_circuits.qpy).
