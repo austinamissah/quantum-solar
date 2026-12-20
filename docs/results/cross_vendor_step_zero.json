@@ -21,7 +21,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T20:29:08Z"
+   "read": "2026-12-20T22:28:27Z"
   },
   {
    "machine": "Rigetti Cepheus-1-108Q",
@@ -35,6 +35,13 @@
    "job_id": "a1ec41ee-3432-46ca-b226-f7c9fbbfb8e1",
    "submitted": "2026-12-20T20:14:44Z",
    "provenance": "run through Open Quantum Public Compute",
+   "withdrawn": {
+    "status": "Failed",
+    "cancel_requested": false,
+    "balance_before": 18,
+    "balance_after": 18,
+    "at": "2026-12-20T22:28:06Z"
+   },
    "status": "Failed",
    "message": "Edge component failed",
    "submitted_at": "2026-12-20T20:14:44.654Z",
@@ -43,7 +50,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T20:29:08Z"
+   "read": "2026-12-20T22:28:27Z"
   },
   {
    "machine": "AQT IBEX Q1",
@@ -65,7 +72,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T20:29:08Z"
+   "read": "2026-12-20T22:28:27Z"
   },
   {
    "machine": "IonQ Forte-1",
@@ -87,7 +94,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T20:29:08Z"
+   "read": "2026-12-20T22:28:27Z"
   }
  ]
 }

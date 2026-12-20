@@ -36,6 +36,9 @@ LEDGER = RESULTS / "cross_vendor_ledger.json"
 CREDENTIALS = Path.home() / ".openquantum.env"
 MAX_ACTIVE_PUBLIC_JOBS = 10
 ACTIVE_STATUSES = ("Created", "Pending", "Queued", "Running")
+#: Exact names, so a renamed or dearer option is refused and never guessed at.
+PUBLIC_PLAN_NAMES = ("Public", "Public Plan")
+STANDARD_QUEUE_NAMES = ("Standard", "Standard Queue")
 PROVENANCE = "run through Open Quantum Public Compute"
 
 #: Open Quantum short codes. IonQ falls back to Forte Enterprise, same list price,
@@ -124,9 +127,9 @@ def refusals(*, price: float, spent: float, quote_credits, balance_credits: floa
 def public_standard(quote) -> tuple[str, str, int]:
     """(plan id, priority id, credits) for Public + Standard, or refuse: never upgrade."""
     for option in quote:
-        if option.name.strip().lower().startswith("public"):
+        if option.name.strip() in PUBLIC_PLAN_NAMES:
             for priority in option.queue_priorities:
-                if priority.name.strip().lower().startswith("standard"):
+                if priority.name.strip() in STANDARD_QUEUE_NAMES and priority.price_increase == 0:
                     return (option.execution_plan_id, priority.queue_priority_id,
                             option.price + priority.price_increase)
     offered = "; ".join(f"{o.name} {o.price} [" + ", ".join(
@@ -179,7 +182,7 @@ def decide_backend(machine: str, stage: str, ledger: list[dict], management) -> 
     restarted stage cannot mix Forte-1 and Forte Enterprise in one arm.
     """
     for entry in ledger:
-        if (entry.get("machine"), entry.get("stage")) == (machine, stage):
+        if (entry.get("machine"), entry.get("stage")) == (machine, stage) and not entry.get("withdrawn"):
             return entry["short_code"]
     code = SHORT_CODE[machine]
     if machine in FALLBACK and not accepting_jobs(management, code):
@@ -325,7 +328,7 @@ def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circu
         if reasons:
             raise Refused(f"REFUSING {task['machine']} r{task['replicate']}: " + "; ".join(reasons))
         print(f"  {task['machine']:<24} r{task['replicate']:<2} quote {quoted} credits, "
-              f"balance {credits}, list ${task['list_price']:.2f}")
+              f"balance {credits}, list ${task['list_price']:.2f}, to {code}")
         if not yes_spend_money:
             continue
         job = scheduler.create_job(JobCreate(job_preparation_id=preparation.id,
@@ -338,6 +341,37 @@ def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circu
     if not yes_spend_money:
         print("QUOTES ONLY: no job created, nothing spent.")
     return tasks
+
+
+def run_withdraw(stage: str, machine: str, *, cancel: bool, management=None, scheduler=None,
+                 ledger_path: Path = LEDGER) -> dict:
+    """Take a stage's live task for one machine out of its arm, canceling it if asked.
+
+    A withdrawn entry stays in the ledger and still counts toward the cap, but no longer
+    fixes which machine the arm uses. Returns the balance before and after and the status.
+    """
+    if management is None:
+        management, scheduler = clients()
+    organization = management.list_user_organizations()
+    organization = getattr(organization, "organizations", organization)[0].id
+    total = lambda: (lambda b: b.spark_credits + b.full_credits)(management.get_credit_balance(organization))
+    ledger = read_ledger(ledger_path)
+    entry = next(e for e in ledger if (e.get("machine"), e.get("stage")) == (machine, stage)
+                 and not e.get("withdrawn"))
+    before = total()
+    if cancel and not scheduler.get_job(entry["job_id"]).cancel_requested:
+        try:
+            scheduler.cancel_job(entry["job_id"])
+        except ValueError:
+            pass    # the platform answers a cancel with an empty body, which the SDK cannot parse
+    job = scheduler.get_job(entry["job_id"])
+    entry["withdrawn"] = {"status": job.status, "cancel_requested": bool(cancel),
+                          "balance_before": before, "balance_after": total(),
+                          "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
+    print(f"  {machine}: {job.status}, cancel requested: {bool(cancel)}, "
+          f"balance {before} -> {entry['withdrawn']['balance_after']}")
+    return entry["withdrawn"]
 
 
 def scrub(value):
@@ -404,11 +438,18 @@ def main() -> None:
     parser.add_argument("--quote", action="store_true")
     parser.add_argument("--yes-spend-money", action="store_true")
     parser.add_argument("--collect", action="store_true", help="read back the stage's jobs; spends nothing")
+    parser.add_argument("--withdraw", choices=["failed", "cancel"],
+                        help="retire the --machine task of this stage; 'cancel' also cancels it")
     args = parser.parse_args()
     if args.stage == "targets":
         return run_targets()
     if args.stage == "compile":
         return run_compile()
+    if args.withdraw:
+        if not args.machine or len(args.machine) != 1:
+            raise SystemExit("--withdraw needs exactly one --machine")
+        run_withdraw(args.stage, args.machine[0], cancel=args.withdraw == "cancel")
+        return
     if args.collect:
         run_collect(args.stage)
         return
