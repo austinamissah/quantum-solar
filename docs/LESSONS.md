@@ -143,7 +143,10 @@ compiles the same 6-slot circuit to a median of **271.5** two-qubit gates at
 `optimization_level=1`, the level the table above uses. That is under 290 but still
 not a case for submitting, because circuit D at 290 had already produced almost no
 usable signal. The counts are in
-[`results/gate-count-study.md`](results/gate-count-study.md).
+[`results/gate-count-study.md`](results/gate-count-study.md). One later run did not
+follow the table: on `ibm_kingston` the same circuit degraded almost equally at 46
+and 109 `cz` gates (0.2416 and 0.2498), a post hoc observation in
+[`results/hardware-run-fractional.md`](results/hardware-run-fractional.md).
 
 **Lesson: find out what actually limits you before optimizing anything.** Fifteen
 minutes with the existing data would have reordered the whole project.

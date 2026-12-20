@@ -46,6 +46,9 @@ RUNS = [
     ("hardware_counts_depth_replication.json", "depth-replication", "2026-08-26",
      "Replication of the depth result, identical angles, new calibration window.",
      "hardware-run-depth-replication.md"),
+    ("hardware_counts_fractional.json", "fractional", "2026-12-20",
+     "cz against native RZZ on the same qubits, cp3 at reps 1 and 2, replicated.",
+     "hardware-run-fractional.md"),
 ]
 
 

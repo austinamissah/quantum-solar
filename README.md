@@ -80,8 +80,9 @@ the transpiled two-qubit gate count grew from 37 to 290, and only the smallest
 circuit kept a signal clearly above random guessing. Gate count, not qubit count,
 is the binding resource ([`docs/LESSONS.md`](docs/LESSONS.md) §2). Later
 pre-registered runs covered the slack-free encoding, its replication, a
-10-replicate spread, and depth, each written up in `docs/results/`. **In total: 7
-jobs, 33 circuits, 565,248 shots, 165 seconds of QPU time**, every one listed in
+10-replicate spread, depth, and native RZZ gates, each written up in
+`docs/results/`. **In total: 8 jobs, 103 circuits, 851,968 shots, 244 seconds of QPU
+time**, every one listed in
 [`docs/results/hardware-jobs.md`](docs/results/hardware-jobs.md).
 
 ## Installation

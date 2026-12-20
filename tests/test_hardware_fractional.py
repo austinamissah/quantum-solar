@@ -41,7 +41,6 @@ def test_the_plan_reads_and_never_writes_the_depth_angles():
     cfg = eh.PLANS["fractional"]
     assert cfg["params"] == eh.PLANS["depth"]["params"]
     assert cfg["backend"] == "ibm_kingston" and "`ibm_kingston`" in FLAT
-    assert not cfg["counts"].exists(), "counts exist: the run happened; score the ledger row"
 
 
 def test_the_circuit_table_is_the_dry_run():
@@ -254,4 +253,110 @@ def test_the_per_gate_fit_recovers_a_known_rate_and_places_the_rzz_arms():
     eps.update({(2, "cz+rzz"): 0.60, (1, "cz+rzz"): 0.40})
     sec = analysis.analyze(simulated_counts(eps), PARAMS)["secondary"]
     assert {r["side"] for r in sec["rzz"].values()} == {"above"}
+
+
+# --- the result write-up, against the committed counts --------------------------
+
+WRITEUP = ROOT / "docs" / "results" / "hardware-run-fractional.md"
+WFLAT = " ".join(WRITEUP.read_text().split())
+COUNTS = json.loads(eh.PLANS["fractional"]["counts"].read_text())
+
+
+@pytest.fixture(scope="module")
+def result():
+    return analysis.analyze(COUNTS, PARAMS)
+
+
+def check_headline_table(text: str, result: dict) -> None:
+    rows = re.findall(
+        r"\| (?:\*\*)?reps=(\d)[^|]*n=(\d+) \| ([\d.]+) \((\d+)\) \| ([\d.]+) \((\d+)\) "
+        r"\| \**([+\d.]+)\** \| \[([+\d.]+), ([+\d.]+)\] \| ([\w-]+) \|", text)
+    assert len(rows) == 2, "the headline table did not parse"
+    for reps, n, a, ga, b, gb, gap, low, high, inside in rows:
+        cz, rzz = result["arms"][f"reps{reps}_cz"], result["arms"][f"reps{reps}_cz+rzz"]
+        pair = result["pairs"][int(reps)]
+        assert (int(n), int(ga), int(gb)) == (cz["n"], cz["two_qubit_gates"], rzz["two_qubit_gates"])
+        assert (a, b) == (f"{cz['tvd_mean']:.4f}", f"{rzz['tvd_mean']:.4f}")
+        assert (gap, low, high) == tuple(f"{pair[k]:+.4f}" for k in ("gap", "low", "high"))
+        within = [e for e in ("per-gate", "reported-error")
+                  if pair["low"] <= power.simulate(int(reps), e)["gap"] <= pair["high"]]
+        assert inside == (within[0] if within else "neither") and len(within) <= 1
+
+
+def test_the_headline_table_is_the_analysis(result):
+    check_headline_table(WRITEUP.read_text(), result)
+
+
+def test_the_headline_guard_catches_a_moved_gap(result):
+    assert "**+0.0347**" in WRITEUP.read_text(), "the cell moved; this mutation tests nothing"
+    with pytest.raises(AssertionError):
+        check_headline_table(WRITEUP.read_text().replace("**+0.0347**", "**+0.0447**"), result)
+    with pytest.raises(AssertionError):
+        check_headline_table(WRITEUP.read_text().replace("| neither |", "| per-gate |"), result)
+
+
+def test_the_verdict_and_provenance(result):
+    assert result["complete"] and result["verdict"] == "RZZ BETTER" and result["scored"] == "held"
+    assert "**Verdict: RZZ BETTER. The prediction held.**" in WFLAT
+    assert COUNTS["job_ids"] == ["dcjnbccs3rfc73bba0pg"] and COUNTS["job_ids"][0] in WFLAT
+    assert f"**{COUNTS['actual_qpu_seconds']:.0f} QPU seconds**" in WFLAT
+    assert COUNTS["backend"] == "ibm_kingston" and len(COUNTS["results"]) == 70
+    assert COUNTS["layout"] == DRYRUN["layout"]
+    assert ", ".join(map(str, COUNTS["layout"])) in WFLAT
+    flown = [{k: r[k] for k in ("reps", "basis", "two_qubit_gates", "depth")} for r in COUNTS["results"]]
+    for row in flown:
+        registered = ARMS[row["reps"], row["basis"]]
+        assert (row["two_qubit_gates"], row["depth"]) == (registered["two_qubit_gates"], registered["depth"])
+    assert "The day's compilation matched the registered table." in WFLAT
+
+
+def test_the_estimate_and_mass_sentences(result):
+    gaps = {(r, e): power.simulate(r, e)["gap"] for r in (2, 1) for e in ("per-gate", "reported-error")}
+    assert (f"At reps=2 the reported-error estimate ({gaps[2, 'reported-error']:+.3f}) lies just below "
+            f"the interval and the per-gate estimate ({gaps[2, 'per-gate']:+.3f}) far above it. At reps=1 "
+            f"reported-error ({gaps[1, 'reported-error']:+.3f}) is inside and per-gate "
+            f"({gaps[1, 'per-gate']:+.3f}) above.") in WFLAT
+    assert gaps[2, "reported-error"] < result["pairs"][2]["low"] < result["pairs"][2]["high"] < gaps[2, "per-gate"]
+    assert result["pairs"][1]["high"] < gaps[1, "per-gate"]
+    a = result["arms"]
+    assert (f"({a['reps2_cz+rzz']['optimal_mass']:.4f} against {a['reps2_cz']['optimal_mass']:.4f}, and "
+            f"{a['reps1_cz+rzz']['optimal_mass']:.4f} against {a['reps1_cz']['optimal_mass']:.4f})") in WFLAT
+    assert (f"({a['reps2_cz+rzz']['feasibility']:.4f} against {a['reps2_cz']['feasibility']:.4f}, and "
+            f"{a['reps1_cz+rzz']['feasibility']:.4f} against {a['reps1_cz']['feasibility']:.4f})") in WFLAT
+
+
+def test_the_secondary_fit_is_reported_as_uninformative(result):
+    sec, a = result["secondary"], result["arms"]
+    k = sec["per_gate_rate"]
+    fitted = [1 - (1 - k) ** a[f"reps{r}_cz"]["two_qubit_gates"] for r in (1, 2)]
+    assert f"**{k:.2%}** per gate" in WFLAT
+    assert f"puts them at {fitted[0]:.3f} and {fitted[1]:.3f}, and they measured 0.2416 and 0.2498" in WFLAT
+    r1, r2 = sec["rzz"]["reps1"], sec["rzz"]["reps2"]
+    assert (r1["side"], r2["side"]) == ("above", "below")
+    assert (f"above its prediction ({r1['observed']:.4f} against {r1['predicted']:.3f}) and the reps=2 "
+            f"arm below ({r2['observed']:.4f} against {r2['predicted']:.3f})") in WFLAT
+    assert "**The secondary fit is uninformative.**" in WFLAT
+    assert "Neither placement means anything, and no other model was substituted." in WFLAT
+    # "does not describe": the fit misses each cz arm by far more than that arm's standard error
+    for r, f in zip((1, 2), fitted):
+        arm = a[f"reps{r}_cz"]
+        assert abs(f - arm["tvd_mean"]) > 5 * arm["tvd_sd"] / arm["n"] ** 0.5
+
+
+def test_the_post_hoc_observation_and_its_pointer(result):
+    a = result["arms"]
+    assert (f"{a['reps1_cz']['tvd_mean']:.4f}", f"{a['reps2_cz']['tvd_mean']:.4f}") == ("0.2416", "0.2498")
+    expected = 1 - (1 - power.PER_GATE) ** 109
+    assert f"{expected:.2f}" == "0.53"
+    assert "**One observation, post hoc and not registered.**" in WFLAT
+    assert "46 and 109 gates, 0.2416 to 0.2498, where the per-gate estimate expected about 0.53" in WFLAT
+    lessons = " ".join((ROOT / "docs" / "LESSONS.md").read_text().split())
+    assert ("at 46 and 109 `cz` gates (0.2416 and 0.2498), a post hoc observation in "
+            "[`results/hardware-run-fractional.md`]") in lessons
+
+
+def test_the_limits_are_stated_and_the_writeup_is_short():
+    assert "It does not show that one `rzz` is as clean as one `cz`" in WFLAT
+    assert "no replication has been run" in WFLAT
+    assert len(WRITEUP.read_text().splitlines()) <= 40
 

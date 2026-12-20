@@ -113,3 +113,6 @@ gate count and depth.
 > in the dry-run record instead of being chosen again on the day, and `submit`
 > refuses if the day's compilation differs from that record in layout, gate counts
 > or depth. Reported errors are not compared; they move with every calibration.
+
+> **Run 2026-12-20.** Job `dcjnbccs3rfc73bba0pg`;
+> [result](../results/hardware-run-fractional.md).
