@@ -1,0 +1,52 @@
+{
+  "plan": "fractional",
+  "backend": "ibm_kingston",
+  "date": "2026-12-20",
+  "layout": [
+    143,
+    142,
+    136,
+    144,
+    123,
+    122
+  ],
+  "coarse_qpu_seconds": 236.01024,
+  "arms": [
+    {
+      "reps": 1,
+      "basis": "cz",
+      "two_qubit_gates": 46,
+      "rzz": 0,
+      "cz": 46,
+      "depth": 120,
+      "two_qubit_infidelity": 0.05190503565234028
+    },
+    {
+      "reps": 1,
+      "basis": "cz+rzz",
+      "two_qubit_gates": 35,
+      "rzz": 23,
+      "cz": 12,
+      "depth": 72,
+      "two_qubit_infidelity": 0.03904265044518351
+    },
+    {
+      "reps": 2,
+      "basis": "cz",
+      "two_qubit_gates": 109,
+      "rzz": 0,
+      "cz": 109,
+      "depth": 243,
+      "two_qubit_infidelity": 0.1266351860794015
+    },
+    {
+      "reps": 2,
+      "basis": "cz+rzz",
+      "two_qubit_gates": 83,
+      "rzz": 38,
+      "cz": 45,
+      "depth": 149,
+      "two_qubit_infidelity": 0.09522829933717403
+    }
+  ]
+}

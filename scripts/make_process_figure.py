@@ -302,6 +302,7 @@ def gather():
     return {"plans": len(plans), "writeups": len(writeups),
             "predictions": led["total"], "held": led["held"],
             "falsified": led["falsified"], "rules": led["rule verdict"],
+            "pending": led["not run"],
             "corrected": len(corrected),
             "jobs": int(totals.group(1)), "circuits": int(totals.group(2)),
             "qpu": int(totals.group(4))}
@@ -352,10 +353,11 @@ def main() -> None:
 
     fig.text(
         0.5, 0.125,
-        f"Each stage rests on the one before it, and none was trusted on its own. "
+        f"Each stage rests on the one before it, and none was trusted on its own.\n"
         f"{d['predictions']} registered predictions across {d['plans']} "
         f"pre-registrations: {d['held']} held, {d['falsified']} falsified, "
-        f"{d['rules']} resolved by a decision rule rather than a directional claim.\n"
+        f"{d['rules']} resolved by a decision rule rather than a directional claim"
+        + (f", {d['pending']} awaiting its run.\n" if d["pending"] else ".\n") +
         f"{d['corrected']} of {d['writeups']} write-ups carry a correction or a "
         f"retraction. Being wrong was the normal case, not the exception.",
         ha="center", va="center", fontsize=10.5, color=INK,

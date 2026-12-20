@@ -1,8 +1,8 @@
 # Pre-registration: does compiling to native RZZ lower device degradation? (T3/cp3)
 
-**Status: DRAFT, not registered.** Nothing has been submitted. The circuit numbers are
-from a dry run against `ibm_kingston` on 2026-12-19 that compiled and sent nothing.
-This becomes a registration only by a later commit that says so.
+**Status: REGISTERED 2026-12-20, not yet submitted.** The circuit numbers are from a
+dry run against `ibm_kingston` that compiled and sent nothing, recorded in
+[`hardware_fractional_dryrun.json`](../results/hardware_fractional_dryrun.json).
 
 Follows [`gate-count-study.md`](gate-count-study.md) and its
 [result](../results/gate-count-study.md).
@@ -39,6 +39,8 @@ Dry run, `optimization_level=3`, `seed_transpiler=1234`, fractional gates enable
   was unused on 2026-12-20. If the first job uses more than 300 QPU seconds, the
   replication is submitted unchanged once the allowance allows it, and until then
   the first job is reported as one job's result.
+- **Run with** `scripts/experiment_hardware.py submit --plan fractional`, which
+  compiles and prints this table and submits only with `--yes-spend-qpu`.
 
 **`ibm_marrakesh` is not included.** It is not offered to this account on the Open
 Plan, which lists `ibm_kingston` and `ibm_fez` only, so there is no cross-device run.
@@ -52,6 +54,11 @@ the replicates. Every replicate enters; a job that returns fewer gives no verdic
 
 **The primary comparison is the reps=2 pair.** The reps=1 pair is reported with its
 own interval and gates nothing. Optimal and feasible mass are reported per arm.
+
+**One secondary analysis, named now and gating nothing.** A per-gate rate `k` for
+`ibm_kingston` is fitted by least squares to `1 − (1 − k)^g` over the two `cz` arm
+means (g = 46 and 109). Each RZZ arm is then reported as above or below what that
+rate predicts at its own gate count (35 and 83).
 
 ## The prediction
 
@@ -78,12 +85,17 @@ inside the achieved interval at each depth.
 
 **UNRESOLVED counts against the prediction** because the run is sized to see the
 smaller estimate. The write-up reports that outcome as "no detectable difference",
-not as "RZZ worse". Simulating this rule with the replicate spread measured on
-`ibm_fez` (device sd 0.01743), RZZ BETTER is returned in over 99% of runs if reported-error
-is right, 97% if the device spread is 1.4 times larger, and 82% if it is twice as
-large; with no true gap it is returned 2.5% of the time. At ten replicates per arm
-the same figure was 83%, and the reps=1 pair alone would return it about one time in
-five, which is why that pair is not the primary. All three verdicts are reachable.
+not as "RZZ worse". **The row is scored on the first job alone:** a replication
+that returns a different verdict does not rescore it, and is recorded in the same
+row as not reproduced.
+
+Simulating the rule with the replicate spread measured on `ibm_fez` (device sd
+0.01743), RZZ BETTER is returned in over 99% of runs if reported-error is right, 97%
+if the device spread is 1.4 times larger, and 81% if it is twice as large; with no
+true gap it is returned 2.6% of the time. At ten replicates per arm the first figure
+is 85%, and the reps=1 pair as flown returns it 11% of the time, which is why that
+pair is not the primary. All three verdicts are reachable. The simulation is
+`scripts/hardware_fractional_power.py`, seeded.
 
 ## What this run cannot measure
 
@@ -92,3 +104,7 @@ One instance, one encoding, one device, one job. No earlier run here was on
 measured on `ibm_fez` at reps=1. A within-job gap says nothing about run-to-run
 stability, and nothing here bears on the 13-qubit or 52-qubit circuits, where the RZZ
 saving shrinks and then reverses.
+
+A positive gap shows that compiling with fractional gates helps net. By itself it
+does not show that one `rzz` is as clean as one `cz`, because the arms differ in
+gate count and depth.
