@@ -297,9 +297,9 @@ claimed as new, and what remains is the containment property alone.
 **Extended 2026-12-18.** Mochida and Yasuda (arXiv:2611.25102) came from a search for
 2026 work on slack-free penalties, run with an AI assistant, and the paper was then
 read in full. It was submitted on 18 November 2026, after every release of this
-repository to date, and is positioned under Leg 1 above. Two other 2026 preprints
-turned up by the same search were not read and are not characterized here:
-arXiv:2610.04908 (custom penalties through a Walsh-Hadamard transform) and
-arXiv:2606.25117 (penalty weights scheduled as variational parameters). Both concern
-slack-free handling of inequality constraints in QAOA and either could bear on this
-claim.
+repository to date, and is positioned under Leg 1 above. Two other 2026 preprints from
+the same search concern slack-free inequality constraints in QAOA; either could bear on it:
+- arXiv:2610.04908 (Lee, Goh and Lau): rewrites a slack-free penalty on a linear
+  inequality as Pauli-Z strings through the Walsh-Hadamard transform, truncated for QAOA.
+- arXiv:2606.25117 (Ferrari, Vandelli and Dragoni): keeps the penalty terms and trains
+  each penalty weight's schedule as a QAOA parameter.
