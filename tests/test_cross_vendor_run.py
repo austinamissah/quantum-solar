@@ -205,3 +205,43 @@ def test_one_circuit_file_for_all_four_machines_in_gates_each_supports():
     probabilities = Statevector(circuit.remove_final_measurements(inplace=False)).probabilities()
     assert np.abs(probabilities - plan.IDEAL).sum() < 1e-9
 
+
+def test_the_platforms_queue_name_is_matched_and_a_refusal_says_what_was_offered():
+    queue = [NS(name="Standard Queue", price_increase=0, queue_priority_id="std"),
+             NS(name="Priority Queue", price_increase=2, queue_priority_id="pri")]
+    quote = [NS(name="Public Plan", price=1, execution_plan_id="pub", queue_priorities=queue)]
+    assert run.public_standard(quote) == ("pub", "std", 1)
+    with pytest.raises(run.Refused, match="offered: Private Plan 1 \\[Standard Queue \\+0"):
+        run.public_standard([NS(name="Private Plan", price=1, execution_plan_id="x",
+                                queue_priorities=queue)])
+
+
+def test_collect_saves_no_download_link(tmp_path):
+    link = "https://example.invalid/file?X-Amz-Signature=abc"
+    assert run.scrub({"output_data_url": link, "a": [link, {"b_url": link, "c": 1}]}) == {
+        "a": ["<link removed>", {"c": 1}]}
+
+    class Done(Fake):
+        def get_job(self, job_id):
+            return NS(status="Completed", message=None, submitted_at="t", transaction_id="tx",
+                      output_data_url=link, calibration_data_url=link, extra={},
+                      proof=NS(statement="s", signature="sig", certificate_serial="1",
+                               execution_certificate_serial="2", extra={"see": link}))
+
+        def download_job_output(self, job):
+            return {"counts": {"000101": 20}, "source": link}
+
+        def download_job_calibration(self, job):
+            return {"t1": 1.0}
+
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text(json.dumps([{"machine": "AQT IBEX Q1", "stage": "step-zero",
+                                   "short_code": "aqt:ibex-q1", "job_id": "j"}]))
+    fake = Done()
+    jobs = run.run_collect("step-zero", management=fake, scheduler=fake, ledger_path=ledger,
+                           results_dir=tmp_path)
+    assert jobs[0]["output"]["counts"] == {"000101": 20} and fake.created == []
+    saved = "".join(f.read_text() for f in tmp_path.glob("cross_vendor_step_zero*.json"))
+    assert "X-Amz" not in saved and "example.invalid" not in saved and '"t1": 1.0' in saved
+    assert run.step_zero_qasm().count(b"id q[") == 4
+

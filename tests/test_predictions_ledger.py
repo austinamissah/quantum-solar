@@ -24,6 +24,7 @@ present before changing it.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -359,12 +360,14 @@ def test_the_falsified_rows_land_where_their_writeups_report_them():
 def test_not_run_is_the_one_registered_run_awaiting_submission():
     """Sixteen of seventeen ran; the declined experiment never reached a plan file.
 
-    The *not run* row is tied to the absence of the spending ledger, so the row cannot
-    outlive the run: once a job is recorded this fails until the row is revisited.
+    The *not run* row is tied to the spending ledger holding no main-run job, so the row
+    cannot outlive the run: once one is recorded this fails until the row is revisited.
     """
     pending = [r for r in ROWS if r["verdict"] == "not run"]
     assert [Path(r["plan"]).name for r in pending] == ["hardware-run-cross-vendor.md"]
-    assert not (RESULTS / "cross_vendor_ledger.json").exists()
+    spending = RESULTS / "cross_vendor_ledger.json"
+    stages = {e["stage"] for e in json.loads(spending.read_text())} if spending.exists() else set()
+    assert stages <= {"step-zero"}, "a main-run job is recorded: revisit the row"
     assert "REGISTERED 2026-12-20; nothing submitted" in flatten(
         (DOCS / pending[0]["plan"]).read_text())
     assert "*not run* is one row: sixteen of the seventeen pre-registrations ran" in flatten(PRED_TEXT)

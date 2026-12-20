@@ -325,17 +325,78 @@ def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circu
     return tasks
 
 
+def scrub(value):
+    """A job record with every download link removed: they are pre-signed, so never saved."""
+    if isinstance(value, dict):
+        return {k: scrub(v) for k, v in value.items() if not k.endswith("_url")}
+    if isinstance(value, (list, tuple)):
+        return [scrub(v) for v in value]
+    if isinstance(value, str) and value.startswith(("http://", "https://")):
+        return "<link removed>"
+    return value
+
+
+def as_dict(record) -> dict:
+    if record is None or isinstance(record, dict):
+        return record or {}
+    if hasattr(record, "model_dump"):
+        return record.model_dump()
+    return dict(vars(record))
+
+
+def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Path = LEDGER,
+                results_dir: Path = RESULTS) -> list[dict]:
+    """Read back every job of a stage: status, results, calibration, proof. Spends nothing.
+
+    Results go beside the ledger; the calibration file is saved whole, one per machine.
+    A job that has not finished is reported as it stands and left for a later call.
+    """
+    if management is None:
+        management, scheduler = clients()
+    organization = management.list_user_organizations()
+    organization = getattr(organization, "organizations", organization)[0].id
+    balance = management.get_credit_balance(organization)
+    collected = []
+    for entry in (e for e in read_ledger(ledger_path) if e.get("stage") == stage):
+        job = scheduler.get_job(entry["job_id"])
+        record = {**entry, "status": job.status, "message": job.message,
+                  "submitted_at": str(job.submitted_at), "transaction_id": job.transaction_id,
+                  "has_output": bool(job.output_data_url),
+                  "has_calibration": bool(job.calibration_data_url),
+                  "proof": scrub(as_dict(job.proof)), "extra": scrub(as_dict(job.extra)),
+                  "read": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        if job.output_data_url:
+            record["output"] = scrub(scheduler.download_job_output(job))
+        if job.calibration_data_url:
+            name = f"cross_vendor_{stage.replace('-', '_')}_calibration_{entry['short_code'].replace(':', '_')}.json"
+            (results_dir / name).write_text(json.dumps(
+                scrub(scheduler.download_job_calibration(job)), indent=1) + "\n")
+            record["calibration_file"] = name
+        collected.append(record)
+        print(f"  {entry['machine']:<24} {job.status}  output: {record['has_output']}  "
+              f"calibration: {record['has_calibration']}  proof: {bool(record['proof'])}")
+    out = results_dir / f"cross_vendor_{stage.replace('-', '_')}.json"
+    out.write_text(json.dumps({"balance_credits": balance.spark_credits + balance.full_credits,
+                               "jobs": collected}, indent=1) + "\n")
+    print(f"balance {balance.spark_credits + balance.full_credits} credits; wrote {out.name}")
+    return collected
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=["targets", "compile", *STAGE_MACHINES])
     parser.add_argument("--machine", action="append", choices=list(SHORT_CODE))
     parser.add_argument("--quote", action="store_true")
     parser.add_argument("--yes-spend-money", action="store_true")
+    parser.add_argument("--collect", action="store_true", help="read back the stage's jobs; spends nothing")
     args = parser.parse_args()
     if args.stage == "targets":
         return run_targets()
     if args.stage == "compile":
         return run_compile()
+    if args.collect:
+        run_collect(args.stage)
+        return
     if args.stage != "step-zero" and (args.quote or args.yes_spend_money):
         raise SystemExit("main-run circuits are fixed by the plan's amendment after step zero; "
                          "this stage is not open yet")
