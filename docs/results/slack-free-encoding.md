@@ -32,12 +32,15 @@ Annual dollars (Golden CO, real 365-day instance, battery worth $438.34/yr):
 | cp5 | 48 | 109.58 | 25.00 | 0 |
 | cp3band | 62 | 0.00 | 0.00 | 0 |
 | cp3 | 48 | 328.75 | 75.00 | 0 |
-| none | 48 | — | — | **329** (bill invalid) |
+| none | 48 | — | — | **365** (bill invalid) |
+
+> **Corrected 2026-12-19.** The `none` row read **329** until now. Neither count is a
+> property of the encoding: with no SoC penalty every day has cost-tied optima on both
+> sides of the bounds, and the count is how often the exact search's tie-break returns
+> an infeasible one. That was every day but the 36 summer weekend days when this table
+> was written, and has been all 365 since the export-pricing change of 2026-08-07.
 
 ## Part 1 — Classical results
-
-Everything in this part is simulator or exact computation. None of it depends on
-a hardware measurement.
 
 ### The encoding
 
@@ -286,9 +289,6 @@ The mutual-exclusion lever, which turned out not to be one, is under
 |---|---|---|
 | **H1** — does depth help, net of noise? | ideal optimal mass, gate 5× uniform | **not submitted under this plan** — gate not met on the pre-designated instance. Answered later, on 2026-08-25, by [hardware-run-depth.md](hardware-run-depth.md) |
 | **Encoding vs device degradation** | TVD(ideal, hardware) | **three runs on `ibm_fez`, 146 QPU-seconds** |
-
-These are different metrics answering different questions. H1's failure says
-nothing about the device-degradation result, and vice versa.
 
 Two independent limits stalled the H1 line, and they must not be collapsed into
 one cause: **penalty scaling** (Part 1, the dominant term) and **transpiled gate
