@@ -35,7 +35,10 @@ Dry run, `optimization_level=3`, `seed_transpiler=1234`, fractional gates enable
   negative and the device rejects them.
 - **Interleaved order** A, B, A, B, … within each pair, fixed before submission.
 - **Backend pinned**, no mitigation, no twirling. Coarse estimate **236 QPU seconds**,
-  so a replication fits in the same 28-day Open Plan allowance of 600.
+  so a replication fits in the same 28-day Open Plan allowance of 600, all of which
+  was unused on 2026-12-20. If the first job uses more than 300 QPU seconds, the
+  replication is submitted unchanged once the allowance allows it, and until then
+  the first job is reported as one job's result.
 
 **`ibm_marrakesh` is not included.** It is not offered to this account on the Open
 Plan, which lists `ibm_kingston` and `ibm_fez` only, so there is no cross-device run.
@@ -74,7 +77,8 @@ inside the achieved interval at each depth.
 | **UNRESOLVED** | contains 0 | **falsified** |
 
 **UNRESOLVED counts against the prediction** because the run is sized to see the
-smaller estimate. Simulating this rule with the replicate spread measured on
+smaller estimate. The write-up reports that outcome as "no detectable difference",
+not as "RZZ worse". Simulating this rule with the replicate spread measured on
 `ibm_fez` (device sd 0.01743), RZZ BETTER is returned in over 99% of runs if reported-error
 is right, 97% if the device spread is 1.4 times larger, and 82% if it is twice as
 large; with no true gap it is returned 2.5% of the time. At ten replicates per arm
