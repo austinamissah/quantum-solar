@@ -32,7 +32,11 @@ class Fake:
         return NS(spark_credits=self.balance, full_credits=0)
 
     def get_backend_class(self, code):
-        return {"accepting_jobs": self.accepting}
+        return {"short_code": code}          # as on the platform: no availability here
+
+    def list_backend_classes(self):
+        return [NS(short_code=code, accepting_jobs=self.accepting, status="Online")
+                for code in (*run.SHORT_CODE.values(), *run.FALLBACK.values())]
 
     def list_jobs(self, organization_id=None, status=None, limit=20, cursor=None):
         return NS(jobs=[NS()] * (self.active if status == "Running" else 0))
@@ -169,9 +173,10 @@ def test_the_saved_targets_and_the_local_compile_agree():
 def test_the_ionq_machine_is_decided_once_and_never_mixed(tmp_path):
     """Availability flips mid-stage, and again after a restart: the arm keeps its machine."""
     class Flipping(Fake):
-        def get_backend_class(self, code):
+        def list_backend_classes(self):
             self.checks = getattr(self, "checks", 0) + 1
-            return {"accepting_jobs": self.checks > 1}      # not accepting on the first look only
+            self.accepting = self.checks > 1                # not accepting on the first look only
+            return super().list_backend_classes()
 
     fake, ledger = Flipping(balance=10 ** 6), tmp_path / "l.json"
     options = dict(management=fake, scheduler=fake, ledger_path=ledger,
@@ -244,4 +249,17 @@ def test_collect_saves_no_download_link(tmp_path):
     saved = "".join(f.read_text() for f in tmp_path.glob("cross_vendor_step_zero*.json"))
     assert "X-Amz" not in saved and "example.invalid" not in saved and '"t1": 1.0' in saved
     assert run.step_zero_qasm().count(b"id q[") == 4
+
+
+def test_availability_is_read_from_the_backend_list_and_silence_is_a_refusal():
+    assert run.accepting_jobs(Fake(accepting=False), "ionq:forte-1") is False
+
+    class Silent(Fake):
+        def list_backend_classes(self):
+            return [{"short_code": "ionq:forte-1", "status": "Maintenance"}]
+
+    with pytest.raises(run.Refused, match="does not say whether"):
+        run.decide_backend("IonQ Forte-1", "main", [], Silent())
+    with pytest.raises(run.Refused, match="not in the platform's backend list"):
+        run.accepting_jobs(Silent(), "ionq:forte-ent")
 

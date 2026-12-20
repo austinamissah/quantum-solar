@@ -157,7 +157,22 @@ def planned_tasks(stage: str, machines=None) -> list[dict]:
     return tasks
 
 
-def decide_backend(machine: str, stage: str, ledger: list[dict], scheduler) -> str:
+def accepting_jobs(management, code: str) -> bool:
+    """Whether a machine is accepting jobs, from the backend list, which is where the
+    platform reports it. A machine the list does not describe is a refusal, never a yes:
+    reading this from the backend's detail record, which lacks the field, once sent a
+    step-zero task to a machine in maintenance."""
+    listed = management.list_backend_classes()
+    for item in getattr(listed, "backend_classes", listed):
+        item = item if isinstance(item, dict) else vars(item)
+        if item.get("short_code") == code:
+            if "accepting_jobs" not in item:
+                raise Refused(f"the platform does not say whether {code} is accepting jobs")
+            return bool(item["accepting_jobs"])
+    raise Refused(f"{code} is not in the platform's backend list")
+
+
+def decide_backend(machine: str, stage: str, ledger: list[dict], management) -> str:
     """The short code every task of this machine and stage uses. Decided once.
 
     If the ledger already holds a task of this arm, that machine stands, so a
@@ -167,7 +182,7 @@ def decide_backend(machine: str, stage: str, ledger: list[dict], scheduler) -> s
         if (entry.get("machine"), entry.get("stage")) == (machine, stage):
             return entry["short_code"]
     code = SHORT_CODE[machine]
-    if machine in FALLBACK and not scheduler.get_backend_class(code).get("accepting_jobs", True):
+    if machine in FALLBACK and not accepting_jobs(management, code):
         return FALLBACK[machine]
     return code
 
@@ -288,7 +303,7 @@ def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circu
     backend = {}
     for task in tasks:
         if task["machine"] not in backend:
-            backend[task["machine"]] = decide_backend(task["machine"], stage, ledger, scheduler)
+            backend[task["machine"]] = decide_backend(task["machine"], stage, ledger, management)
         code = backend[task["machine"]]
         balance = management.get_credit_balance(organization)
         credits = balance.spark_credits + balance.full_credits
