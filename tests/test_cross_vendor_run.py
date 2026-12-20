@@ -299,3 +299,12 @@ def test_a_withdrawn_task_frees_the_arm_and_stays_in_the_ledger(tmp_path):
     assert run.spent_so_far(kept) == 4.98                    # still counts toward the cap
     assert run.decide_backend("IonQ Forte-1", "step-zero", kept, fake) == "ionq:forte-ent"
 
+
+def test_the_control_stage_is_two_small_rigetti_tasks():
+    tasks = run.planned_tasks("control")
+    assert [(t["machine"], t["circuit"], t["shots"]) for t in tasks] == [
+        ("Rigetti Cepheus-1-108Q", "bell", 20), ("Rigetti Cepheus-1-108Q", "chain", 20)]
+    chain = run.CONTROL_QASM["chain"]
+    assert b"id q" not in chain and chain.count(b"cx ") == 4 and b"x q[0];" in chain
+    assert all(f"q[{k}]".encode() in chain for k in range(6))          # no idle qubit
+    assert run.CONTROL_QASM["bell"].count(b"cx ") == 1

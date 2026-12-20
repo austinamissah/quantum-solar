@@ -1,0 +1,51 @@
+{
+ "balance_credits": 23,
+ "jobs": [
+  {
+   "machine": "Rigetti Cepheus-1-108Q",
+   "stage": "control",
+   "replicate": 1,
+   "circuit": "bell",
+   "shots": 20,
+   "list_price": 0.1851,
+   "short_code": "rigetti:cepheus-1-108q",
+   "quote_credits": 1,
+   "balance_before": 23,
+   "job_id": "94745399-a938-4e59-8bc9-8c55bc149f93",
+   "submitted": "2026-12-20T22:43:58Z",
+   "provenance": "run through Open Quantum Public Compute",
+   "status": "Failed",
+   "message": "Edge component failed",
+   "submitted_at": "2026-12-20T22:43:58.171Z",
+   "transaction_id": null,
+   "has_output": false,
+   "has_calibration": false,
+   "proof": {},
+   "extra": {},
+   "read": "2026-12-20T22:51:35Z"
+  },
+  {
+   "machine": "Rigetti Cepheus-1-108Q",
+   "stage": "control",
+   "replicate": 2,
+   "circuit": "chain",
+   "shots": 20,
+   "list_price": 0.1851,
+   "short_code": "rigetti:cepheus-1-108q",
+   "quote_credits": 1,
+   "balance_before": 23,
+   "job_id": "bb2fb548-f436-42be-9fac-70322e30c404",
+   "submitted": "2026-12-20T22:44:00Z",
+   "provenance": "run through Open Quantum Public Compute",
+   "status": "Failed",
+   "message": "Edge component failed",
+   "submitted_at": "2026-12-20T22:44:00.774Z",
+   "transaction_id": null,
+   "has_output": false,
+   "has_calibration": false,
+   "proof": {},
+   "extra": {},
+   "read": "2026-12-20T22:51:35Z"
+  }
+ ]
+}
