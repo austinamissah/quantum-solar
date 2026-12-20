@@ -1,7 +1,5 @@
 # Slack-free SoC encodings: results
 
-**Status:** all measurements complete.
-
 The strongest results here are **classical and depend on no hardware measurement
 at all** (Part 1). The hardware work (Part 2) asked **two distinct questions with
 different outcomes** — one was never submitted, the other ran three times — and
@@ -36,8 +34,6 @@ Annual dollars (Golden CO, real 365-day instance, battery worth $438.34/yr):
 | cp3 | 48 | 328.75 | 75.00 | 0 |
 | none | 48 | — | — | **329** (bill invalid) |
 
----
-
 ## Part 1 — Classical results
 
 Everything in this part is simulator or exact computation. None of it depends on
@@ -69,12 +65,21 @@ daily bill by a different route. Here the bound reads `2 ≤ 2`, so `k=5` is exa
 > `charge_energy` and `discharge_energy` may differ, the SoC grid refines to their
 > GCD, and the slack register — which must represent every level — widens with it.
 > At T=6/Q=10 the `EXACT` encoding goes **27 → 37** qubits for a 2.0-in/1.5-out
-> battery and **42** for 2.0/1.25, while `Checkpoint(3)` stays at **12**, having no
-> slack register to widen. This note used to conclude that the symmetric-rate
-> comparison *understated* the slack-free encoding's advantage. That is withdrawn:
-> at 2.0 in / 1.5 out `Checkpoint(3)` permits only the idle schedule, because no mix
-> of charges and discharges returns to a pin within three slots. See
-> `docs/ARCHITECTURE.md` on `soc_quantum`.
+> battery and **42** for 2.0/1.25, while `Checkpoint(3)` stays at **12**. This note
+> used to conclude that the symmetric-rate comparison *understated* the slack-free
+> encoding's advantage. That is withdrawn: at 2.0 in / 1.5 out unbanded
+> `Checkpoint(3)` permits only the idle schedule, because no mix of charges and
+> discharges returns to a pin within three slots. The banded form is usable there.
+> Exploratory, ten synthetic 24-slot days at Q=10, median share of the battery's
+> value lost ([data](asymmetric_checkpoint.json)), with no infeasible schedule:
+>
+> | rates in/out (kWh) | `exact` qubits | `cp3` lost | `cp3band` qubits | `cp3band` lost |
+> |---|---:|---:|---:|---:|
+> | 2.0 / 1.5 | 163 | 100.0% | 76 | 7.4% |
+> | 2.0 / 1.25 | 186 | 100.0% | 83 | 4.9% |
+> | 2.0 / 1.0 | 140 | 31.6% | 69 | 3.6% |
+>
+> See `docs/ARCHITECTURE.md` on `soc_quantum`.
 
 The $109.58 that `cp5` loses is the same figure the rate upgrade earns in
 [`capacity-rate-sensitivity.md`](capacity-rate-sensitivity.md), to the cent, and it
@@ -122,8 +127,7 @@ The correct weight is derivable a priori, with no reference to any mass:
 > **α\* = (objective span) / (default penalty) = 0.0209**
 
 verified at 100% optimal over 200 instance seeds at and above it, collapsing
-below (61% at 0.010, 6% at 0.005, 1.5% at 0.003). This is the reusable result and
-it supersedes the current 10× margin.
+below (61% at 0.010, 6% at 0.005, 1.5% at 0.003).
 
 ### What limits QAOA concentration
 
@@ -273,8 +277,6 @@ are bit-identical, since once the penalty dominates the argmin stops moving.
 
 The mutual-exclusion lever, which turned out not to be one, is under
 [Our own predictions that were wrong](#our-own-predictions-that-were-wrong).
-
----
 
 ## Part 2 — Hardware results
 
@@ -452,8 +454,6 @@ the `k` asymmetry is **43% device drift, 57% penalty weight**.
 Full detail per run: `hardware-run-encoding.md` (run 1),
 `hardware-run-encoding-replication.md` (run 2 + the drift/weight decomposition),
 `hardware-run-spread.md` (run 3 + the variance measurement).
-
----
 
 ## Our own predictions that were wrong
 
