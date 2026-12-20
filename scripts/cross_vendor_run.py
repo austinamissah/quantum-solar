@@ -126,10 +126,13 @@ def public_standard(quote) -> tuple[str, str, int]:
     for option in quote:
         if option.name.strip().lower().startswith("public"):
             for priority in option.queue_priorities:
-                if priority.name.strip().lower() == "standard":
+                if priority.name.strip().lower().startswith("standard"):
                     return (option.execution_plan_id, priority.queue_priority_id,
                             option.price + priority.price_increase)
-    raise Refused("the quote offers no Public + Standard option; not choosing a dearer one")
+    offered = "; ".join(f"{o.name} {o.price} [" + ", ".join(
+        f"{q.name} +{q.price_increase}" for q in o.queue_priorities) + "]" for o in quote)
+    raise Refused("the quote offers no Public + Standard option; not choosing a dearer one "
+                  f"(offered: {offered or 'nothing'})")
 
 
 def read_ledger(path: Path = LEDGER) -> list[dict]:
@@ -189,9 +192,13 @@ def main_qasm() -> bytes:
 
 
 def step_zero_qasm() -> bytes:
-    """X on qubits 0 and 2 of six: the one outcome is 000101 if bit 0 is written last."""
+    """X on qubits 0 and 2 of six: the one outcome is 000101 if bit 0 is written last.
+
+    The idle qubits carry an identity: the platform's precompiler rejects a circuit
+    whose used qubits are not contiguous.
+    """
     return (b'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[6];\ncreg c[6];\n'
-            b"x q[0];\nx q[2];\nmeasure q -> c;\n")
+            b"x q[0];\nid q[1];\nx q[2];\nid q[3];\nid q[4];\nid q[5];\nmeasure q -> c;\n")
 
 
 # --- targets and the local compile ------------------------------------------------
