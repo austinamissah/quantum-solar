@@ -60,3 +60,29 @@ def test_exact_distribution_and_metrics_consistent():
     assert 0.0 <= metrics["feasibility"] <= 1.0
     # Optimal states are a subset of feasible states.
     assert bool((~feas_mask[opt_mask]).sum() == 0)
+
+
+class _Job:
+    """A job whose usage is posted only on the third look, as IBM's is after a run."""
+    def __init__(self, settles_after):
+        self.looks, self.settles_after = 0, settles_after
+
+    def metrics(self):
+        self.looks += 1
+        if self.looks < self.settles_after:
+            return {"usage": {"status": "pending", "qpu_charge_time_seconds": 0}}
+        return {"usage": {"status": "complete", "qpu_charge_time_seconds": 79}}
+
+    def usage(self):
+        return 0
+
+
+def test_settled_qpu_seconds_waits_for_the_posted_charge():
+    job = _Job(settles_after=3)
+    assert hw.settled_qpu_seconds(job, wait=5.0, poll=0.01) == 79.0
+    assert job.looks == 3
+
+
+def test_settled_qpu_seconds_returns_none_not_zero_when_never_posted():
+    assert hw.settled_qpu_seconds(_Job(settles_after=10**9), wait=0.05, poll=0.01) is None
+
