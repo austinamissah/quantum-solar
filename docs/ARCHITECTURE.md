@@ -5,14 +5,6 @@ non-obvious invariants, where the data comes from, and the conventions to keep.
 The gotchas are the point — most of them were bugs first. `README.md` is the
 project overview; this is the working detail behind it.
 
-## Project
-
-Quantum computing approach to **residential battery charge/discharge scheduling
-under time-of-use pricing**. A day is split into `T` slots; in each slot the
-battery may charge, discharge, or idle. The goal is to minimize electricity cost
-by formulating the schedule as a QUBO and solving it with QAOA (Qiskit/Aer),
-validated against exact classical baselines.
-
 ## Architecture
 
 The package lives in `src/quantum_solar/` (src layout — importable after
@@ -65,11 +57,9 @@ domain-agnostic over "a QUBO + a problem exposing `energy(x)`/`is_feasible(x)`".
   trip below 1 and that degeneracy vanishes (the pair now loses money), so
   `n_optima` becomes meaningful and small. Validated against exhaustive
   enumeration in `tests/test_optima_census.py`.
-  The **sizing rule follows from that same fact**: if every optimum discharges
-  across the whole peak window and nothing else is forced, the only energy that
-  earns is what the rating can deliver inside it, so
-  `saving = min(capacity, rate × peak_hours) × price_spread` — linear in capacity,
-  then flat at the knee. `docs/results/capacity-rate-sensitivity.md`.
+  The **sizing rule follows from that same fact**:
+  `saving = min(capacity, rate × peak_hours) × price_spread`, linear in capacity,
+  then flat at the knee (`docs/results/capacity-rate-sensitivity.md`).
 - `ising.py` — `qubo_to_ising` maps the QUBO to a `SparsePauliOp` via
   `x_i = (1 − z_i)/2`. Invariant: `⟨x|H|x⟩ + constant == qubo.energy(x)`.
 - `qaoa.py` — `QAOASolver`, hand-rolled from `QAOAAnsatz` + Aer
@@ -224,11 +214,6 @@ noise-free, which is why the ideal-simulator and real-hardware (`ibm_fez`) resul
 in the hardware comparison differ; the qubit counts here are physical circuit
 qubits, with no error correction.
 
-Qiskit and Aer are IBM's open-source quantum framework, a C++ simulation core with
-a Python interface under active development, which is also why the hardware script
-uses a saved account rather than the legacy `channel="ibm_quantum"` retired in the
-2025 platform migration (see the Hardware section).
-
 ## Data & secrets
 
 ```python
@@ -294,13 +279,13 @@ The commands assume a virtualenv at `.venv` (Python 3.12 or newer; CI runs 3.12)
 
 ```bash
 source .venv/bin/activate         # activate the environment
-pip install -r requirements.txt   # sync deps (already installed in .venv)
+pip install -r requirements.txt   # sync deps
 pip install -e . --no-deps        # make `import quantum_solar` work (src layout)
 
 python -m quantum_solar           # the demo: one day, the year, sizing, payback
 python -m quantum_solar --help    # the knobs (capacity/rate/round-trip/export/day)
 
-python -m pytest                  # full suite (~10s; includes slow QAOA runs)
+python -m pytest                  # full suite (~2 min; includes slow QAOA runs)
 python -m pytest -m "not slow"    # fast unit tests only, skip Aer end-to-end
 python -m pytest tests/test_ising.py::test_roundtrip_tiny_exhaustive   # single test
 python -m pytest -m slow          # only the end-to-end QAOA vs brute-force tests
@@ -311,25 +296,9 @@ jupyter lab                       # interactive/quantum work in notebooks/
 No linter is configured. The slow marker gates the Aer-backed QAOA tests
 (defined in `pyproject.toml`).
 
-### GitHub CLI (`gh`)
-
-`git push` over the SSH remote authenticates fine, but the GitHub **REST API does
-not accept SSH keys** — so anything that *writes* to GitHub needs an API token or
-the `gh` CLI. `gh` is not installed by default:
-
-```bash
-sudo apt install gh      # install
-gh auth login            # authenticate (interactive; do this yourself)
-```
-
-This unblocks the GitHub write/query operations this environment otherwise can't
-do:
-
-- `gh workflow run tests.yml --ref main` — dispatch the full CI suite (the `full`
-  job runs the slow QAOA tests via `workflow_dispatch`) instead of waiting for the
-  Monday 06:00 UTC cron.
-- `gh run list` / `gh run view` — check Actions status.
-- `gh pr create` — open pull requests.
+`gh workflow run tests.yml --ref main` dispatches the full CI suite (the `full` job
+runs the slow QAOA tests via `workflow_dispatch`) without waiting for the Monday
+06:00 UTC cron.
 
 ## Hardware (IBM Quantum)
 
@@ -356,51 +325,27 @@ once (stored in `~/.qiskit`); the script uses a bare `QiskitRuntimeService()` �
 `notebooks/experiment_hardware.ipynb` compares exact vs ideal-simulated vs
 hardware distributions (TVD, optimal mass, feasibility).
 
-## Stack
-
-- **Qiskit 2.x** (`qiskit`) — quantum circuit construction and algorithms.
-- **qiskit-aer** — local high-performance simulator; the default backend for
-  running/optimizing circuits without real quantum hardware.
-- **numpy / scipy** — numerical work and classical optimizers (e.g. for the
-  variational parameter loop in QAOA/VQE-style algorithms).
-- **matplotlib** — visualization of schedules, price/SoC curves, and circuits.
-- **Jupyter / JupyterLab** — primary interactive development surface.
-
-## Testing
-
-- Use **pytest**. Write unit tests for the physics model and the optimization
-  code.
-- Validate against exact classical baselines: **brute-force enumeration** of the
-  QUBO on tiny instances (validates the encoding), and the **DP solver** as the
-  scalable ground truth (`test_dynamic_programming` checks DP == brute force on
-  tiny instances, then DP scales to a full `T=24` day). QAOA results are asserted
-  to recover the brute-force/DP optimum before being trusted at larger sizes.
-
-## Code quality
-
-- Prioritize correctness and efficiency.
-- Numerical work is vectorized NumPy rather than Python loops.
-
 ## Conventions
 
-- `requirements.txt` lists only direct dependencies with `~=` major.minor bounds.
-  A line is added there when a new direct dependency appears. It is the
-  **single source of truth** for dependencies — `pyproject.toml` deliberately
-  declares none, which is why the package installs with `pip install -e . --no-deps`.
-  Each line is annotated with which half of the project needs it (only `numpy` is
-  required by the classical path), but the file is still one full environment, not
-  a set of installable tiers. It is deliberately **not** split into core/quantum
-  files and **not** mirrored into `pyproject.toml` extras: either creates two
-  declarations of the same dependency, and they drift. If a slim install is ever actually needed —
-  publishing to PyPI, or someone asking for one — do it properly in one move:
-  dependencies and `quantum`/`hardware`/`dev` extras into `pyproject.toml`, and
-  delete `requirements.txt`. Maintaining both is the failure mode to avoid.
+- Tests are pytest. The encoding is validated by **brute-force enumeration** of the
+  QUBO on tiny instances, and the **DP solver** is the scalable ground truth
+  (`test_dynamic_programming` checks DP == brute force on tiny instances, then DP
+  scales to a full `T=24` day). QAOA results are asserted to recover the
+  brute-force/DP optimum before being trusted at larger sizes.
+- Numerical work is vectorized NumPy rather than Python loops.
+- `requirements.txt` lists only direct dependencies with `~=` major.minor bounds and
+  is the **single source of truth** for them: `pyproject.toml` deliberately declares
+  none, which is why the package installs with `pip install -e . --no-deps`. Each
+  line is annotated with which half of the project needs it (only `numpy` is
+  required by the classical path), but the file is one full environment, not a set
+  of installable tiers. It is deliberately **not** split into core/quantum files or
+  mirrored into `pyproject.toml` extras: either creates two declarations of the same
+  dependency, and they drift. A slim install, if one is ever needed, would move
+  everything into `pyproject.toml` extras and delete `requirements.txt` in one step.
 - `requirements-hardware.txt` holds hardware-only deps (`qiskit-ibm-runtime`),
   kept separate so simulator/test users (and CI) don't pull them. Code that needs
   it (`scripts/experiment_hardware.py` submit stage) imports `qiskit_ibm_runtime`
-  **lazily** so stages (a)/(c) and the tests run without it installed. Hardware
-  auth is a saved account (`~/.qiskit`) via a bare `QiskitRuntimeService()` — no
-  legacy `channel="ibm_quantum"` (sunset in the 2025 migration).
+  **lazily** so stages (a)/(c) and the tests run without it installed.
 - **A published number lives in exactly one place; everywhere else derives it.**
   Every figure a write-up in `docs/results/` states is checked against the artifact
   that produced it, and every restatement of one in a comment, a docstring, or a

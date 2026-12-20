@@ -268,18 +268,14 @@ badly — the aggregate test flagged 5 of 12 cells; 8 of 12 actually consumed mo
 when offered more. **The check that discriminates is whether the run takes more
 budget when you offer it**, which costs one re-run.
 
-### A related trap: fitting a model to the wrong observable
+### A model fitted to the wrong observable, which then missed twice more
 
 I fit a noise model to one observable (optimal-state probability), then used it to
-predict a different one (a full-distribution distance). It overpredicted by
-**+33%, +76%, +36%, +6%**. Refit directly on the quantity being predicted, it
-worked. A model is calibrated *for a purpose*; it is not a general-purpose truth.
-
-### The same model then missed twice more, both times in the same direction
-
-Refitting fixed the wrong-observable problem. It did not make the model safe to
-predict *forward*, and the record of that took three runs to become obvious because
-each failure was written up separately.
+predict a different one (a full-distribution distance). Refit directly on the
+quantity being predicted, it worked: a model is calibrated *for a purpose*; it is
+not a general-purpose truth. Refitting did not make it safe to predict *forward*,
+and the record of that took three runs to become obvious because each failure was
+written up separately.
 
 The model is a simple one: every two-qubit gate has some chance of scrambling the
 state, so a circuit's output degrades as a fixed rate compounded over its gate
@@ -450,33 +446,30 @@ measured compilation randomness alongside the effect. Compiling once and reusing
 fixed it.
 
 **Process matching is a string search over command lines — including your own.**
-This one cost three separate incidents in a single afternoon, and the last two
-were *silent*:
+Three incidents in a single afternoon, the last two *silent*:
 
-1. `pkill -f optimizer_study.py` matched the very shell command that invoked it,
-   and killed the parent instead of the target.
-2. I killed a long job by PID — but the PID belonged to the shell *wrapper*, not
-   the program. It ran for **another hour at 784% CPU**, invisibly, while I
-   reported it stopped and drew conclusions from timings taken during the
-   contention it was causing.
-3. A queued experiment waited on `while pgrep -f "[s]tdbuf ..."` — but the
-   waiting shell's own command line *contained that string*, in the line that
-   would later launch the job. It waited on itself. **Fifty-one minutes at 0.0%
-   CPU, reported twice as "running", having never started.**
+1. `pkill -f optimizer_study.py` matched the shell command that invoked it and
+   killed the parent instead of the target.
+2. I killed a long job by PID, but the PID was the shell *wrapper's*. The program
+   ran for **another hour at 784% CPU** while I reported it stopped and drew
+   conclusions from timings taken during the contention it was causing.
+3. A queued experiment waited on `while pgrep -f "[s]tdbuf ..."`, and the waiting
+   shell's own command line *contained that string*, in the line that would later
+   launch the job. It waited on itself: **fifty-one minutes at 0.0% CPU, reported
+   twice as "running", having never started.**
 
 The `[s]tdbuf` bracket trick stops the *pattern literal* from matching itself. It
-does nothing when the same text appears elsewhere on the same command line — which
-it always does when one shell invocation both waits for a job and launches one.
-
-Match on a PID you captured, or on a marker that cannot appear in the launcher.
+does nothing when the same text appears elsewhere on the command line, which it
+always does when one shell invocation both waits for a job and launches one. A
+captured PID, or a marker that cannot appear in the launcher, does not have the
+problem.
 
 **The failure mode matters more than the bug.** In (2) and (3) the system reported
-success while doing nothing. A `while pgrep` loop sitting at 0% CPU is
-indistinguishable from a job in progress unless you check something the process
-cannot fake — the child's CPU time, or whether the output file has grown. That is
-the same lesson as "look at the artifact, not the exit code", applied to process
-state instead of program output. **If you are going to report that something ran,
-check evidence it produced, not that its supervisor is alive.**
+success while doing nothing. A `while pgrep` loop at 0% CPU is indistinguishable
+from a job in progress unless you check something the process cannot fake: the
+child's CPU time, or whether the output file has grown. It is "look at the artifact,
+not the exit code" applied to process state. **If you are going to report that
+something ran, check evidence it produced, not that its supervisor is alive.**
 
 **Prefer measurements that are immune to your own mistakes.** In the middle of that
 mess I compared two configurations by *iteration count* rather than wall-clock
@@ -515,16 +508,16 @@ approximation handled worst. **Toy cases mislead about magnitude and direction.*
 ### The opposite failure: a bug that *would* have crashed, if anyone had run it
 
 Every bug above produced plausible numbers. This one would have produced a hard
-`MemoryError` — and still went undetected for months, because it lived on a path
-that only runs behind a flag.
+`MemoryError` and still went undetected for months, because it lived on a path that
+only runs behind a flag.
 
-`scripts/experiment_hardware.py` computed its exact reference distribution with
-`Statevector(QAOAAnsatz(...))`, which dies from m=14 up (§3). Its `PRIMARY_TARGETS`
-are m=6 and m=10, so every default run passed. But `STRETCH_TARGETS` is T=6 →
-**m=22**, reachable only via `optimize --include-stretch`. That flag had not been
-exercised since the stretch target was added, so the script could not evaluate one
-of the targets it itself defined, and nothing said so. It was found by reading for
-a *different* instance of the pattern, not by any test or run.
+`scripts/experiment_hardware.py` built its exact reference distribution with the
+call that dies from m=14 up (§3). Its `PRIMARY_TARGETS` are m=6 and m=10, so every
+default run passed. `STRETCH_TARGETS` is T=6 → **m=22**, reachable only via
+`optimize --include-stretch`, a flag not exercised since the stretch target was
+added. The script could not evaluate one of the targets it itself defined, and
+nothing said so. It was found by reading for a *different* instance of the pattern,
+not by any test or run.
 
 The tests were not negligent about the function — `test_exact_distribution_and_metrics_consistent`
 covers it. They exercised it at T=2. **A test that calls the right function at the
@@ -555,22 +548,10 @@ I withdrew several claims. One example, because the reasoning error is common:
 >
 > **What I later measured:** drift was real and accounted for 43% of the shift.
 
-A second, because the error is the opposite shape — over-correcting rather than
-over-claiming:
-
-> **Claim:** having discovered that an optimizer's evaluation counts were pinned
-> at the budget I set, I wrote that a conclusion resting on them "is not
-> supported".
->
-> **Why it was wrong:** a censored measurement invalidates a claim's *precision*,
-> not automatically its *direction*. I went from "this number is a bound, not a
-> measurement" to "the conclusion drawn from it is wrong", and the second does not
-> follow from the first.
->
-> **What I later measured:** 120 runs varying the capped axis directly. The
-> budget really was binding, and lifting it 25× really did help — by a
-> statistically clear margin. The conclusion survived anyway, because the gap it
-> had to close was three times larger than the effect the cap was hiding.
+A second has the opposite shape, over-correcting rather than over-claiming. Having
+found an optimizer's evaluation counts pinned at the budget I set, I wrote that a
+conclusion resting on them "is not supported"; 120 runs later it had survived. That
+one is told in full in §3, under "The correction to that, which I also got wrong".
 
 Others: a claim that an optimizer was "failing outright" (it was succeeding at a
 mis-specified objective); a claim that no procedure could clear a threshold (the
@@ -585,12 +566,10 @@ needs to calibrate how much to trust everything else.
 estimate compared without its uncertainty*. Two numbers, one bigger, conclusion
 drawn. It is the single most common way to be confidently wrong with real data.
 
-The exception is the second one above. The instinct that produced it is the *good*
-one: finding a defect in how something was measured feels like finding the answer,
-and the supported step is smaller. A bad measurement tells you that you do not
-know, which is not the same as knowing the opposite. **Skepticism about a result is
-not evidence against it.** I had to run the experiment to find out, and it went
-the other way.
+The exception is the second one. Finding a defect in how something was measured
+feels like finding the answer, and the supported step is smaller: a bad measurement
+tells you that you do not know, which is not the same as knowing the opposite.
+**Skepticism about a result is not evidence against it.**
 
 ---
 
@@ -657,11 +636,10 @@ which makes it the kind that most needs a citation attached at the moment it is
 written. The claim now carries its date, its proceeding number and a link, so the next
 reader can check it in the way no test can.
 
-**What limited the damage.** The `CITATION.cff` abstract, which is what Zenodo
-publishes as the archived record's description, deliberately carries no dollar figures
-at all. The reasoning at the time was only that the abstract should not be able to
-drift from the tests. The effect was that the tariff error never reached the DOI
-record, and correcting it needed no change to anything archived.
+**What limited the damage.** The `CITATION.cff` abstract, which Zenodo publishes as
+the archived record's description, deliberately carries no dollar figures, so that it
+cannot drift from the tests. The tariff error therefore never reached the DOI record,
+and correcting it needed no change to anything archived.
 
 ---
 
@@ -701,50 +679,42 @@ clothes.** The scan's other limits — one problem family, no advantage claim �
 genuine boundaries, and the difference is that no amount of further work removes
 them.
 
-**What limited the damage.** The `CITATION.cff` abstract hedges: it describes the
-encoding by the property that actually distinguishes it, says only that the first leg
-*appears* to be new, and points at the limits section rather than restating the
-claim. The archived record is therefore narrower than the document it shipped with,
-though not as narrow as the claim now standing.
+**What limited the damage.** The same abstract hedges: it describes the encoding by
+the property that actually distinguishes it, says only that the first leg *appears*
+to be new, and points at the limits section. The archived record is therefore
+narrower than the document it shipped with, though not as narrow as the claim now
+standing.
 
 ---
 
 ## What this project checks now
 
-Written as notes rather than advice: these are the checks that would have caught the
-failures above, and they are the ones this repository runs.
+Written as notes rather than advice: the checks that would have caught the failures
+above, each with the section that earned it. This repository runs them.
 
-1. Constraint penalties are compared against the objective's spread. A ratio ≫ 1
-   means the constraints are what is being optimized.
-2. Which resource actually limits the run gets worked out first. It is usually not
-   the one that is easy to count.
+1. Constraint penalties are compared against the objective's spread; a ratio ≫ 1
+   means the constraints are what is being optimized (§1).
+2. Which resource actually limits the run gets worked out first; it is usually not
+   the one that is easy to count (§2).
 3. What the metric will read *if the hypothesis is true* is computed before
-   spending. If that sits below the resolution available, the design changes first.
-   The code computing it has to reach the largest size too — "unmeasurable" includes
-   "the implementation dies there".
-4. The decision rule gets simulated against itself: whether it can return every
-   verdict it defines, with the *population* pinned rather than only the threshold.
-5. Point estimates are not compared without their intervals, and neither is allowed
-   to sit on a self-imposed limit — a ratio of two capped numbers is 1.0 by
-   construction and reads as a clean null. Whether the cap changed the answer is a
-   separate check: raise it, and if the extra allowance goes unused it was never
-   what was binding.
-6. The same noise does not enter the analysis twice.
+   spending, by code that reaches the largest size: "unmeasurable" includes "the
+   implementation dies there" (§3).
+4. The decision rule gets simulated against itself: it can return every verdict it
+   defines, with the *population* pinned rather than only the threshold (§4, §5).
+5. Point estimates are not compared without their intervals, and neither sits on a
+   self-imposed limit: a ratio of two capped numbers is 1.0 by construction.
+   Whether the cap changed the answer is checked by raising it (§3).
+6. The same noise does not enter the analysis twice (§5).
 7. Anything that spends gets a dry run; the artifact is opened rather than the exit
-   code trusted; fast paths are verified against slow ones. Evidence a job produced
-   output is what counts as it having run, not that its supervisor is alive.
-8. Opt-in paths are tested at their real size. Flags, `--include-*` switches,
-   stretch targets and env-var overrides are skipped by the default run, so a green
-   suite says nothing about them, and calling the right function at the wrong size
-   is not coverage of the size that matters.
-9. Inputs that must agree are derived from a single source.
+   code trusted; fast paths are verified against slow ones; a job counts as run on
+   evidence it produced, not because its supervisor is alive (§6).
+8. Opt-in paths are tested at their real size (§7).
+9. Inputs that must agree are derived from a single source (§7).
 10. What would falsify a claim is written down *before* the data, including the
     wording of the retraction.
-11. Retractions happen in place.
-12. A fact that comes from outside the repository carries its source where it is
-    written: a date, a docket or proceeding number, a link. No test can pin one, so
-    the citation is the only thing that makes it checkable later.
-13. A limit recorded in a caveat is read back as work outstanding, not as work done.
-    The ones naming a specific technique that was not applied are the ones to act on;
-    a boundary no further effort would move is the only kind that is finished when it
-    is written.
+11. Retractions happen in place (§8).
+12. A fact from outside the repository carries its source where it is written: a
+    date, a docket or proceeding number, a link. No test can pin one (§10).
+13. A limit recorded in a caveat is read back as work outstanding, unless no further
+    effort would move it (§11).
+
