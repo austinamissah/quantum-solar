@@ -361,10 +361,65 @@ def test_the_limits_are_stated_and_the_writeup_is_short():
     assert len(WRITEUP.read_text().splitlines()) <= 40
 
 
-# --- the replication flies the registered circuits ------------------------------
+# --- the replication re-sends the first job's circuits ---------------------------
 
-def test_the_replication_entry_differs_from_the_first_job_only_in_its_counts_file():
+SAVED = eh.load_circuits(eh.PLANS["fractional"]["circuits"])
+
+
+def test_the_replication_entry_differs_only_in_its_counts_file_and_in_resending():
     first, second = eh.PLANS["fractional"], eh.PLANS["fractional-replication"]
-    assert {k for k in first if first[k] != second.get(k)} == {"counts"}
-    assert set(first) == set(second)
+    assert {k for k in second if first.get(k) != second[k]} == {"counts", "resend"}
+    assert set(second) - set(first) == {"resend"}
 
+
+def test_the_saved_circuits_are_the_registered_ones_in_submission_order():
+    assert len(SAVED) == 70
+    assert eh.saved_circuit_mismatches(SAVED, submission_records(), DRYRUN) == []
+    by_arm = {}
+    for record, circuit in zip(submission_records(), SAVED):
+        by_arm.setdefault((record["reps"], record["basis"]), []).append(circuit)
+    assert all(all(c == group[0] for c in group) for group in by_arm.values())
+    assert all(c.num_parameters == 0 and c.num_qubits == 156 for c in SAVED)
+
+
+def test_the_saved_circuits_produce_the_ideal_distribution():
+    """They are the circuits the analysis compares against, not merely the right size."""
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Statevector
+
+    for reps, basis in [(1, "cz"), (1, "cz+rzz"), (2, "cz"), (2, "cz+rzz")]:
+        index = next(i for i, r in enumerate(submission_records())
+                     if (r["reps"], r["basis"]) == (reps, basis))
+        circuit = SAVED[index]
+        qubits = eh.circuit_summary(circuit)["qubits"]
+        where = {q: i for i, q in enumerate(qubits)}
+        small, clbit_of = QuantumCircuit(6), {}
+        for inst in circuit.data:
+            idx = [where[circuit.find_bit(q).index] for q in inst.qubits]
+            if inst.operation.name == "measure":
+                clbit_of[circuit.find_bit(inst.clbits[0]).index] = idx[0]
+            elif inst.operation.name != "barrier":
+                small.append(inst.operation, idx)
+        probs = Statevector(small).probabilities()
+        states = np.arange(64)
+        measured = np.zeros(64)
+        outcome = sum(((states >> clbit_of[c]) & 1) << c for c in range(6))
+        np.add.at(measured, outcome, probs)
+        assert eh.tv_distance(measured, power.ideal(reps)) < 1e-9
+
+
+def test_the_saved_circuit_guard_catches_a_wrong_order_and_a_short_file():
+    records = submission_records()
+    assert any("depth" in p for p in eh.saved_circuit_mismatches(SAVED[::-1], records, DRYRUN))
+    assert eh.saved_circuit_mismatches(SAVED[:-1], records, DRYRUN) == [
+        "69 saved circuits for 70 records"]
+
+
+def test_submit_resends_without_compiling_and_dry_runs_save_circuits():
+    import inspect
+    source = inspect.getsource(eh.run_submit)
+    assert source.index('cfg.get("resend")') < source.index("compile_fractional(")
+    assert source.index("saved_circuit_mismatches(") < source.index("sampler.run(")
+    assert "save_circuits(circuits, cfg[\"circuits\"])" in source
+    assert "**Amended 2026-12-20, before the replication.**" in FLAT
+    assert "seventy circuits instead of recompiling" in FLAT

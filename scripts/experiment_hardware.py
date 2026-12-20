@@ -220,6 +220,7 @@ PLANS = {
         "params": RESULTS_DIR / "hardware_params_depth.json",
         "counts": RESULTS_DIR / "hardware_counts_fractional.json",
         "dryrun": RESULTS_DIR / "hardware_fractional_dryrun.json",
+        "circuits": RESULTS_DIR / "hardware_fractional_circuits.qpy",
         "expand": expand_fractional,
         "fractional": True,
         # No earlier run was on this device; it is pinned so the replication flies
@@ -229,11 +230,16 @@ PLANS = {
     "fractional-replication": {
         # The replication the fractional plan provides for: the same circuits on
         # the same registered qubits, checked against the same dry-run record.
-        # Only the counts file differs.
+        # It differs in its counts file and in re-sending instead of compiling.
         "targets": DEPTH_TARGETS,
         "params": RESULTS_DIR / "hardware_params_depth.json",
         "counts": RESULTS_DIR / "hardware_counts_fractional_replication.json",
         "dryrun": RESULTS_DIR / "hardware_fractional_dryrun.json",
+        "circuits": RESULTS_DIR / "hardware_fractional_circuits.qpy",
+        # Re-sends the first job's circuits instead of compiling: at level 3 the
+        # compiler follows the calibration, so a recompilation on another day is
+        # a different circuit even on the same qubits.
+        "resend": True,
         "expand": expand_fractional,
         "fractional": True,
         "backend": "ibm_kingston",
@@ -660,6 +666,50 @@ def fractional_mismatches(layout, summary, registered):
     return problems
 
 
+def circuit_summary(circuit) -> dict:
+    """Gate counts, depth and the physical qubits one compiled circuit touches.
+
+    The qubits are a sorted set, not a layout: a circuit fetched back from a job
+    carries no layout, and routing leaves each logical qubit somewhere else among
+    the same six by the time it is measured.
+    """
+    ops = circuit.count_ops()
+    qubits = {circuit.find_bit(q).index for inst in circuit.data
+              if inst.operation.name != "barrier" for q in inst.qubits}
+    return {"two_qubit_gates": circuit.num_nonlocal_gates(), "rzz": int(ops.get("rzz", 0)),
+            "cz": int(ops.get("cz", 0)), "depth": circuit.depth(),
+            "qubits": sorted(qubits)}
+
+
+def saved_circuit_mismatches(circuits, records, registered):
+    """Where saved circuits differ from the registered record, in submission order."""
+    if len(circuits) != len(records):
+        return [f"{len(circuits)} saved circuits for {len(records)} records"]
+    want = {(a["reps"], a["basis"]): a for a in registered["arms"]}
+    problems = []
+    for i, (circuit, record) in enumerate(zip(circuits, records)):
+        got, arm = circuit_summary(circuit), want[record["reps"], record["basis"]]
+        if got["qubits"] != sorted(registered["layout"]):
+            problems.append(f"circuit {i}: qubits {got['qubits']}")
+        for field in ("two_qubit_gates", "rzz", "cz", "depth"):
+            if got[field] != arm[field]:
+                problems.append(f"circuit {i} (reps={record['reps']} {record['basis']}): "
+                                f"{field} {got[field]} != registered {arm[field]}")
+    return problems
+
+
+def load_circuits(path):
+    from qiskit import qpy
+    with open(path, "rb") as handle:
+        return qpy.load(handle)
+
+
+def save_circuits(circuits, path):
+    from qiskit import qpy
+    with open(path, "wb") as handle:
+        qpy.dump(list(circuits), handle)
+
+
 def compile_fractional(records, backend, layout=None):
     """Compile each (reps, basis) once, all on one layout.
 
@@ -781,7 +831,18 @@ def run_submit(*, backend_name=None, include_stretch=False, yes_spend_qpu=False,
     transpiled = {}
     circuits, labels, shot_counts = [], [], []
     fractional_summary = fractional_layout = None
-    if cfg.get("fractional"):
+    resent = None
+    if cfg.get("resend"):
+        registered = json.loads(cfg["dryrun"].read_text())
+        resent = load_circuits(cfg["circuits"])
+        problems = saved_circuit_mismatches(resent, records, registered)
+        if problems:
+            raise SystemExit("REFUSING: the saved circuits are not the registered ones:\n  "
+                             + "\n  ".join(problems[:12]))
+        fractional_layout = registered["layout"]
+        print(f"re-sending {len(resent)} saved circuits from {cfg['circuits'].name}; "
+              f"nothing is compiled")
+    elif cfg.get("fractional"):
         # The qubits are the registered ones, never chosen again on the day: the
         # compiler's choice follows the calibration, and a different six would be
         # a different experiment from the one the plan describes.
@@ -799,7 +860,12 @@ def run_submit(*, backend_name=None, include_stretch=False, yes_spend_qpu=False,
             key = (r["T"], r["seed"], r["reps"], r.get("encoding", "exact"),
                    r.get("alpha", 1.0), r["basis"])
             transpiled[key] = by_arm[r["reps"], r["basis"]]
-    for r in records:
+    for position, r in enumerate(records):
+        if resent is not None:
+            circuits.append(resent[position])
+            labels.append(target_label(r))
+            shot_counts.append(int(r.get("shots", shots)))
+            continue
         key = (r["T"], r["seed"], r["reps"], r.get("encoding", "exact"), r.get("alpha", 1.0))
         if cfg.get("fractional"):
             key += (r["basis"],)
@@ -846,7 +912,10 @@ def run_submit(*, backend_name=None, include_stretch=False, yes_spend_qpu=False,
                 "coarse_qpu_seconds": _coarse_qpu_seconds(len(circuits), shot_counts, depths),
                 "arms": fractional_summary,
             }, indent=2) + "\n")
-            print(f"wrote dry-run record -> {dryrun_path}")
+            # The compiled circuits go with the record: gate counts alone cannot
+            # rebuild them once the device recalibrates.
+            save_circuits(circuits, cfg["circuits"])
+            print(f"wrote dry-run record -> {dryrun_path} and circuits -> {cfg['circuits']}")
 
     if cfg.get("fractional") and registered is None and yes_spend_qpu:
         raise SystemExit("REFUSING: no registered dry-run record existed before this "
