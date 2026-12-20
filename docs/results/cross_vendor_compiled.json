@@ -1,0 +1,41 @@
+{
+ "targets_read": "2026-12-20",
+ "method": "20 seeds, optimization_level=3, median",
+ "machines": {
+  "IQM Emerald": {
+   "native_two_qubit_gate": "cz",
+   "median": 43.0,
+   "min": 40,
+   "max": 45,
+   "seeds": 20
+  },
+  "Rigetti Cepheus-1-108Q": {
+   "native_two_qubit_gate": "cz",
+   "median": 43.0,
+   "min": 41,
+   "max": 46,
+   "seeds": 20
+  },
+  "AQT IBEX Q1": {
+   "native_two_qubit_gate": "xx",
+   "median": 15.0,
+   "min": 15,
+   "max": 15,
+   "seeds": 20
+  },
+  "IonQ Forte-1": {
+   "native_two_qubit_gate": "zz",
+   "median": 15.0,
+   "min": 15,
+   "max": 15,
+   "seeds": 20
+  },
+  "IonQ Forte Enterprise": {
+   "native_two_qubit_gate": "zz",
+   "median": 15.0,
+   "min": 15,
+   "max": 15,
+   "seeds": 20
+  }
+ }
+}
