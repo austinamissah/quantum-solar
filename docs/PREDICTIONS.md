@@ -8,11 +8,12 @@ every link resolves, and the counts match the prose in [`FINDINGS.md`](FINDINGS.
 *held* and *falsified* are decided at the definition the plan pinned. *rule verdict*
 marks the six studies that registered a decision rule rather than a directional
 claim; the rule's own verdict word is quoted in the outcome column, and the value is
-never used where a falsification condition was met. *not run* is empty: all fifteen
-pre-registrations ran. The experiment I designed, costed and declined never had a plan file; it
+never used where a falsification condition was met. *not run* is one row: fifteen of
+the sixteen pre-registrations ran and the newest is registered and awaiting
+submission. The experiment I designed, costed and declined never had a plan file; it
 is in [`DECISIONS.md`](DECISIONS.md).
 
-**Counts: 29 predictions — 13 held, 10 falsified, 6 rule verdicts, 0 not run.**
+**Counts: 30 predictions — 13 held, 10 falsified, 6 rule verdicts, 1 not run.**
 
 | plan | what was predicted | what happened | verdict | result |
 |---|---|---|---|---|
@@ -34,6 +35,7 @@ is in [`DECISIONS.md`](DECISIONS.md).
 | [hardware-run-encoding.md](plans/hardware-run-encoding.md) | secondary: `cp3` retains a larger fraction of its ideal feasible mass than `exact` | 84.7% against 87.9%, so the predicted direction on the fraction is wrong, though `cp3` still delivers more usable output in absolute terms | **falsified** | [hardware-run-encoding.md](results/hardware-run-encoding.md) |
 | [hardware-run-encoding-replication.md](plans/hardware-run-encoding-replication.md) | primary: the normalized gap reproduces inside the prior interval [0.0291, 0.1013] | 0.0934, inside it, so case A: replicated | **held** | [hardware-run-encoding-replication.md](results/hardware-run-encoding-replication.md) |
 | [hardware-run-encoding-replication.md](plans/hardware-run-encoding-replication.md) | weight arm: `exact @ default` shows a higher implied `k` than `exact @ α=0.021` and lands near July's 0.00726 | "partial, both drift and weight contribute", decision-table row 3: `k` = 0.00596, higher as predicted but short of July's value, splitting 43% drift and 57% weight | *rule verdict* | [hardware-run-encoding-replication.md](results/hardware-run-encoding-replication.md) |
+| [hardware-run-fractional.md](plans/hardware-run-fractional.md) | compiling `T3/cp3` at reps=2 to native RZZ lowers normalized TVD on `ibm_kingston`: the `cz` − `rzz` gap is positive, direction only; an interval containing zero counts against it | registered 2026-12-20 and not yet submitted; the link is the compile-only dry run | not run | [hardware_fractional_dryrun.json](results/hardware_fractional_dryrun.json) |
 | [hardware-run-spread.md](plans/hardware-run-spread.md) | a three-way variance gate on σ_device against a cap of 0.361 × gap | "INDETERMINATE": the point estimate 0.01743 fails the 0.01616 cap, and only the width of the χ² interval keeps that from being the verdict | *rule verdict* | [hardware-run-spread.md](results/hardware-run-spread.md) |
 | [optimizer-budget-study.md](plans/optimizer-budget-study.md) | a three-way verdict ladder on whether any arm clears the bar once the capped axis is varied | "CONFIRMED-CLOSED at both α": the gap survives 25× the per-restart budget | *rule verdict* | [optimizer-budget-study.md](results/optimizer-budget-study.md) |
 | [optimizer-budget-study.md](plans/optimizer-budget-study.md) | secondary: mass increases monotonically with evaluations actually spent | monotone at both α, 0.06071 → 0.06632 → 0.06790 | **held** | [optimizer-budget-study.md](results/optimizer-budget-study.md) |
@@ -75,8 +77,8 @@ The build order, and what was put in place to catch each stage being wrong. Each
 stage rests on the one before it and none was trusted on its own: the classical
 solver is checked against brute-force enumeration, QAOA against the exact optimum,
 the encodings against brute force again, the fast statevector against Qiskit, the
-sizing rule at all 56 swept points. Twenty-nine predictions were registered across
-fifteen pre-registrations before the runs they describe; ten were falsified and
+sizing rule at all 56 swept points. Thirty predictions were registered across
+sixteen pre-registrations before the runs they describe; ten were falsified and
 six resolved by a decision rule rather than a directional claim. Eight of seventeen
 write-ups carry a correction or a retraction, and one hardware experiment was
 designed, costed, and then not run. The stage order is not asserted:

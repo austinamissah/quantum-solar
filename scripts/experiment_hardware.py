@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 from pathlib import Path
 
 import numpy as np
@@ -148,6 +149,28 @@ DEPTH_TARGETS = [
     {**_DEPTH, "reps": 2, "replicate": 2},
 ]
 
+# --- fractional plan: cz against native RZZ, same circuit, same qubits -------------
+# Pre-registered in docs/plans/hardware-run-fractional.md. The two circuits are the
+# depth plan's own (T3/cp3 at reps 1 and 2, angles from hardware_params_depth.json);
+# each is compiled twice, once to cz and once with rzz added, on one layout.
+# Order is load-bearing and fixed here: the PRIMARY reps=2 pair first, arms
+# interleaved A, B, A, B so drift inside the job falls on both alike, then the
+# secondary reps=1 pair the same way.
+FRACTIONAL_BASES = ("cz", "cz+rzz")
+FRACTIONAL_REPLICATES = {2: 25, 1: 10}     # reps -> replicates per arm
+
+
+def expand_fractional(records):
+    """The 70 submission records, in order, from the depth plan's two circuits."""
+    by_reps = {r["reps"]: r for r in records if r.get("replicate", 1) == 1}
+    out = []
+    for reps, n in FRACTIONAL_REPLICATES.items():
+        for replicate in range(1, n + 1):
+            for basis in FRACTIONAL_BASES:
+                out.append({**by_reps[reps], "basis": basis, "replicate": replicate})
+    return out
+
+
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "docs" / "results"
 # hardware_params.json / hardware_counts.json are the provenance record of the
 # 2026-07-11 run and are NEVER written by the slackfree plan.
@@ -191,6 +214,18 @@ PLANS = {
         "counts": RESULTS_DIR / "hardware_counts_depth_replication.json",
         "backend": "ibm_fez",
     },
+    "fractional": {
+        # params is the depth run's file, read and never written: no new tuning.
+        "targets": DEPTH_TARGETS,
+        "params": RESULTS_DIR / "hardware_params_depth.json",
+        "counts": RESULTS_DIR / "hardware_counts_fractional.json",
+        "dryrun": RESULTS_DIR / "hardware_fractional_dryrun.json",
+        "expand": expand_fractional,
+        "fractional": True,
+        # No earlier run was on this device; it is pinned so the replication flies
+        # the same one. Unavailable => fail, never substitute.
+        "backend": "ibm_kingston",
+    },
     "slackfree": {
         "targets": SLACKFREE_TARGETS,
         "params": RESULTS_DIR / "hardware_params_slackfree.json",
@@ -213,7 +248,8 @@ def target_label(t) -> str:
     wtag = "default" if alpha == 1.0 else f"a{alpha:g}"
     tag = "_mit" if t.get("mitigated") else ""
     rep = f"_r{t['replicate']}" if t.get("replicate") else ""
-    return f"T{t['T']}_{enc}_{wtag}_reps{t['reps']}{rep}{tag}"
+    basis = {"cz": "_cz", "cz+rzz": "_rzz"}.get(t.get("basis"), "")
+    return f"T{t['T']}_{enc}_{wtag}_reps{t['reps']}{basis}{rep}{tag}"
 
 
 # --- shared circuit/instance construction ------------------------------------
@@ -524,6 +560,103 @@ def _select_backend(service, min_num_qubits):
                                   min_num_qubits=min_num_qubits)
 
 
+_FRACTIONAL_KEEP = ("cz", "rz", "sx", "x", "id", "delay", "measure", "reset")
+
+
+def _two_qubit_infidelity(circuit, target):
+    """1 - product of (1 - reported error) over the circuit's two-qubit gates."""
+    errors = [target[i.operation.name][tuple(circuit.find_bit(q).index for q in i.qubits)].error
+              for i in circuit.data if i.operation.num_qubits == 2]
+    return 1.0 - float(np.prod([1.0 - e for e in errors]))
+
+
+_REGISTERED_FIELDS = ("reps", "basis", "two_qubit_gates", "rzz", "cz", "depth")
+
+
+def fractional_mismatches(layout, summary, registered):
+    """Where the day's compilation differs from the registered dry-run record.
+
+    Compares the layout and, per arm, the gate counts and depth. The reported
+    infidelity is left out on purpose: it moves with every calibration and is not
+    part of what was registered. An empty list means the circuits are the
+    registered ones.
+    """
+    problems = []
+    if list(layout) != list(registered["layout"]):
+        problems.append(f"layout {list(layout)} != registered {registered['layout']}")
+    want = {(a["reps"], a["basis"]): a for a in registered["arms"]}
+    got = {(a["reps"], a["basis"]): a for a in summary}
+    if set(got) != set(want):
+        problems.append(f"arms {sorted(got)} != registered {sorted(want)}")
+    for key in sorted(set(got) & set(want)):
+        for field in _REGISTERED_FIELDS:
+            if got[key][field] != want[key][field]:
+                problems.append(f"reps={key[0]} {key[1]}: {field} {got[key][field]} "
+                                f"!= registered {want[key][field]}")
+    return problems
+
+
+def compile_fractional(records, backend, layout=None):
+    """Compile each (reps, basis) once, all on one layout.
+
+    ``layout`` is the registered six qubits; ``None`` lets the compiler choose on
+    the reps=1 cz arm, which is how the dry-run record was first made.
+
+    The arms of a pair differ in the two-qubit basis and nothing else: arm B's
+    target is arm A's plus ``rzz``. Enabling fractional gates also offers
+    ``rx(theta)``, which is left out of both. ``FoldRzzAngle`` is applied by hand
+    because a custom Target bypasses the runtime's own translation plugin, and
+    unfolded the compiler emits negative RZZ angles that the device rejects.
+    """
+    from qiskit.transpiler import PassManager, Target
+    from qiskit.transpiler.passes import Optimize1qGatesDecomposition
+    from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+    from qiskit_ibm_runtime.transpiler.passes import FoldRzzAngle
+
+    full = backend.target
+
+    def restricted(names):
+        target = Target(num_qubits=full.num_qubits, dt=full.dt)
+        for name in names:
+            target.add_instruction(full.operation_from_name(name), dict(full[name]), name=name)
+        return target
+
+    targets = {"cz": restricted(_FRACTIONAL_KEEP),
+               "cz+rzz": restricted(_FRACTIONAL_KEEP + ("rzz",))}
+    compiled = {}
+    keys = sorted({(r["reps"], r["basis"]) for r in records},
+                  key=lambda k: (k[0], FRACTIONAL_BASES.index(k[1])))   # reps=1 cz first
+    for reps, basis in keys:
+        record = next(r for r in records if (r["reps"], r["basis"]) == (reps, basis))
+        _, _, ansatz = build_from_record(record)
+        qc = ansatz.assign_parameters(record["params"])
+        qc.measure_all()
+        isa = generate_preset_pass_manager(
+            optimization_level=3, target=targets[basis], seed_transpiler=QAOA_SEED,
+            initial_layout=layout).run(qc)
+        if layout is None:
+            layout = isa.layout.initial_index_layout(filter_ancillas=True)
+        if basis == "cz+rzz":
+            kept = isa.layout
+            isa = PassManager([FoldRzzAngle(),
+                               Optimize1qGatesDecomposition(target=targets[basis])]).run(isa)
+            isa._layout = kept
+            angles = [float(i.operation.params[0]) for i in isa.data
+                      if i.operation.name == "rzz"]
+            if not all(0.0 <= a <= np.pi / 2 + 1e-9 for a in angles):
+                raise SystemExit("an RZZ angle is outside [0, pi/2] after folding; not submitting")
+        if isa.layout.initial_index_layout(filter_ancillas=True) != layout:
+            raise SystemExit(f"reps={reps} {basis} did not keep the pinned layout; not submitting")
+        compiled[reps, basis] = isa
+    summary = [{"reps": reps, "basis": basis,
+                "two_qubit_gates": c.num_nonlocal_gates(),
+                "rzz": int(c.count_ops().get("rzz", 0)), "cz": int(c.count_ops().get("cz", 0)),
+                "depth": c.depth(),
+                "two_qubit_infidelity": _two_qubit_infidelity(c, full)}
+               for (reps, basis), c in compiled.items()]
+    return compiled, layout, summary
+
+
 def run_submit(*, backend_name=None, include_stretch=False, yes_spend_qpu=False,
                shots=SHOTS, plan="july"):
     from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
@@ -541,6 +674,8 @@ def run_submit(*, backend_name=None, include_stretch=False, yes_spend_qpu=False,
               "stretch record; run `optimize --include-stretch` first.", flush=True)
     if not records:
         raise SystemExit("no targets to submit (run `optimize` first)")
+    if cfg.get("expand"):
+        records = cfg["expand"](records)
 
     # Bare service: saved default account in ~/.qiskit. No legacy channel.
     service = QiskitRuntimeService()
@@ -555,7 +690,8 @@ def run_submit(*, backend_name=None, include_stretch=False, yes_spend_qpu=False,
         # Deliberately no fallback: a silent substitution would break exactly the
         # calibration assumption the pin exists to protect.
         try:
-            backend = service.backend(chosen)
+            backend = (service.backend(chosen, use_fractional_gates=True)
+                       if cfg.get("fractional") else service.backend(chosen))
         except Exception as exc:
             raise SystemExit(
                 f"pinned backend {chosen!r} is unavailable ({exc}). This plan does "
@@ -580,8 +716,29 @@ def run_submit(*, backend_name=None, include_stretch=False, yes_spend_qpu=False,
     # circuit transpiled to 113 and 98 two-qubit gates on consecutive calls.)
     transpiled = {}
     circuits, labels, shot_counts = [], [], []
+    fractional_summary = fractional_layout = None
+    if cfg.get("fractional"):
+        # The qubits are the registered ones, never chosen again on the day: the
+        # compiler's choice follows the calibration, and a different six would be
+        # a different experiment from the one the plan describes.
+        registered = (json.loads(cfg["dryrun"].read_text())
+                      if cfg["dryrun"].exists() else None)
+        by_arm, fractional_layout, fractional_summary = compile_fractional(
+            records, backend, layout=registered and registered["layout"])
+        if registered is not None:
+            problems = fractional_mismatches(fractional_layout, fractional_summary, registered)
+            if problems:
+                raise SystemExit(
+                    "REFUSING: today's compilation is not the registered one "
+                    f"({cfg['dryrun'].name}):\n  " + "\n  ".join(problems))
+        for r in records:
+            key = (r["T"], r["seed"], r["reps"], r.get("encoding", "exact"),
+                   r.get("alpha", 1.0), r["basis"])
+            transpiled[key] = by_arm[r["reps"], r["basis"]]
     for r in records:
         key = (r["T"], r["seed"], r["reps"], r.get("encoding", "exact"), r.get("alpha", 1.0))
+        if cfg.get("fractional"):
+            key += (r["basis"],)
         if key not in transpiled:
             _, _, ansatz = build_from_record(r)
             qc = ansatz.assign_parameters(r["params"])
@@ -611,6 +768,25 @@ def run_submit(*, backend_name=None, include_stretch=False, yes_spend_qpu=False,
     print(f"est. QPU seconds: ~{_coarse_qpu_seconds(len(circuits), shot_counts, depths):.1f}"
           f"  (COARSE)")
 
+    if fractional_summary is not None:
+        print(f"layout          : {fractional_layout}")
+        dryrun_path = cfg["dryrun"]
+        if not dryrun_path.exists():
+            # Written once and never overwritten: the plan's power figures are
+            # computed from these reported errors, which change with every
+            # calibration, so a later dry run must not move them.
+            dryrun_path.write_text(json.dumps({
+                "plan": plan, "backend": backend.name,
+                "date": time.strftime("%Y-%m-%d", time.gmtime()),
+                "layout": fractional_layout,
+                "coarse_qpu_seconds": _coarse_qpu_seconds(len(circuits), shot_counts, depths),
+                "arms": fractional_summary,
+            }, indent=2) + "\n")
+            print(f"wrote dry-run record -> {dryrun_path}")
+
+    if cfg.get("fractional") and registered is None and yes_spend_qpu:
+        raise SystemExit("REFUSING: no registered dry-run record existed before this "
+                         "call, so there was nothing to check the circuits against.")
     if not yes_spend_qpu:
         print("DRY RUN — no QPU spent. Pass --yes-spend-qpu to submit.", flush=True)
         return
@@ -648,12 +824,15 @@ def run_submit(*, backend_name=None, include_stretch=False, yes_spend_qpu=False,
         "backend_calibration": _calibration_snapshot(backend),
         "job_ids": job_ids,
         "actual_qpu_seconds": actual,
+        **({"layout": fractional_layout} if fractional_layout is not None else {}),
         "results": [
             {**{k: records[i][k] for k in ("T", "seed", "reps", "m") if k in records[i]},
              "label": labels[i],
              "encoding": records[i].get("encoding", "exact"),
              "alpha": records[i].get("alpha", 1.0),
              "mitigated": bool(records[i].get("mitigated", False)),
+             **({"basis": records[i]["basis"], "replicate": records[i]["replicate"]}
+                if "basis" in records[i] else {}),
              "shots": shot_counts[i],
              "two_qubit_gates": two_qubit_gates[i],
              "depth": depths[i],
