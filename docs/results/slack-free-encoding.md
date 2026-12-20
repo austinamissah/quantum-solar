@@ -32,7 +32,13 @@ Annual dollars (Golden CO, real 365-day instance, battery worth $438.34/yr):
 | cp5 | 48 | 109.58 | 25.00 | 0 |
 | cp3band | 62 | 0.00 | 0.00 | 0 |
 | cp3 | 48 | 328.75 | 75.00 | 0 |
-| none | 48 | — | — | **329** (bill invalid) |
+| none | 48 | — | — | **365** (bill invalid) |
+
+> **Corrected 2026-12-19.** The `none` row read **329** until now. Neither count is a
+> property of the encoding: with no SoC penalty every day has cost-tied optima on both
+> sides of the bounds, and the count is how often the exact search's tie-break returns
+> an infeasible one. That was every day but the 36 summer weekend days when this table
+> was written, and has been all 365 since the export-pricing change of 2026-08-07.
 
 ## Part 1 — Classical results
 
