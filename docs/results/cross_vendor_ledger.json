@@ -90,5 +90,33 @@
   "job_id": "80c3d876-1472-4814-848c-f2ff0cb630ab",
   "submitted": "2026-12-20T22:29:00Z",
   "provenance": "run through Open Quantum Public Compute"
+ },
+ {
+  "machine": "Rigetti Cepheus-1-108Q",
+  "stage": "control",
+  "replicate": 1,
+  "circuit": "bell",
+  "shots": 20,
+  "list_price": 0.1851,
+  "short_code": "rigetti:cepheus-1-108q",
+  "quote_credits": 1,
+  "balance_before": 23,
+  "job_id": "94745399-a938-4e59-8bc9-8c55bc149f93",
+  "submitted": "2026-12-20T22:43:58Z",
+  "provenance": "run through Open Quantum Public Compute"
+ },
+ {
+  "machine": "Rigetti Cepheus-1-108Q",
+  "stage": "control",
+  "replicate": 2,
+  "circuit": "chain",
+  "shots": 20,
+  "list_price": 0.1851,
+  "short_code": "rigetti:cepheus-1-108q",
+  "quote_credits": 1,
+  "balance_before": 23,
+  "job_id": "bb2fb548-f436-42be-9fac-70322e30c404",
+  "submitted": "2026-12-20T22:44:00Z",
+  "provenance": "run through Open Quantum Public Compute"
  }
 ]

@@ -61,7 +61,8 @@ COMMON_BASIS = ["cx", "rz", "rx", "h"]
 MAIN_QASM = RESULTS / "cross_vendor_circuit.qasm"
 COMPILE_SEEDS = range(20)
 STAGE_MACHINES = {"step-zero": list(SHORT_CODE), "main": list(SHORT_CODE),
-                  "second-day": [m for m in plan.SECOND_DAY if m in SHORT_CODE]}
+                  "second-day": [m for m in plan.SECOND_DAY if m in SHORT_CODE],
+                  "control": ["Rigetti Cepheus-1-108Q"]}
 
 
 class Refused(SystemExit):
@@ -149,7 +150,10 @@ def spent_so_far(ledger: list[dict]) -> float:
 def planned_tasks(stage: str, machines=None) -> list[dict]:
     tasks = []
     for machine in machines or STAGE_MACHINES[stage]:
-        if stage == "step-zero":
+        if stage == "control":
+            tasks += [{"machine": machine, "stage": stage, "replicate": k, "circuit": name,
+                       "shots": STEP_ZERO_SHOTS} for k, name in enumerate(CONTROL_QASM, 1)]
+        elif stage == "step-zero":
             tasks.append({"machine": machine, "stage": stage, "replicate": 1, "shots": STEP_ZERO_SHOTS})
         else:
             parts = plan.TASKS_PER_REPLICATE.get(machine, 1)
@@ -217,6 +221,21 @@ def step_zero_qasm() -> bytes:
     """
     return (b'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[6];\ncreg c[6];\n'
             b"x q[0];\nid q[1];\nx q[2];\nid q[3];\nid q[4];\nid q[5];\nmeasure q -> c;\n")
+
+
+def chain_qasm() -> bytes:
+    """A known answer with no idle qubit and no identity: 000111 if bit 0 is written last."""
+    return (b'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[6];\ncreg c[6];\n'
+            b"x q[0];\ncx q[0],q[1];\ncx q[1],q[2];\ncx q[3],q[4];\ncx q[4],q[5];\nmeasure q -> c;\n")
+
+
+#: The control stage: a Bell pair as the platform's own documentation writes it, and the
+#: chain above. Sent to one machine to tell a platform fault from a fault in our circuit.
+CONTROL_QASM = {
+    "bell": (b'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\ncreg c[2];\n'
+             b"h q[0];\ncx q[0],q[1];\nmeasure q -> c;\n"),
+    "chain": chain_qasm(),
+}
 
 
 # --- targets and the local compile ------------------------------------------------
@@ -452,6 +471,10 @@ def main() -> None:
         return
     if args.collect:
         run_collect(args.stage)
+        return
+    if args.stage == "control":
+        run_stage(args.stage, args.machine, quote=args.quote, yes_spend_money=args.yes_spend_money,
+                  circuit_for=lambda task, code: CONTROL_QASM[task["circuit"]])
         return
     if args.stage != "step-zero" and (args.quote or args.yes_spend_money):
         raise SystemExit("main-run circuits are fixed by the plan's amendment after step zero; "
