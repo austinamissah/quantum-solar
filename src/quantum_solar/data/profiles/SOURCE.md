@@ -39,9 +39,9 @@ we:
 (summer Jun–Sep carries the higher on-peak rate), so the load season and the URDB
 price season never disagree. **Day type** uses the 2018 calendar — the same
 AMY-2018 year the annual loop classifies days under
-(`quantum_solar.data.calendar`). **Holidays** are billed as weekdays: URDB carries
-no holiday schedule and the ResStock weekday aggregate folds holidays into
-weekdays (a known v1 limitation).
+(`quantum_solar.data.calendar`). **Holidays** use the weekday load profile, because the
+ResStock weekday aggregate folds holidays into weekdays; on the price side the
+tariff's own holidays bill off-peak (`calendar.bills_off_peak`).
 
 Result (per-dwelling daily totals): summer ≈ 28 kWh, winter ≈ 31 kWh, with the
 expected residential diurnal shape (overnight low, evening peak ~1.6–1.9 kWh).

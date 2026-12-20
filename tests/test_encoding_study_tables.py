@@ -11,7 +11,7 @@ rather than papered over:
   This is the document's headline (117 → 52) and it is fully derivable, so it is.
 * **Dollar losses are recomputed** from the per-kWh/day constant in the sibling
   document, which is the document's own explanation for them, and the percentages
-  from the $455.72 baseline in that document's JSON.
+  from the $438.34 baseline in that document's JSON.
 * **Optimizer arm results are recomputed** from ``optimizer_pairs.csv`` -- but that
   CSV holds only the robustness instances. The **primary instance is not committed**,
   so its rows are skipped with a reason rather than silently passing, and the two
@@ -169,7 +169,7 @@ def test_annual_table_loss_columns(name, row):
 
 
 def test_the_cross_document_identity_is_stated_and_holds():
-    """$113.93 here and in the sibling document is one figure, not a transcription.
+    """$109.58 here and in the sibling document is one figure, not a transcription.
 
     The document says so at length; the property that makes it true is that both are
     two kWh/day of the same constant. A reader "fixing" one of the two is the edit

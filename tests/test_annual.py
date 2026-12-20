@@ -9,6 +9,7 @@ from quantum_solar import annual_savings, dp_solve
 from quantum_solar import annual as annual_mod
 from quantum_solar.annual import AnnualResult
 from quantum_solar.data import build_instance, load_profile
+from quantum_solar.data.calendar import bills_off_peak
 from quantum_solar.data import nrel
 
 
@@ -51,7 +52,7 @@ def _install_stubs(monkeypatch, *, price24=None, flat_weekend=True):
 
 def test_annual_total_equals_sum_of_independent_day_solves(monkeypatch):
     _, weekday_price = _install_stubs(monkeypatch)
-    days = [0, 172, 200, 5, 364]  # mix of seasons and weekday/weekend
+    days = [0, 172, 200, 5, 364]  # seasons, weekday/weekend, and a holiday (day 0)
     result = annual_savings(39.7, -105.2, days=days, cache_dir=None, api_key="x")
 
     assert isinstance(result, AnnualResult)
@@ -64,7 +65,7 @@ def test_annual_total_equals_sum_of_independent_day_solves(monkeypatch):
     indep_opt = 0.0
     indep_solar = 0.0
     for dr in result.days:
-        hourly_price = np.full(24, 0.13) if dr.day_type == "weekend" else weekday_price
+        hourly_price = np.full(24, 0.13) if bills_off_peak(dr.day) else weekday_price
         price = nrel.price_to_slots(hourly_price, 24)
         load = load_profile(dr.month, dr.day_type)
         problem = build_instance(nrel.to_slots(gen, dr.day, 24), load, price)

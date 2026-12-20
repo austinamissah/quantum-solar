@@ -254,8 +254,8 @@ result.battery_savings                            # $/yr from the battery alone
 - **URDB weekend path.** `fetch_urdb_tou(..., weekend=True)` reads
   `energyweekendschedule` (flat off-peak in this tariff → $0 weekend arbitrage);
   `weekend=False` (default) reads the weekday schedule, on the same cached payload.
-  US federal holidays have no URDB schedule and bill as weekdays on both the price
-  and load sides — a known v1 limitation.
+  URDB carries no holiday schedule, so `calendar.bills_off_peak` adds the tariff's
+  own holiday list on the price side; holiday load stays on the weekday profile.
 - **Energy vs intensive resampling:** generation and load are energy (kWh) →
   `to_slots` (SUM); price is intensive ($/kWh) → `price_to_slots` (AVERAGE). Never
   swap them. All three align on local clock hour 0-23 (DST ignored).
@@ -402,14 +402,5 @@ hardware distributions (TVD, optimal mass, feasibility).
 
 ## Open items
 
-- Bill US federal holidays off-peak instead of as ordinary weekdays. URDB carries
-  no holiday schedule and ResStock's weekday aggregate folds holidays in, so both
-  the price and the load side currently treat them as weekdays, while under this
-  tariff most of them bill off-peak like a weekend. **11 weekday holidays** in AMY
-  2018 are affected, and the annual figure overstates battery arbitrage on each,
-  because the model sees an on/off-peak spread the real tariff does not charge.
-  `is_federal_holiday` already identifies them, rule-derived rather than
-  hardcoded, and is not wired into the annual loop. This is the last thing in the
-  repository still carrying the v1 label (`src/quantum_solar/data/calendar.py`).
 - Whether `max_sound_spacing` is tight: [`FINDINGS.md`](FINDINGS.md), Leg 1. What
   is open is whether the bound gives up qubit savings that are actually sound.
