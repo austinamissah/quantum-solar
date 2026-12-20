@@ -266,40 +266,40 @@ intractability.
 ## How the claims are supported
 
 Every study here was **pre-registered before it ran** (`docs/plans/` then
-`docs/results/`), and the sweep scripts refuse to run against an uncommitted plan, so
-the ordering is checkable in `git log` rather than asserted. **Five write-ups report
-a registered prediction falsified in their verdict line**;
+`docs/results/`), and the sweep scripts refuse to run against an uncommitted plan, so the
+ordering is checkable in `git log` rather than asserted. **Five write-ups report a
+registered prediction falsified in their verdict line**;
 [`PREDICTIONS.md`](PREDICTIONS.md) scores all **29** registered predictions, **10** of
-them falsified. Every number in every write-up is pinned by a test to the artifact
-that produced it, and the limiting sentences —
-the caveats — are pinned too, because a document that keeps its findings and loses
-its qualifications has every number right and the conclusion wrong. See
-[`ARCHITECTURE.md`](ARCHITECTURE.md) §Conventions.
+them falsified. Every number in every write-up is pinned by a test to the artifact that
+produced it, and the limiting sentences — the caveats — are pinned too, because a document
+that keeps its findings and loses its qualifications has every number right and the
+conclusion wrong. See [`ARCHITECTURE.md`](ARCHITECTURE.md) §Conventions.
 
 ## Limits of the prior-art scan
 
-Roughly a dozen searches on 2026-08-24 across encoding, penalty, mixer and
-application vocabularies, plus a 2026 domain survey. **No citation-graph traversal
-was done.** The leg-1 novelty claim rests on not finding something, which is weaker
-evidence than finding it; the encoding literature is large and moves quickly. If you
-know of a slack-free encoding with a proved feasibility guarantee for a sequential
-running-sum constraint, that claim should come down, and the issue tracker is the
-place to say so.
+Roughly a dozen searches on 2026-08-24 across encoding, penalty, mixer and application
+vocabularies, plus a 2026 domain survey. **No citation-graph traversal was done.** The
+leg-1 novelty claim rests on not finding something, which is weaker evidence than finding
+it; the encoding literature is large and moves quickly. A slack-free encoding with a
+proved feasibility guarantee for a sequential running-sum constraint would bring that
+claim down, and the issue tracker is the place to say so.
 
 **Extended 2026-08-26, and the extension is the point.** Halffmann et al.
-(arXiv:2212.06480) and Hong et al. (arXiv:2502.15917) are not results of that scan.
-They came from the reference list of a survey (arXiv:2601.01777) read afterwards. The
-nearest prior art to the leg-1 claim was one citation hop from a document already in
-hand, which is precisely the gap "no citation-graph traversal was done" describes. The
-claim was narrowed on finding it: slack removal and the qubit saving are no longer
-claimed as new, and what remains is the containment property alone.
+(arXiv:2212.06480) and Hong et al. (arXiv:2502.15917) are not results of that scan. They
+came from the reference list of a survey (arXiv:2601.01777) read afterwards. The nearest
+prior art to the leg-1 claim was one citation hop from a document already in hand, which
+is precisely the gap "no citation-graph traversal was done" describes. The claim was
+narrowed on finding it: slack removal and the qubit saving are no longer claimed as new,
+and what remains is the containment property alone.
 
-**Extended 2026-12-18.** Mochida and Yasuda (arXiv:2611.25102) came from a search for
-2026 work on slack-free penalties, run with an AI assistant, and the paper was then
-read in full. It was submitted on 18 November 2026, after every release of this
-repository to date, and is positioned under Leg 1 above. Two other 2026 preprints from
-the same search concern slack-free inequality constraints in QAOA; either could bear on it:
+**Extended 2026-12-18.** Mochida and Yasuda (arXiv:2611.25102) came from a search for 2026
+work on slack-free penalties, run with an AI assistant, and the paper was then read in
+full. It was submitted on 18 November 2026, after every release of this repository to
+date, and is positioned under Leg 1 above. Three other 2026 preprints on slack-free
+inequality penalties, the third read with an AI assistant only, treat no running-sum
+constraint and prove no zero-penalty feasibility:
 - arXiv:2610.04908 (Lee, Goh and Lau): rewrites a slack-free penalty on a linear
   inequality as Pauli-Z strings through the Walsh-Hadamard transform, truncated for QAOA.
 - arXiv:2606.25117 (Ferrari, Vandelli and Dragoni): keeps the penalty terms and trains
   each penalty weight's schedule as a QAOA parameter.
+- arXiv:2607.26349 (Lee et al.): projects such a penalty onto a QUBO; feasibility not guaranteed.
