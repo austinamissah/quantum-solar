@@ -36,6 +36,5 @@ top-eight mass. Recorded per machine: cost, queue time, two-qubit gates after co
   0.20 separate 85% of the time at ten replicates each, 49% when one is IonQ's five. A machine
   that returns fewer replicates than planned is **INCOMPLETE** and gets no verdict.
 
-**What this cannot show.** One circuit, six qubits, one day per machine, five repeats on the
-most expensive. It ranks no vendor or technology in general. Gate counts differ by design, and
-day-to-day drift, as large as the RZZ effect in the fractional run, is not sampled.
+**What this cannot show.** One circuit, one day per machine, five repeats on the most expensive.
+It ranks no vendor in general, and day-to-day drift on a machine is not sampled.
