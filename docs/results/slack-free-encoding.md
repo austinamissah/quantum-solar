@@ -42,6 +42,9 @@ Annual dollars (Golden CO, real 365-day instance, battery worth $438.34/yr):
 
 ## Part 1 — Classical results
 
+Everything in this part is simulator or exact computation. None of it depends on
+a hardware measurement.
+
 ### The encoding
 
 `Checkpoint` is **sound**: pinning SoC every `k` slots bounds the
@@ -289,6 +292,9 @@ The mutual-exclusion lever, which turned out not to be one, is under
 |---|---|---|
 | **H1** — does depth help, net of noise? | ideal optimal mass, gate 5× uniform | **not submitted under this plan** — gate not met on the pre-designated instance. Answered later, on 2026-08-25, by [hardware-run-depth.md](hardware-run-depth.md) |
 | **Encoding vs device degradation** | TVD(ideal, hardware) | **three runs on `ibm_fez`, 146 QPU-seconds** |
+
+These are different metrics answering different questions. H1's failure says
+nothing about the device-degradation result, and vice versa.
 
 Two independent limits stalled the H1 line, and they must not be collapsed into
 one cause: **penalty scaling** (Part 1, the dominant term) and **transpiled gate
