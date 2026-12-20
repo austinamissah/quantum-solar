@@ -23,7 +23,7 @@ or from the generated JSON, because retyping a number is the defect being guarde
 against and a test that retypes it can agree with a wrong table.
 
 Two figures live in the prose alone and have no counterpart in the JSON: the lossless
-2.5 kW saving, and the $56.9646/yr per kWh/day constant. Those are checked against the
+2.5 kW saving, and the $54.7925/yr per kWh/day constant. Those are checked against the
 document's own decomposition of them -- the only independent statement of either that
 exists -- so that a figure and its derivation cannot drift apart unnoticed.
 """
@@ -306,16 +306,17 @@ def test_installed_cost_table_row(cost, row):
     assert either_clears == (row[3].strip().lower() != "no")
 
 
-def test_only_one_install_clears_the_warranty():
-    """"the single case that does" -- checked, not asserted."""
+def test_no_install_clears_the_warranty():
+    """"Nothing in the cost range swept clears the warranty" -- checked, not asserted."""
     clears = [
         (c, row)
         for c, row in INSTALLED_COST_ROWS
         if numbers(row[1])[0] <= WARRANTY or numbers(row[2])[0] <= WARRANTY
     ]
-    assert len(clears) == 1, "the document claims exactly one install clears warranty"
-    assert "the single case that does" in FLAT
-    assert f"**{to_the_tenth(numbers(clears[0][1][2])[0])} years**" in FLAT
+    assert clears == [], "the document claims no install clears warranty"
+    assert "Nothing in the cost range swept clears the warranty at either rating" in FLAT
+    nearest = min(numbers(row[2])[0] for _, row in INSTALLED_COST_ROWS)
+    assert f"takes **{to_the_tenth(nearest)} years**" in FLAT
 
 
 def export_rows() -> list[tuple[float, list[str], float]]:
@@ -366,7 +367,7 @@ def test_the_two_legs_move_in_opposite_directions():
 
 
 def test_the_payback_bracket_matches_the_export_sweep():
-    """"[23.6, 28.4] years" is the range the sweep actually spans."""
+    """"[24.2, 29.6] years" is the range the sweep actually spans."""
     cost = EXPORT_ROWS[0][2]
     spans = [p["payback_years"][str(int(cost))] for p in ANNUAL["by_export_ratio"]]
     low, high = to_the_tenth(min(spans)), to_the_tenth(max(spans))
@@ -391,7 +392,7 @@ def test_nothing_in_either_sweep_clears_the_warranty():
 # constant appear in the prose alone. So they are checked against the decomposition
 # the document itself gives, which is the only independent statement of them there is.
 
-#: ``$56.9646 /yr per kWh/day``, the constant the document says generates the rest.
+#: ``$54.7925 /yr per kWh/day``, the constant the document says generates the rest.
 CONSTANT = float(re.search(r"\$(\d+\.\d{4}) /yr per kWh/day", FLAT).group(1))
 
 
@@ -444,7 +445,7 @@ def test_the_upgrade_gains_are_differences_from_the_baseline():
 
 
 def test_the_lossless_aside_is_consistent_with_the_table():
-    """"Losslessly these were $455.72, $569.65 and +$113.93" -- all three checked.
+    """"Losslessly these were $438.34, $547.92 and +$109.58" -- all three checked.
 
     Only the first is in the JSON. The second is pinned as the first plus the third,
     and the third as two kWh/day of the constant, which is what makes the aside more
@@ -487,7 +488,7 @@ def test_the_constant_is_the_years_spreads_summed():
     parts = re.search(
         rf"(\d+) summer weekdays {TIMES} \$([\d.]+) \+ "
         rf"(\d+) winter weekdays {TIMES} \$([\d.]+) \+ "
-        rf"(\d+) weekends {TIMES} \$(\d+)",
+        rf"(\d+) weekends and holidays {TIMES} \$(\d+)",
         FLAT,
     )
     assert parts is not None, "the decomposition sentence has been reworded"
@@ -531,7 +532,7 @@ def test_multiplier_table_row(label, delta, annual):
 
 
 def test_the_repeated_figure_is_flagged_as_an_identity():
-    """The two rows sharing $113.93 are opposite moves of the same size.
+    """The two rows sharing $109.58 are opposite moves of the same size.
 
     The document goes out of its way to say this is not a copy-paste, so the property
     that makes it not one is worth pinning: a future reader "fixing" one of the two is

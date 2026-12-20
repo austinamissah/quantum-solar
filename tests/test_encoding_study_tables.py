@@ -11,7 +11,7 @@ rather than papered over:
   This is the document's headline (117 → 52) and it is fully derivable, so it is.
 * **Dollar losses are recomputed** from the per-kWh/day constant in the sibling
   document, which is the document's own explanation for them, and the percentages
-  from the $455.72 baseline in that document's JSON.
+  from the $438.34 baseline in that document's JSON.
 * **Optimizer arm results are recomputed** from ``optimizer_pairs.csv`` -- but that
   CSV holds only the robustness instances. The **primary instance is not committed**,
   so its rows are skipped with a reason rather than silently passing, and the two
@@ -169,7 +169,7 @@ def test_annual_table_loss_columns(name, row):
 
 
 def test_the_cross_document_identity_is_stated_and_holds():
-    """$113.93 here and in the sibling document is one figure, not a transcription.
+    """$109.58 here and in the sibling document is one figure, not a transcription.
 
     The document says so at length; the property that makes it true is that both are
     two kWh/day of the same constant. A reader "fixing" one of the two is the edit
@@ -610,3 +610,47 @@ def test_landscape_bands_are_internally_consistent():
 
     uppers = [numbers(r[2])[1] for r in [global_row] + bands]
     assert uppers == sorted(uppers, reverse=True), "tighter bands must have lower ceilings"
+
+
+# --- the unequal-rate table in the asymmetric note ---------------------------------
+
+ASYMMETRIC = json.loads((ROOT / "docs" / "results" / "asymmetric_checkpoint.json").read_text())
+
+
+def check_asymmetric_table(text: str, data: dict) -> None:
+    """Every cell of the unequal-rate table, against the study's JSON."""
+    _, rows = _markdown_table(text, "| rates in/out (kWh) |")
+    assert len(rows) == 3, "the unequal-rate table lost or gained a row"
+    cells = {(c["charge"], c["discharge"], c["spacing"], c["banded"]): c for c in data["cells"]}
+    for row in rows:
+        charge, discharge = (float(v) for v in row[0].split("/"))
+        plain, banded = cells[charge, discharge, 3, False], cells[charge, discharge, 3, True]
+        assert int(row[1]) == banded["exact_qubits"], row
+        assert row[2].strip() == f"{100 * plain['median_lost']:.1f}%", row
+        assert int(row[3]) == banded["qubits"], row
+        assert row[4].strip() == f"{100 * banded['median_lost']:.1f}%", row
+        # "with no infeasible schedule", and the medians are over the ten seeds stated.
+        assert plain["infeasible"] == banded["infeasible"] == 0, row
+        assert len(banded["lost"]) == len(data["seeds"]) == 10
+    assert "with no infeasible schedule" in flatten(text)
+    assert "ten synthetic 24-slot days at Q=10" in flatten(text)
+    assert (data["num_slots"], data["capacity"]) == (24, 10.0)
+
+
+def test_the_unequal_rate_table_matches_its_data():
+    check_asymmetric_table(TEXT, ASYMMETRIC)
+
+
+@pytest.mark.parametrize(
+    "old, new",
+    [
+        ("| 2.0 / 1.5 | 163 | 100.0% | 76 | 7.4% |", "| 2.0 / 1.5 | 163 | 100.0% | 76 | 4.7% |"),
+        ("| 2.0 / 1.25 | 186 |", "| 2.0 / 1.25 | 168 |"),
+        ("| 31.6% | 69 |", "| 31.6% | 60 |"),
+        ("| 140 | 31.6% |", "| 140 | 13.6% |"),
+    ],
+)
+def test_the_unequal_rate_check_catches_a_wrong_cell(old, new):
+    assert TEXT.count(old) == 1, "the mutation target is not in the document"
+    with pytest.raises(AssertionError):
+        check_asymmetric_table(TEXT.replace(old, new), ASYMMETRIC)

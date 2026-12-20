@@ -1,7 +1,5 @@
 # Slack-free SoC encodings: results
 
-**Status:** all measurements complete.
-
 The strongest results here are **classical and depend on no hardware measurement
 at all** (Part 1). The hardware work (Part 2) asked **two distinct questions with
 different outcomes** — one was never submitted, the other ran three times — and
@@ -13,9 +11,9 @@ The exact SoC encoding spends `(T−1)·b` qubits on slack. Replacing it with a
 **sound** checkpoint encoding — one whose zero-penalty assignments are provably
 feasible — removes most of that, and the removal is close to free:
 
-- **`cp5band` captures the entire $455.72/yr battery value at 52 qubits against
+- **`cp5band` captures the entire $438.34/yr battery value at 52 qubits against
   the exact encoding's 117.** Halving the qubit count costs nothing; going fully
-  slack-free (48 qubits) costs $113.93/yr, so the last four qubits are the
+  slack-free (48 qubits) costs $109.58/yr, so the last four qubits are the
   expensive ones.
 - **At T=3, like-for-like: ideal optimal mass 0.00013 → 0.0453 (349×), and 133 →
   54 transpiled two-qubit gates**, at 6 qubits instead of 10.
@@ -25,18 +23,16 @@ feasible — removes most of that, and the removal is close to free:
   in device degradation, pooled **[+0.0075, +0.1285]**, with run-to-run variation
   of the same order as the effect.
 
-Annual dollars (Golden CO, real 365-day instance, battery worth $455.72/yr):
+Annual dollars (Golden CO, real 365-day instance, battery worth $438.34/yr):
 
 | encoding | qubits | lost $/yr | lost % | infeasible days |
 |---|---:|---:|---:|---:|
 | exact | 117 | 0.00 | 0.00 | 0 |
 | **cp5band** | **52** | **0.00** | **0.00** | 0 |
-| cp5 | 48 | 113.93 | 25.00 | 0 |
+| cp5 | 48 | 109.58 | 25.00 | 0 |
 | cp3band | 62 | 0.00 | 0.00 | 0 |
-| cp3 | 48 | 341.79 | 75.00 | 0 |
+| cp3 | 48 | 328.75 | 75.00 | 0 |
 | none | 48 | — | — | **329** (bill invalid) |
-
----
 
 ## Part 1 — Classical results
 
@@ -69,24 +65,33 @@ daily bill by a different route. Here the bound reads `2 ≤ 2`, so `k=5` is exa
 > `charge_energy` and `discharge_energy` may differ, the SoC grid refines to their
 > GCD, and the slack register — which must represent every level — widens with it.
 > At T=6/Q=10 the `EXACT` encoding goes **27 → 37** qubits for a 2.0-in/1.5-out
-> battery and **42** for 2.0/1.25, while `Checkpoint(3)` stays at **12**, having no
-> slack register to widen. This note used to conclude that the symmetric-rate
-> comparison *understated* the slack-free encoding's advantage. That is withdrawn:
-> at 2.0 in / 1.5 out `Checkpoint(3)` permits only the idle schedule, because no mix
-> of charges and discharges returns to a pin within three slots. See
-> `docs/ARCHITECTURE.md` on `soc_quantum`.
+> battery and **42** for 2.0/1.25, while `Checkpoint(3)` stays at **12**. This note
+> used to conclude that the symmetric-rate comparison *understated* the slack-free
+> encoding's advantage. That is withdrawn: at 2.0 in / 1.5 out unbanded
+> `Checkpoint(3)` permits only the idle schedule, because no mix of charges and
+> discharges returns to a pin within three slots. The banded form is usable there.
+> Exploratory, ten synthetic 24-slot days at Q=10, median share of the battery's
+> value lost ([data](asymmetric_checkpoint.json)), with no infeasible schedule:
+>
+> | rates in/out (kWh) | `exact` qubits | `cp3` lost | `cp3band` qubits | `cp3band` lost |
+> |---|---:|---:|---:|---:|
+> | 2.0 / 1.5 | 163 | 100.0% | 76 | 7.4% |
+> | 2.0 / 1.25 | 186 | 100.0% | 83 | 4.9% |
+> | 2.0 / 1.0 | 140 | 31.6% | 69 | 3.6% |
+>
+> See `docs/ARCHITECTURE.md` on `soc_quantum`.
 
-The $113.93 that `cp5` loses is the same figure the rate upgrade earns in
+The $109.58 that `cp5` loses is the same figure the rate upgrade earns in
 [`capacity-rate-sensitivity.md`](capacity-rate-sensitivity.md), to the cent, and it
 is **not** a transcription between the two documents. Annual value is exactly
-linear in delivered peak energy below the knee, at $56.9646/yr per kWh/day, so any
-change worth 2 kWh/day of peak throughput comes to $113.93 — and both of these are.
+linear in delivered peak energy below the knee, at $54.7925/yr per kWh/day, so any
+change worth 2 kWh/day of peak throughput comes to $109.58 — and both of these are.
 `cp5` delivers 6 of the instance's 8 useful kWh/day; a 2 → 2.5 kW inverter takes it
 from 8 to 10. Same constant, opposite signs, different code paths.
 
 One thing the synthetic study could not have shown: the real battery (10 kWh @
 2 kWh/slot) has a looser sound ceiling than the synthetic Q=3 family (k ≤ 5 vs 3),
-worth **$228/yr**. Capacity makes `Checkpoint` *less* conservative for free — the
+worth **$219/yr**. Capacity makes `Checkpoint` *less* conservative for free — the
 opposite of how the exact encoding scales. The other, a prediction that failed, is
 under [Our own predictions that were wrong](#our-own-predictions-that-were-wrong).
 
@@ -122,8 +127,7 @@ The correct weight is derivable a priori, with no reference to any mass:
 > **α\* = (objective span) / (default penalty) = 0.0209**
 
 verified at 100% optimal over 200 instance seeds at and above it, collapsing
-below (61% at 0.010, 6% at 0.005, 1.5% at 0.003). This is the reusable result and
-it supersedes the current 10× margin.
+below (61% at 0.010, 6% at 0.005, 1.5% at 0.003).
 
 ### What limits QAOA concentration
 
@@ -273,8 +277,6 @@ are bit-identical, since once the penalty dominates the argmin stops moving.
 
 The mutual-exclusion lever, which turned out not to be one, is under
 [Our own predictions that were wrong](#our-own-predictions-that-were-wrong).
-
----
 
 ## Part 2 — Hardware results
 
@@ -452,8 +454,6 @@ the `k` asymmetry is **43% device drift, 57% penalty weight**.
 Full detail per run: `hardware-run-encoding.md` (run 1),
 `hardware-run-encoding-replication.md` (run 2 + the drift/weight decomposition),
 `hardware-run-spread.md` (run 3 + the variance measurement).
-
----
 
 ## Our own predictions that were wrong
 

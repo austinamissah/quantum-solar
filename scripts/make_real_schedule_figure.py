@@ -98,11 +98,11 @@ def pick_day(month: int, wanted: str) -> int:
     Two deliberate choices, both to keep the figure representative rather than
     incidental:
 
-    * **Federal holidays are skipped.** URDB carries no holiday schedule and the
-      ResStock weekday aggregate folds holidays into weekdays, so a holiday is
-      billed here as an ordinary weekday. That is a documented v1 limitation, but
-      putting it on the face of a published figure makes it look like a modeling
-      claim. Skipping is general, not a patch for one date: the first January
+    * **Federal holidays are skipped.** A tariff holiday bills off-peak while its
+      load still comes from the weekday aggregate, so it is neither a typical
+      weekday nor a typical weekend. The federal list is a superset of the days
+      that matter here apart from Cabrini Day, which is never mid-month.
+      Skipping is general, not a patch for one date: the first January
       weekday is Jan 1, and the third Monday is MLK Day, so a naive "first
       matching day" rule hits a holiday twice in the same month.
     * **Mid-month, and typical within it.** The first matching day of a month sits

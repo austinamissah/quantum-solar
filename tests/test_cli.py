@@ -57,10 +57,10 @@ def test_runs_without_network_or_api_key(monkeypatch, capsys):
     # Every figure below is measured, not derived. The named document states the anchors
     # marked; the remaining components are pinned from the same run so the whole
     # split is locked rather than just the two numbers that got published.
-    (1.00, 1.00, (1747.83, 777.22, 321.50, 970.61, 455.72)),    # README: the table
-    (0.90, 1.00, (1747.83, 777.22, 372.94, 970.61, 404.28)),    # README: battery $404.28
-    (0.90, 0.10, (1747.83, 1178.69, 691.75, 569.14, 486.94)),   # capacity-rate-sensitivity.md: battery $486.94
-    (1.00, 0.10, (1747.83, 1178.69, 670.06, 569.14, 508.62)),   # capacity-rate-sensitivity.md: solar $569.14
+    (1.00, 1.00, (1734.55, 764.56, 326.22, 969.99, 438.34)),    # README: the table
+    (0.90, 1.00, (1734.55, 764.56, 375.69, 969.99, 388.86)),    # README: battery $388.86
+    (0.90, 0.10, (1734.55, 1166.03, 690.36, 568.52, 475.67)),   # capacity-rate-sensitivity.md: battery $475.67
+    (1.00, 0.10, (1734.55, 1166.03, 669.00, 568.52, 497.03)),   # capacity-rate-sensitivity.md: solar $568.52
 ])
 def test_annual_split_matches_the_readme(snapshot, round_trip, export_ratio, expected):
     """The three-way split the README quotes, recomputed from committed data."""
@@ -107,21 +107,21 @@ def test_sizing_knee_is_unmoved_by_losses(snapshot):
     (10.0, 0.5, 2.0), (10.0, 1.0, 4.0), (10.0, 2.5, 10.0),   # rate-bound
 ])
 def test_annual_value_is_exactly_linear_in_peak_throughput(snapshot, capacity, rate, useful):
-    """$56.9646/yr per kWh/day of peak-window throughput, on both sides of the knee.
+    """$54.7925/yr per kWh/day of peak-window throughput, on both sides of the knee.
 
-    This constant is why $113.93 shows up twice in the docs for unrelated changes —
+    This constant is why $109.58 shows up twice in the docs for unrelated changes —
     a 2 → 2.5 kW inverter upgrade and the last four qubits of the `cp5band`
-    encoding. Both move 2 kWh/day of peak throughput, so both come to 2 × 56.9646.
+    encoding. Both move 2 kWh/day of peak throughput, so both come to 2 × 54.7925.
     It reads exactly like a copy-paste and is not one; pinning the constant here
     keeps it that way. See docs/results/capacity-rate-sensitivity.md.
     """
     _snap, generation, price_for = snapshot
     savings = _annual(generation, price_for, capacity=capacity, rate=rate,
                       round_trip=1.0, export_ratio=1.0).battery_savings
-    assert savings / useful == pytest.approx(56.9646, abs=1e-4)
+    assert savings / useful == pytest.approx(54.7925, abs=1e-4)
 
 
-def test_the_repeated_113_93_is_two_kwh_per_day(snapshot):
+def test_the_repeated_109_58_is_two_kwh_per_day(snapshot):
     """The rate upgrade and the four-qubit encoding step are the same 2 kWh/day."""
     _snap, generation, price_for = snapshot
 
@@ -130,11 +130,11 @@ def test_the_repeated_113_93_is_two_kwh_per_day(snapshot):
                        round_trip=1.0, export_ratio=1.0).battery_savings
 
     # 2 -> 2.5 kW moves useful throughput 8 -> 10 kWh/day.
-    assert battery(10.0, 2.5) - battery(10.0, 2.0) == pytest.approx(113.93, abs=0.01)
+    assert battery(10.0, 2.5) - battery(10.0, 2.0) == pytest.approx(109.58, abs=0.01)
     # cp5 delivers 6 of 8 useful kWh/day; the shortfall is the same 2 kWh/day.
     # (The encoding arm itself is priced in scripts/annual_encoding_cost.py, which
     # runs qubo_min_exact over the year; here we pin only the throughput identity.)
-    assert battery(8.0, 2.0) - battery(6.0, 2.0) == pytest.approx(113.93, abs=0.01)
+    assert battery(8.0, 2.0) - battery(6.0, 2.0) == pytest.approx(109.58, abs=0.01)
 
 
 def test_sizing_narrative_is_suppressed_when_the_rule_does_not_apply(capsys):
@@ -299,21 +299,21 @@ def test_quantum_section_degrades_gracefully_without_qiskit(monkeypatch, capsys)
 def test_lossless_payback_signposts_the_loss_adjusted_headline(capsys):
     """The default is lossless, but readers arrive holding the 0.90 figure.
 
-    The demo's defaults give ~25 years and the README and write-ups lead with ~28,
-    bracketed [23.6, 28.4]. Both are correct for their own regime, so the default
+    The demo's defaults give ~26 years and the README and write-ups lead with ~30,
+    bracketed [24.2, 29.6]. Both are correct for their own regime, so the default
     run has to name the other one or the difference reads as a discrepancy. The
     flag it points at must actually produce the number it quotes.
     """
     main([])
     out = capsys.readouterr().out
-    assert "= 25 years" in out
-    assert "~28 years at a 0.90 round trip" in out
-    assert "[23.6, 28.4]" in out
+    assert "= 26 years" in out
+    assert "~30 years at a 0.90 round trip" in out
+    assert "[24.2, 29.6]" in out
     assert "--round-trip 0.90" in out
 
     main(["--round-trip", "0.90"])
     out = capsys.readouterr().out
-    assert "= 28 years" in out          # the signpost's promise, kept
+    assert "= 30 years" in out          # the signpost's promise, kept
     assert "Elsewhere the headline" not in out   # and withdrawn once it is moot
 
 

@@ -89,3 +89,29 @@ def test_day_of_month_and_holidays_agree_with_day_type():
     assert is_federal_holiday(0) and day_type(0) == "weekday"   # Mon 1 Jan
     assert is_federal_holiday(14) and day_type(14) == "weekday"  # MLK Day
     assert not is_federal_holiday(17)                            # Thu 18 Jan
+
+
+def test_tariff_holidays_follow_the_tariff_not_the_federal_list():
+    """Sheet No. 19's eleven holidays: Cabrini Day in, Columbus Day out, nothing observed."""
+    import datetime
+
+    from quantum_solar.data.calendar import (
+        AMY_YEAR, bills_off_peak, is_federal_holiday, is_tariff_holiday, is_weekend,
+    )
+
+    def day(month, dom):
+        return (datetime.date(AMY_YEAR, month, dom) - datetime.date(AMY_YEAR, 1, 1)).days
+
+    named = [(1, 1), (1, 15), (2, 19), (5, 28), (6, 19), (7, 4), (9, 3), (10, 1),
+             (11, 11), (11, 22), (12, 25)]
+    assert sorted(d for d in range(365) if is_tariff_holiday(d)) == sorted(day(*x) for x in named)
+
+    assert is_tariff_holiday(day(10, 1)) and not is_federal_holiday(day(10, 1))   # Cabrini Day
+    assert is_federal_holiday(day(10, 8)) and not bills_off_peak(day(10, 8))      # Columbus Day
+    # Veterans Day falls on a Sunday in 2018; the tariff names no observed Monday.
+    assert is_weekend(day(11, 11)) and not bills_off_peak(day(11, 12))
+
+    on_peak = [d for d in range(365) if not bills_off_peak(d)]
+    assert len(on_peak) == 251 and 365 - len(on_peak) == 114
+    assert all(bills_off_peak(d) for d in range(365) if is_weekend(d))
+

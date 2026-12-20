@@ -114,11 +114,11 @@ tariff:
 
 | upgrade from 10 kWh / 2 kW | annual battery savings | gain |
 |---|---:|---:|
-| baseline | $404.28/yr | — |
-| rating 2 kW → **2.5 kW** | $505.35/yr | **+$101.07/yr** |
-| capacity 10 kWh → **20 kWh** | $404.28/yr | **+$0.00/yr** |
+| baseline | $388.86/yr | — |
+| rating 2 kW → **2.5 kW** | $486.08/yr | **+$97.22/yr** |
+| capacity 10 kWh → **20 kWh** | $388.86/yr | **+$0.00/yr** |
 
-*(At the 0.90 round trip. Losslessly these were $455.72, $569.65 and +$113.93; the
+*(At the 0.90 round trip. Losslessly these were $438.34, $547.92 and +$109.58; the
 asymmetry is unchanged, only scaled.)*
 
 ### One constant generates all of these numbers
@@ -126,11 +126,11 @@ asymmetry is unchanged, only scaled.)*
 Below the knee the annual value is **exactly** linear in delivered peak energy, at
 
 ```
-$56.9646 /yr per kWh/day of peak-window throughput      (lossless, this tariff)
+$54.7925 /yr per kWh/day of peak-window throughput      (lossless, this tariff)
 ```
 
-which is nothing more than the year's price spreads summed: 86 summer weekdays ×
-$0.24183 + 175 winter weekdays × $0.20667 + 104 weekends × $0. Verified to the cent
+which is nothing more than the year's price spreads summed: 83 summer weekdays ×
+$0.24183 + 168 winter weekdays × $0.20667 + 114 weekends and holidays × $0. Verified to the cent
 at eight (capacity, rate) points spanning both the capacity-bound and rate-bound
 sides of the knee — every one returns the same constant per kWh/day.
 
@@ -139,18 +139,18 @@ daily peak throughput the change adds or removes:
 
 | change | Δ useful kWh/day | annual |
 |---|---:|---:|
-| rating 2 → 2.5 kW (useful 8 → 10 kWh/day) | +2 | **+$113.93** |
+| rating 2 → 2.5 kW (useful 8 → 10 kWh/day) | +2 | **+$109.58** |
 | capacity 10 → 20 kWh (useful stays 8) | 0 | $0.00 |
-| `cp5band` → `cp5`, the last four qubits (`slack-free-encoding.md`) | −2 | **−$113.93** |
-| `cp5` → `cp3` (useful 6 → 2 kWh/day) | −4 | −$227.86 |
+| `cp5band` → `cp5`, the last four qubits (`slack-free-encoding.md`) | −2 | **−$109.58** |
+| `cp5` → `cp3` (useful 6 → 2 kWh/day) | −4 | −$219.17 |
 
-**The repeated $113.93 is an identity, not a transcription.** The same figure to
+**The repeated $109.58 is an identity, not a transcription.** The same figure to
 the cent for a hardware upgrade and for a qubit count reads like a copy-paste,
 and is not one. The two are computed by different code paths (this study varies
 `capacity`/`charge_energy` through `annual_from_inputs` with the exact DP; the
 encoding study passes `qubo_min_exact` in through the same function's `solver`
 hook), and they coincide because both happen to move 2 kWh/day of peak
-throughput. Re-derived independently on 2026-08-07, both to $113.9293.
+throughput. Re-derived independently on 2026-12-19, both to $109.5849.
 
 Doubling the pack earns nothing. A 25% larger inverter earns 25% more. **If
 someone is buying anyway, rate is the axis that pays.**
@@ -175,21 +175,21 @@ Losses cost about **11% of the annual saving**, and the payback moves with it:
 
 | round trip | annual saving | vs lossless | payback @ $11,500 |
 |---:|---:|---:|---:|
-| 1.00 *(old model)* | $455.72 | — | 25.2 yr |
-| 0.95 | $430.53 | −5.5% | 26.7 yr |
-| **0.90** | **$404.28** | **−11.3%** | **28.4 yr** |
-| 0.85 | $376.85 | −17.3% | 30.5 yr |
-| 0.80 | $348.10 | −23.6% | 33.0 yr |
+| 1.00 *(old model)* | $438.34 | — | 26.2 yr |
+| 0.95 | $414.11 | −5.5% | 27.8 yr |
+| **0.90** | **$388.86** | **−11.3%** | **29.6 yr** |
+| 0.85 | $362.48 | −17.3% | 31.7 yr |
+| 0.80 | $334.83 | −23.6% | 34.3 yr |
 
 At the 0.90 headline, against a warranty of **10 years** for this class of system:
 
 | installed cost | payback @ 2 kW | payback @ 2.5 kW | within warranty? |
 |---:|---:|---:|:--:|
-| $5,000 | 12.4 yr | 9.9 yr | only at 2.5 kW, barely |
-| $7,000 | 17.3 yr | 13.9 yr | no |
-| $9,000 | 22.3 yr | 17.8 yr | no |
-| $11,500 | **28.4 yr** | 22.8 yr | no |
-| $14,000 | 34.6 yr | 27.7 yr | no |
+| $5,000 | 12.9 yr | 10.3 yr | no |
+| $7,000 | 18.0 yr | 14.4 yr | no |
+| $9,000 | 23.1 yr | 18.5 yr | no |
+| $11,500 | **29.6 yr** | 23.7 yr | no |
+| $14,000 | 36.0 yr | 28.8 yr | no |
 
 ### The export credit, and why it does not rescue the case
 
@@ -198,11 +198,11 @@ trip, reporting **both legs** because they move in opposite directions:
 
 | export credit | solar $/yr | battery $/yr | payback @ $11,500 |
 |---:|---:|---:|---:|
-| 1.00 *(full-retail net metering)* | $970.61 | $404.28 | 28.4 yr |
-| 0.75 | $859.09 | $414.96 | 27.7 yr |
-| 0.50 | $747.57 | $441.52 | 26.0 yr |
-| 0.25 | $636.05 | $469.51 | 24.5 yr |
-| 0.10 *(near avoided-cost)* | $569.14 | **$486.94** | **23.6 yr** |
+| 1.00 *(full-retail net metering)* | $969.99 | $388.86 | 29.6 yr |
+| 0.75 | $858.47 | $400.32 | 28.7 yr |
+| 0.50 | $746.95 | $428.20 | 26.9 yr |
+| 0.25 | $635.43 | $457.51 | 25.1 yr |
+| 0.10 *(near avoided-cost)* | $568.52 | **$475.67** | **24.2 yr** |
 
 **A worse export credit makes the battery *more* valuable, not less** — the
 opposite of what this document previously asserted. The intuition that a poor
@@ -215,28 +215,21 @@ between full retail and avoided cost — which is why the three-way split report
 them separately and why they must never be added into one "system savings".
 
 The consequence for the conclusion is that it **no longer depends on the
-assumption at all**. Payback at $11,500 is bracketed in **[23.6, 28.4] years**
+assumption at all**. Payback at $11,500 is bracketed in **[24.2, 29.6] years**
 across the whole plausible range, against a 10-year warranty. Every remaining
 uncertainty has been swept, and none of it reaches the bar.
 
-The export credit is the one input a reader is most likely to argue with — it is
-jurisdiction-specific and cannot be verified from the committed snapshot — so it is
-swept end to end rather than assumed. Every point on the sweep clears the warranty
-line, so **the conclusion does not depend on which assumption you believe**. Note
-the direction: the *pessimistic* end gives the *shorter* payback, because a worse
-export credit hands the battery self-consumption value on top of arbitrage. That is
-why this is a bracket rather than a point estimate, and why the solar and battery
-legs must never be summed.
+The export credit is jurisdiction-specific and cannot be verified from the committed
+snapshot, which is why it is swept end to end rather than assumed.
 
 ### The conclusion
 
 **On a two-tier tariff, arbitrage alone does not pay for the hardware within its
 warranted life.** At a typical ~$11,500 installed cost the battery pays back in
-**23.6–28.4 years** — across every value of both formerly-optimistic assumptions —
+**24.2–29.6 years** — across every value of both formerly-optimistic assumptions —
 against a 10-year warranty. It must outlive its guarantee between two and three
-times over. Nothing in a plausible cost range clears the warranty at 2 kW; the
-single case that does, a $5,000 install with a 2.5 kW inverter at **9.9 years**,
-clears it by six weeks. That is not a margin anyone should buy on.
+times over. Nothing in the cost range swept clears the warranty at either rating; the
+nearest, a $5,000 install with a 2.5 kW inverter, takes **10.3 years**.
 
 This conclusion is now **bracketed rather than bounded**. It used to rest on
 assumptions that were flagged as optimistic and pointed one way; both have since
@@ -259,6 +252,15 @@ survives either way. That is a stronger claim than the original.
 > years at $11,500). The reasoning missed that avoided imports are worth more when
 > exports are worth less. Both assumptions are now swept rather than argued about,
 > which is the only reason the error surfaced.
+>
+> **Corrected 2026-12-19: tariff holidays.** Until this date the ten weekday holidays
+> the tariff bills off-peak were billed as ordinary weekdays, which overstated every
+> annual battery figure by 4.0%: $455.72 lossless is now $438.34, and $404.28 at the
+> 0.90 round trip is now $388.86 and ~30 years. The $5,000-at-2.5 kW case, 9.9 yr
+> before, is 10.3 yr and no longer clears the warranty. The holiday list is the
+> tariff's own, not the federal one: Colo. PUC No. 8 Electric, Sheet No. 19, applied
+> by Schedule RE-TOU Sheet No. 33C
+> ([rate book](https://www.xcelenergy.com/company/rates_and_regulations/rates/rate_books)).
 
 This is a statement about **arbitrage**, not about batteries. Home batteries are
 also bought for backup power and resilience during outages, and that value is real
@@ -276,9 +278,9 @@ approved a **$157 million** Xcel increase (proceeding
 ~$356 million originally filed: about **$5 a month** on an average residential
 bill, $104.91 to $109.92 at 601 kWh. Those rates **take effect at the end of
 December 2026**, so the figures here use the RE-TOU rates in effect through
-December 2026, and the URDB label pins the version tested against. Weekends contribute **$0** battery
-savings: the RE-TOU weekend schedule is flat off-peak, so there is no spread to
-arbitrage.
+December 2026, and the URDB label pins the version tested against. Weekends and tariff
+holidays contribute **$0** battery savings: both bill flat off-peak, so there is no
+spread to arbitrage. Holiday load still uses the weekday profile.
 
 **Losses are modeled; one optimistic assumption remains**
 (see [`../ARCHITECTURE.md`](../ARCHITECTURE.md)):

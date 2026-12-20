@@ -198,7 +198,7 @@ def test_the_sizing_figure_docstring_restates_the_multiplier_table():
 
 
 def test_the_lossless_to_round_trip_multiplier_in_the_sizing_figure():
-    """"At the 0.90 round trip the multiplier scales down (to $50.5346)" -- recomputed.
+    """"At the 0.90 round trip the multiplier scales down (to $48.6075)" -- recomputed.
 
     This figure appears nowhere else in the repo, so it has no document to drift from
     and is instead checked against the annual savings it is derived from.
