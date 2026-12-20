@@ -51,7 +51,7 @@ LINK = re.compile(r"\[([^\]]+)\]\(([^)]+)\)")
 VERDICTS = {"held", "falsified", "rule verdict", "not run"}
 WORDS = {"four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
          "thirteen": 13, "fourteen": 14, "fifteen": 15, "twenty-six": 26, "twenty-nine": 29,
-         "sixteen": 16, "thirty": 30}
+         "sixteen": 16, "thirty": 30, "seventeen": 17, "thirty-one": 31}
 #: The sentence under the process figure. It sat in the README until the figure and
 #: its paragraph moved into the ledger itself.
 README_SENTENCE = re.compile(
@@ -172,9 +172,9 @@ def check_logbook_size(dec_text: str) -> None:
 def test_there_are_rows_to_check():
     """Guard the guard: a parser that matched nothing would pass every test below."""
     assert len(ROWS) >= 20, f"parsed only {len(ROWS)} rows; the table did not parse"
-    assert len({Path(row["plan"]).name for row in ROWS}) == 16
+    assert len({Path(row["plan"]).name for row in ROWS}) == 17
     assert len(EXPLORATORY) == 1
-    assert len(list(PLANS.glob("*.md"))) == 16 + 1
+    assert len(list(PLANS.glob("*.md"))) == 17 + 1
 
 
 def test_every_plan_file_is_scored():
@@ -217,7 +217,7 @@ def test_exploratory_plans_link_real_files_and_leave_the_counts_alone():
         assert (DOCS / entry["plan"]).is_file(), f"no such plan: {entry['plan']}"
         assert (DOCS / entry["result"]).is_file(), f"no such result: {entry['result']}"
         assert "Exploratory and post hoc." in flatten((DOCS / entry["plan"]).read_text())
-    assert "**Counts: 30 predictions — 14 held, 10 falsified, 6 rule verdicts, 0 not run.**" in PRED_TEXT
+    assert "**Counts: 31 predictions — 14 held, 10 falsified, 6 rule verdicts, 1 not run.**" in PRED_TEXT
 
 
 def test_every_row_names_a_real_plan_and_a_real_result():
@@ -356,10 +356,18 @@ def test_the_falsified_rows_land_where_their_writeups_report_them():
     assert actual == expected
 
 
-def test_not_run_is_empty_and_says_why():
-    """All sixteen pre-registrations ran; the declined experiment never reached a plan file."""
-    assert tally(ROWS)["not run"] == 0
-    assert "*not run* is empty: all sixteen pre-registrations ran" in flatten(PRED_TEXT)
+def test_not_run_is_the_one_registered_run_awaiting_submission():
+    """Sixteen of seventeen ran; the declined experiment never reached a plan file.
+
+    The *not run* row is tied to the absence of the spending ledger, so the row cannot
+    outlive the run: once a job is recorded this fails until the row is revisited.
+    """
+    pending = [r for r in ROWS if r["verdict"] == "not run"]
+    assert [Path(r["plan"]).name for r in pending] == ["hardware-run-cross-vendor.md"]
+    assert not (RESULTS / "cross_vendor_ledger.json").exists()
+    assert "REGISTERED 2026-12-20; nothing submitted" in flatten(
+        (DOCS / pending[0]["plan"]).read_text())
+    assert "*not run* is one row: sixteen of the seventeen pre-registrations ran" in flatten(PRED_TEXT)
     assert "DECISIONS.md" in PRED_TEXT
 
 
