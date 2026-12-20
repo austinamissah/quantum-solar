@@ -560,6 +560,58 @@ def _select_backend(service, min_num_qubits):
                                   min_num_qubits=min_num_qubits)
 
 
+def settled_qpu_seconds(job, *, wait=120.0, poll=5.0):
+    """Billed QPU seconds once IBM has posted them, or None if it never does.
+
+    ``job.usage()`` answers 0 for a short while after a job finishes, before the
+    charge is posted; the fractional run recorded 0.0 for a 79-second job that
+    way. The usage block of the job's metrics carries a status, so this waits for
+    ``complete`` and returns None, never a zero, if that does not arrive.
+    """
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            usage = job.metrics().get("usage", {})
+            if usage.get("status") == "complete":
+                return float(usage["qpu_charge_time_seconds"])
+        except Exception:  # never lose a finished run to a diagnostic
+            pass
+        if time.monotonic() >= deadline:
+            return None
+        time.sleep(poll)
+
+
+def run_refresh_usage(plan):
+    """Rewrite a counts file's QPU seconds from IBM's job record. Spends nothing.
+
+    Retrieves each recorded job again and refuses unless its counts are identical
+    to the committed ones, so the only field this can change is the usage.
+    """
+    from qiskit_ibm_runtime import QiskitRuntimeService
+
+    path = PLANS[plan]["counts"]
+    out = json.loads(path.read_text())
+    service = QiskitRuntimeService()
+    fresh, total = [], 0.0
+    for job_id in out["job_ids"]:
+        job = service.job(job_id)
+        fresh += [pub.data.meas.get_counts() for pub in job.result()]
+        used = settled_qpu_seconds(job)
+        if used is None:
+            raise SystemExit(f"REFUSING: IBM has not posted usage for {job_id}.")
+        total += used
+    # One job per mitigation setting, unmitigated first: the order run_submit used.
+    order = sorted(range(len(out["results"])), key=lambda i: out["results"][i]["mitigated"])
+    recorded = [out["results"][i]["counts"] for i in order]
+    if fresh != recorded:
+        raise SystemExit(f"REFUSING: {path.name} does not match a fresh retrieval of "
+                         f"{out['job_ids']}; nothing written.")
+    print(f"{len(fresh)} circuits identical to a fresh retrieval of {out['job_ids']}")
+    print(f"actual QPU seconds: {out['actual_qpu_seconds']} -> {total}")
+    out["actual_qpu_seconds"] = total
+    path.write_text(json.dumps(out, indent=2))
+
+
 _FRACTIONAL_KEEP = ("cz", "rz", "sx", "x", "id", "delay", "measure", "reset")
 
 
@@ -813,10 +865,8 @@ def run_submit(*, backend_name=None, include_stretch=False, yes_spend_qpu=False,
         job_ids.append(job.job_id())
         for slot, i in enumerate(idx):
             results[i] = res[slot].data.meas.get_counts()
-        try:
-            actual += float(job.usage())
-        except Exception:
-            actual = None if actual is None else actual
+        used = settled_qpu_seconds(job)
+        actual = None if used is None or actual is None else actual + used
 
     out = {
         "plan": plan,
@@ -865,7 +915,13 @@ def main():
     p_sub.add_argument("--yes-spend-qpu", action="store_true")
     p_sub.add_argument("--plan", default="july", choices=sorted(PLANS))
 
+    p_use = sub.add_parser("refresh-usage",
+                           help="rewrite a counts file's QPU seconds from IBM's job record")
+    p_use.add_argument("--plan", required=True, choices=sorted(PLANS))
+
     args = parser.parse_args()
+    if args.stage == "refresh-usage":
+        return run_refresh_usage(args.plan)
     if args.stage == "optimize":
         run_optimize(include_stretch=args.include_stretch, plan=args.plan,
                      overwrite=args.overwrite, n_starts=args.n_starts,
