@@ -1,10 +1,9 @@
 # Pre-registration: one circuit on five machines from five vendors (T3/cp3, reps=1)
 
 **Status: DRAFT, not registered.** Nothing submitted or bought. Prices: Open Quantum Public
-list, read 2026-12-20. Power figures: a draft simulation, not yet committed.
-
-**Circuit.** `T3/cp3`, seed 0, α = 0.021, reps=1, the angles in `hardware_params_depth.json`:
-six qubits, one ideal distribution. Each vendor compiles it for its own gates; no mitigation.
+list, read 2026-12-20. Power figures: a draft simulation, not yet committed. **Circuit:**
+`T3/cp3`, seed 0, α = 0.021, reps=1, the angles in `hardware_params_depth.json`: six qubits,
+one ideal distribution. Each vendor compiles it for its own gates; no mitigation.
 
 | machine | through | replicates | shots each | price | power above floor at ε = 0.10 / 0.15 |
 |---|---|---:|---:|---:|---|
@@ -18,10 +17,9 @@ Price is $0.18 a task plus the per-shot rate ($0.00096, $0.000255, $0.0141, $0.0
 $399.45, plus step zero.** The script prices every task from a committed price table, refuses
 any task that would pass a hard cap of **$500**, and spends only with `--yes-spend-money`.
 
-**Step zero, about $10, before anything else.** On each platform, a known-answer circuit (X on
-qubits 0 and 2 of six, 20 shots) fixes the bit order, confirms mitigation and debiasing are off,
-and confirms the job returns the executed circuit, its gate counts and the vendor's job ID. A
-machine that fails any of the three is dropped and named.
+**Step zero, about $10, first.** On each platform a known-answer circuit (X on qubits 0 and 2
+of six, 20 shots) fixes the bit order, confirms mitigation is off, and confirms the job returns
+the executed circuit, its gate counts and the vendor's job ID. A machine failing any is dropped.
 
 **Primary: normalized TVD at 1,000 shots**, mean over replicates with a 95% t interval, beside
 the perfect-machine value at 1,000 shots, **0.22** (sd 0.024 a replicate). ε is the
@@ -35,8 +33,8 @@ top-eight mass. Recorded per machine: cost, queue time, two-qubit gates after co
 - Across machines, **SEPARATED** if any pair's Welch interval at the 99.5% level (ten pairs)
   excludes zero: "on this circuit, on these days, X degraded less than Y", for those pairs only.
   **NOT SEPARATED** otherwise: "no detectable difference between machines". Pairs at ε 0.10 and
-  0.20 separate 85% of the time at ten replicates each, 49% when one is IonQ's five.
-- **INCOMPLETE**, no verdict, for a machine that returns fewer replicates than planned.
+  0.20 separate 85% of the time at ten replicates each, 49% when one is IonQ's five. A machine
+  that returns fewer replicates than planned is **INCOMPLETE** and gets no verdict.
 
 **What this cannot show.** One circuit, six qubits, one day per machine, five repeats on the
 most expensive. It ranks no vendor or technology in general. Gate counts differ by design, and
