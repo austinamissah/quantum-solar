@@ -145,11 +145,13 @@ def test_credentials_are_parsed_and_never_echoed(tmp_path, capsys):
 
 def test_the_planned_tasks_are_the_plans_replicates_and_prices():
     main = run.planned_tasks("main")
-    assert len(main) == 35 and {t["shots"] for t in main} == {1000}
-    assert round(sum(run.list_price(t["machine"], t["shots"]) for t in main), 2) == 399.45
+    assert len(main) == 40 and {t["shots"] for t in main} == {998, 499}
+    assert round(sum(run.list_price(t["machine"], t["shots"]) for t in main), 2) == 399.56
     second = run.planned_tasks("second-day")
     assert {t["machine"] for t in second} == {"IQM Emerald", "Rigetti Cepheus-1-108Q"}
-    assert round(sum(run.list_price(t["machine"], t["shots"]) for t in main + second), 2) == plan.total_cost()
+    # the plan totals its table rows, each rounded to the cent
+    assert sum(run.list_price(t["machine"], t["shots"]) for t in main + second) == pytest.approx(
+        plan.total_cost(), abs=0.02)
     assert run.step_zero_qasm().count(b"x q[") == 2
 
 
@@ -162,3 +164,44 @@ def test_the_saved_targets_and_the_local_compile_agree():
         assert compiled[name]["native_two_qubit_gate"] == run.native_two_qubit_gate(machine["native_ops"])
     assert targets["IonQ Forte-1"]["limits"]["min_shots"] == 100
     assert run.compile_counts(targets["AQT IBEX Q1"]) == compiled["AQT IBEX Q1"]
+
+
+def test_the_ionq_machine_is_decided_once_and_never_mixed(tmp_path):
+    """Availability flips mid-stage, and again after a restart: the arm keeps its machine."""
+    class Flipping(Fake):
+        def get_backend_class(self, code):
+            self.checks = getattr(self, "checks", 0) + 1
+            return {"accepting_jobs": self.checks > 1}      # not accepting on the first look only
+
+    fake, ledger = Flipping(balance=10 ** 6), tmp_path / "l.json"
+    options = dict(management=fake, scheduler=fake, ledger_path=ledger,
+                   circuit_for=lambda task, code: b"qasm")
+    first = run.run_stage("main", ["IonQ Forte-1"], quote=False, yes_spend_money=True, **options)
+    assert {t["short_code"] for t in first} == {"ionq:forte-ent"} and fake.checks == 1
+    assert len(first) == 10 and {t["shots"] for t in first} == {499}
+    again = run.run_stage("main", ["IonQ Forte-1"], quote=True, yes_spend_money=False, **options)
+    assert {t["short_code"] for t in again} == {"ionq:forte-ent"} and fake.checks == 1
+    assert run.decide_backend("IonQ Forte-1", "main", [], Fake(accepting=True)) == "ionq:forte-1"
+
+
+def test_no_ionq_task_may_reach_500_shots():
+    clear = dict(price=1.0, spent=0.0, quote_credits=1, balance_credits=5, active_jobs=0)
+    assert run.refusals(**clear, machine="IonQ Forte-1", shots=499) == []
+    assert "debiasing starts at 500" in run.refusals(**clear, machine="IonQ Forte-1", shots=500)[0]
+    assert run.refusals(**clear, machine="IQM Emerald", shots=998) == []
+    ionq = [t for t in run.planned_tasks("main") if t["machine"] == "IonQ Forte-1"]
+    assert [(t["replicate"], t["part"], t["shots"]) for t in ionq] == [
+        (k, part, 499) for k in range(1, 6) for part in (1, 2)]
+    assert max(t["shots"] for t in run.planned_tasks("step-zero")) < 500
+
+
+def test_one_circuit_file_for_all_four_machines_in_gates_each_supports():
+    import numpy as np
+    from qiskit.quantum_info import Statevector
+
+    circuit, text = run.main_circuit(), run.main_qasm()
+    assert text == run.main_qasm() and text.startswith(b"OPENQASM 2.0;")
+    assert set(circuit.count_ops()) - {"measure", "barrier"} <= set(run.COMMON_BASIS)
+    probabilities = Statevector(circuit.remove_final_measurements(inplace=False)).probabilities()
+    assert np.abs(probabilities - plan.IDEAL).sum() < 1e-9
+

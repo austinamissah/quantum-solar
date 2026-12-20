@@ -39,7 +39,8 @@ ACTIVE_STATUSES = ("Created", "Pending", "Queued", "Running")
 PROVENANCE = "run through Open Quantum Public Compute"
 
 #: Open Quantum short codes. IonQ falls back to Forte Enterprise, same list price,
-#: only if Forte-1 is not accepting jobs on the run day; the ledger records which ran.
+#: only if Forte-1 is not accepting jobs when its stage starts. The choice is made
+#: once per stage and every task of the stage uses it; the ledger records which ran.
 SHORT_CODE = {"IQM Emerald": "iqm:emerald", "Rigetti Cepheus-1-108Q": "rigetti:cepheus-1-108q",
               "AQT IBEX Q1": "aqt:ibex-q1", "IonQ Forte-1": "ionq:forte-1"}
 FALLBACK = {"IonQ Forte-1": "ionq:forte-ent"}
@@ -48,6 +49,13 @@ FALLBACK = {"IonQ Forte-1": "ionq:forte-ent"}
 NATIVE_BASIS = {"cz": ["cz", "rz", "sx", "x"], "xx": ["rxx", "rz", "rx", "ry"],
                 "zz": ["rzz", "rz", "rx", "ry"]}
 STEP_ZERO_SHOTS = 20            # raised to the machine's minimum where that is higher
+#: IonQ debiases by default from 500 shots and there is no option to turn it off
+#: here, so no IonQ task may reach 500.
+MAX_SHOTS_PER_TASK = {"IonQ Forte-1": 499}
+#: What the four Open Quantum machines are sent: one file, gates every one of them
+#: lists as supported, logical qubits, default options. The platform compiles it.
+COMMON_BASIS = ["cx", "rz", "rx", "h"]
+MAIN_QASM = RESULTS / "cross_vendor_circuit.qasm"
 COMPILE_SEEDS = range(20)
 STAGE_MACHINES = {"step-zero": list(SHORT_CODE), "main": list(SHORT_CODE),
                   "second-day": [m for m in plan.SECOND_DAY if m in SHORT_CODE]}
@@ -96,9 +104,12 @@ def list_price(machine: str, shots: int) -> float:
 
 
 def refusals(*, price: float, spent: float, quote_credits, balance_credits: float,
-             active_jobs: int, cap: float = plan.CAP) -> list[str]:
+             active_jobs: int, cap: float = plan.CAP, machine: str = "", shots: int = 0) -> list[str]:
     """Every reason not to send one task. Empty means it may be sent."""
     reasons = []
+    limit = MAX_SHOTS_PER_TASK.get(machine)
+    if limit is not None and shots > limit:
+        reasons.append(f"{shots} shots on {machine}: debiasing starts at {limit + 1}, limit is {limit}")
     if spent + price > cap:
         reasons.append(f"list-price total ${spent + price:.2f} would pass the ${cap:.0f} cap")
     if quote_credits is None:
@@ -135,9 +146,46 @@ def planned_tasks(stage: str, machines=None) -> list[dict]:
         if stage == "step-zero":
             tasks.append({"machine": machine, "stage": stage, "replicate": 1, "shots": STEP_ZERO_SHOTS})
         else:
-            tasks += [{"machine": machine, "stage": stage, "replicate": k, "shots": plan.SHOTS}
-                      for k in range(1, plan.REPLICATES[machine] + 1)]
+            parts = plan.TASKS_PER_REPLICATE.get(machine, 1)
+            tasks += [{"machine": machine, "stage": stage, "replicate": k, "part": part,
+                       "shots": plan.SHOTS // parts}
+                      for k in range(1, plan.REPLICATES[machine] + 1)
+                      for part in range(1, parts + 1)]
     return tasks
+
+
+def decide_backend(machine: str, stage: str, ledger: list[dict], scheduler) -> str:
+    """The short code every task of this machine and stage uses. Decided once.
+
+    If the ledger already holds a task of this arm, that machine stands, so a
+    restarted stage cannot mix Forte-1 and Forte Enterprise in one arm.
+    """
+    for entry in ledger:
+        if (entry.get("machine"), entry.get("stage")) == (machine, stage):
+            return entry["short_code"]
+    code = SHORT_CODE[machine]
+    if machine in FALLBACK and not scheduler.get_backend_class(code).get("accepting_jobs", True):
+        return FALLBACK[machine]
+    return code
+
+
+def main_circuit():
+    """T3/cp3 reps=1 at the registered angles, in gates all four machines accept."""
+    from qiskit import transpile
+
+    record = next(r for r in json.loads(eh.PLANS["fractional"]["params"].read_text())
+                  if r["reps"] == 1 and r.get("replicate", 1) == 1)
+    _, _, ansatz = eh.build_from_record(record)
+    circuit = ansatz.assign_parameters(record["params"])
+    circuit.measure_all()
+    return transpile(circuit, basis_gates=COMMON_BASIS, optimization_level=1,
+                     seed_transpiler=eh.QAOA_SEED)
+
+
+def main_qasm() -> bytes:
+    from qiskit import qasm2
+
+    return qasm2.dumps(main_circuit()).encode()
 
 
 def step_zero_qasm() -> bytes:
@@ -230,11 +278,11 @@ def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circu
         management, scheduler = clients()
     organization = management.list_user_organizations()
     organization = getattr(organization, "organizations", organization)[0].id
+    backend = {}
     for task in tasks:
-        code = SHORT_CODE[task["machine"]]
-        if task["machine"] in FALLBACK and not scheduler.get_backend_class(code).get(
-                "accepting_jobs", True):
-            code = FALLBACK[task["machine"]]
+        if task["machine"] not in backend:
+            backend[task["machine"]] = decide_backend(task["machine"], stage, ledger, scheduler)
+        code = backend[task["machine"]]
         balance = management.get_credit_balance(organization)
         credits = balance.spark_credits + balance.full_credits
         active = sum(len(scheduler.list_jobs(organization_id=organization, status=s, limit=50).jobs)
@@ -249,7 +297,8 @@ def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circu
         prepared = scheduler.wait_for_preparation(preparation_id=preparation.id)
         plan_id, priority_id, quoted = public_standard(prepared.quote)
         reasons = refusals(price=task["list_price"], spent=spent_so_far(ledger),
-                           quote_credits=quoted, balance_credits=credits, active_jobs=active)
+                           quote_credits=quoted, balance_credits=credits, active_jobs=active,
+                           machine=task["machine"], shots=task["shots"])
         task.update(short_code=code, quote_credits=quoted, balance_before=credits)
         if reasons:
             raise Refused(f"REFUSING {task['machine']} r{task['replicate']}: " + "; ".join(reasons))

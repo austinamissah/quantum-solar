@@ -20,7 +20,10 @@ from hardware_fractional_analysis import welch_interval  # noqa: E402
 
 SEED = 20261221
 TRIALS = 20000
-SHOTS = 1000
+SHOTS = 998          # per replicate, on every machine
+#: IonQ debiases by default at 500 shots or more and offers no switch here, so each IonQ
+#: replicate is two tasks of 499 shots, pooled. Every other replicate is one task.
+TASKS_PER_REPLICATE = {"IonQ Forte-1": 2}
 REPLICATES = {"ibm_kingston": 10, "IQM Emerald": 10, "Rigetti Cepheus-1-108Q": 10,
               "AQT IBEX Q1": 10, "IonQ Forte-1": 5}
 #: Open Quantum Public list, read 2026-12-20: dollars per task and per shot.
@@ -70,11 +73,23 @@ def cost(machine, replicates_=None, shots=SHOTS) -> float:
     if PER_SHOT[machine] == 0.0:
         return 0.0
     n = REPLICATES[machine] if replicates_ is None else replicates_
-    return round(n * (PER_TASK + shots * PER_SHOT[machine]), 2)
+    tasks = TASKS_PER_REPLICATE.get(machine, 1)
+    return round(n * (tasks * PER_TASK + shots * PER_SHOT[machine]), 2)
 
 
 def total_cost() -> float:
     return round(sum(cost(m) for m in REPLICATES) + sum(cost(m) for m in SECOND_DAY), 2)
+
+
+def reported_error_estimate(two_qubit_error: float, gates: float, readout_error: float,
+                            qubits: int = 6) -> float:
+    """The fractional plan's reported-error estimate, with readout: an expected ε.
+
+    1 - (1 - e2)^g (1 - er)^n: the chance that at least one of ``gates`` two-qubit
+    gates or one of ``qubits`` readouts fails, every failure taken as uniform noise.
+    The plan's 0.05 threshold is a difference in this number.
+    """
+    return 1.0 - (1.0 - two_qubit_error) ** gates * (1.0 - readout_error) ** qubits
 
 
 def main() -> None:
@@ -88,8 +103,8 @@ def main() -> None:
               f"{power_pair(0.10, n, 0.20, 10):.1%} at 98.75%, "
               f"{power_pair(0.10, n, 0.20, 10, level=0.995):.1%} at 99.5%; "
               f"no difference: {power_pair(0.20, n, 0.20, 10):.1%}")
-    print(f"IonQ as 10 x 500 shots, IBM 10 x 500: "
-          f"{power_pair(0.10, 10, 0.20, 10, shots=500):.1%}")
+    print(f"IonQ as 10 x {SHOTS // 2} shots, IBM 10 x {SHOTS // 2}: "
+          f"{power_pair(0.10, 10, 0.20, 10, shots=SHOTS // 2):.1%}")
     for m in REPLICATES:
         print(f"{m:<24} {REPLICATES[m]:>2} x {SHOTS}: ${cost(m):.2f}")
     print(f"total with the second day ({', '.join(SECOND_DAY)}): ${total_cost():.2f} of ${CAP:.0f}")
