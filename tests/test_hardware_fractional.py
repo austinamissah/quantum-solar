@@ -357,8 +357,7 @@ def test_the_post_hoc_observation_and_its_pointer(result):
 
 def test_the_limits_are_stated_and_the_writeup_is_short():
     assert "It does not show that one `rzz` is as clean as one `cz`" in WFLAT
-    assert "no replication has been run" in WFLAT
-    assert len(WRITEUP.read_text().splitlines()) <= 40
+    assert len(WRITEUP.read_text().splitlines()) <= 45
 
 
 # --- the replication re-sends the first job's circuits ---------------------------
@@ -423,3 +422,38 @@ def test_submit_resends_without_compiling_and_dry_runs_save_circuits():
     assert "save_circuits(circuits, cfg[\"circuits\"])" in source
     assert "**Amended 2026-12-20, before the replication.**" in FLAT
     assert "seventy circuits instead of recompiling" in FLAT
+
+
+# --- the replication's counts and its lines in the write-up ---------------------
+
+REPLICATION = json.loads(eh.PLANS["fractional-replication"]["counts"].read_text())
+
+
+def test_the_replication_lines_are_the_analysis_of_its_counts(result):
+    second = analysis.analyze(REPLICATION, PARAMS)
+    assert second["complete"] and second["verdict"] == result["verdict"] == "RZZ BETTER"
+    p2, p1 = second["pairs"][2], second["pairs"][1]
+    assert (f"reps=2 gap **{p2['gap']:+.4f}** [{p2['low']:+.4f}, {p2['high']:+.4f}], reps=1 gap "
+            f"{p1['gap']:+.4f} [{p1['low']:+.4f}, {p1['high']:+.4f}]") in WFLAT
+    assert "**Replication, 2026-12-20: reproduced.**" in WFLAT
+    assert REPLICATION["job_ids"] == ["dck0sccf4m3s73cfhch0"] and REPLICATION["job_ids"][0] in WFLAT
+    assert REPLICATION["actual_qpu_seconds"] == 79.0 and "**79 QPU seconds**. RZZ BETTER again" in WFLAT
+    # "the size did not": the two primary intervals are disjoint
+    assert result["pairs"][2]["high"] < p2["low"]
+    assert "the two reps=2 intervals do not overlap" in WFLAT
+    a = second["arms"]
+    assert f"{a['reps1_cz']['tvd_mean']:.4f} to {a['reps2_cz']['tvd_mean']:.4f}" in WFLAT
+    assert a["reps2_cz"]["tvd_mean"] - a["reps1_cz"]["tvd_mean"] > 0.02
+
+
+def test_the_replication_flew_the_first_jobs_circuits_in_a_later_calibration():
+    assert [(r["reps"], r["basis"], r["replicate"], r["two_qubit_gates"], r["depth"], r["shots"])
+            for r in REPLICATION["results"]] == [
+           (r["reps"], r["basis"], r["replicate"], r["two_qubit_gates"], r["depth"], r["shots"])
+            for r in COUNTS["results"]]
+    assert REPLICATION["layout"] == COUNTS["layout"] and REPLICATION["backend"] == COUNTS["backend"]
+    assert (REPLICATION["backend_calibration"]["last_update_date"]
+            > COUNTS["backend_calibration"]["last_update_date"])
+    ledger = (ROOT / "docs" / "PREDICTIONS.md").read_text()
+    assert "Replication: reproduced, +0.0682 [+0.0613, +0.0751]" in ledger
+

@@ -49,6 +49,9 @@ RUNS = [
     ("hardware_counts_fractional.json", "fractional", "2026-12-20",
      "cz against native RZZ on the same qubits, cp3 at reps 1 and 2, replicated.",
      "hardware-run-fractional.md"),
+    ("hardware_counts_fractional_replication.json", "fractional-replication", "2026-12-20",
+     "Replication of the RZZ result: the same seventy circuits re-sent, new calibration.",
+     "hardware-run-fractional.md"),
 ]
 
 
