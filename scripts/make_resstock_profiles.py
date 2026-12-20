@@ -18,7 +18,7 @@ Seasons are pinned to the Xcel RE-TOU tariff's own split (summer = Jun-Sep,
 periods with the higher on-peak rate; winter = Oct-May) so load and price seasons
 never disagree. Day type (weekday/weekend) uses the row's real 2018 calendar
 date — the same AMY-2018 year the annual loop classifies days under
-(quantum_solar.data.calendar); holidays are billed as weekdays (v1 limitation).
+(quantum_solar.data.calendar); holidays stay in the weekday load aggregate.
 
 The committed CSVs supersede the previous July-only summer-weekday profile: the
 summer bucket now averages all Jun-Sep weekdays, consistent with the tariff.

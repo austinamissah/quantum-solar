@@ -18,16 +18,16 @@ number to buy on.** The binding quantity is the smaller of the two terms, and fo
 most installed systems it is the inverter, not the pack.
 
 One constant runs through both panels and is drawn on them. Below the bind the
-annual saving is exactly linear in delivered peak energy, at $56.9646/yr per kWh/day
+annual saving is exactly linear in delivered peak energy, at $54.7925/yr per kWh/day
 of peak-window throughput, which is nothing more than the year's price spreads
 summed. That single number generates four separate headline figures in this repo:
-the 2 -> 2.5 kW upgrade (+$113.93), the 10 -> 20 kWh upgrade ($0.00), and the two
-encoding steps in `slack-free-encoding.md` (cp5band -> cp5 at -$113.93,
-cp5 -> cp3 at -$227.86). Every one is a whole number of 2 kWh/day steps.
+the 2 -> 2.5 kW upgrade (+$109.58), the 10 -> 20 kWh upgrade ($0.00), and the two
+encoding steps in `slack-free-encoding.md` (cp5band -> cp5 at -$109.58,
+cp5 -> cp3 at -$219.17). Every one is a whole number of 2 kWh/day steps.
 
-REGIME. Drawn LOSSLESS, because that is the regime the $56.9646 constant and the
+REGIME. Drawn LOSSLESS, because that is the regime the $54.7925 constant and the
 encoding-study figures live in. At the 0.90 round trip the multiplier scales down
-(to $50.5346) but **the knee does not move**: it is 8 kWh either way, which the
+(to $48.6075) but **the knee does not move**: it is 8 kWh either way, which the
 script asserts rather than claims. Losses change how much each kWh/day is worth,
 not which kWh/day are reachable.
 

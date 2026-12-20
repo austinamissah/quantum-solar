@@ -37,7 +37,7 @@ from pathlib import Path
 import numpy as np
 
 from .annual import annual_from_inputs
-from .data.calendar import day_to_month, day_type, is_weekend
+from .data.calendar import bills_off_peak, day_to_month, day_type
 from .data.load_profile import load_profile
 from .data.nrel import build_instance, to_slots
 from .dynamic_programming import dp_solve, optima_census
@@ -160,7 +160,7 @@ def _annual(generation, price_for, *, capacity, rate, round_trip, export_ratio):
 
 def _day_problem(generation, price_for, day, *, capacity, rate, round_trip, export_ratio):
     leg = float(np.sqrt(round_trip))
-    month, wknd, dtype = day_to_month(day), is_weekend(day), day_type(day)
+    month, wknd, dtype = day_to_month(day), bills_off_peak(day), day_type(day)
     return build_instance(
         to_slots(generation, day, 24),
         to_slots(load_profile(month, dtype), day=0, num_slots=24),
@@ -249,10 +249,10 @@ def show_year(result, *, capacity, rate, round_trip, export_ratio) -> None:
             # Signpost, because a reader arrives here holding a different number.
             # The defaults are lossless and this figure is right for them, but the
             # README and the write-ups lead with the loss-adjusted one, and landing
-            # on 25 after reading 28 looks like a discrepancy unless it is named.
+            # on 26 after reading 30 looks like a discrepancy unless it is named.
             print(f"           These are the library's LOSSLESS defaults. Elsewhere the "
-                  f"headline is the\n           loss-adjusted figure — ~28 years at a 0.90 "
-                  f"round trip, bracketed [23.6, 28.4]\n           across the export credit. "
+                  f"headline is the\n           loss-adjusted figure — ~30 years at a 0.90 "
+                  f"round trip, bracketed [24.2, 29.6]\n           across the export credit. "
                   f"Reproduce it with --round-trip 0.90.")
 
 

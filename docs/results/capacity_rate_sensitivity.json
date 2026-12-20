@@ -458,102 +458,102 @@
  ],
  "annual": {
   "round_trip_efficiency": 0.9,
-  "battery_savings_lossless": 455.72,
-  "battery_savings_2kw": 404.28,
-  "battery_savings_2p5kw": 505.35,
-  "rate_upgrade_gain": 101.07,
+  "battery_savings_lossless": 438.34,
+  "battery_savings_2kw": 388.86,
+  "battery_savings_2p5kw": 486.08,
+  "rate_upgrade_gain": 97.22,
   "capacity_upgrade_gain": 0.0,
   "warranty_years": 10,
   "payback": [
    {
     "installed_cost": 5000,
-    "years_at_2kw": 12.4,
-    "years_at_2p5kw": 9.9,
+    "years_at_2kw": 12.9,
+    "years_at_2p5kw": 10.3,
     "within_warranty": false
    },
    {
     "installed_cost": 7000,
-    "years_at_2kw": 17.3,
-    "years_at_2p5kw": 13.9,
+    "years_at_2kw": 18.0,
+    "years_at_2p5kw": 14.4,
     "within_warranty": false
    },
    {
     "installed_cost": 9000,
-    "years_at_2kw": 22.3,
-    "years_at_2p5kw": 17.8,
+    "years_at_2kw": 23.1,
+    "years_at_2p5kw": 18.5,
     "within_warranty": false
    },
    {
     "installed_cost": 11500,
-    "years_at_2kw": 28.4,
-    "years_at_2p5kw": 22.8,
+    "years_at_2kw": 29.6,
+    "years_at_2p5kw": 23.7,
     "within_warranty": false
    },
    {
     "installed_cost": 14000,
-    "years_at_2kw": 34.6,
-    "years_at_2p5kw": 27.7,
+    "years_at_2kw": 36.0,
+    "years_at_2p5kw": 28.8,
     "within_warranty": false
    }
   ],
   "by_round_trip": [
    {
     "round_trip": 1.0,
-    "battery_savings": 455.72,
+    "battery_savings": 438.34,
     "payback_years": {
-     "5000": 11.0,
-     "7000": 15.4,
-     "9000": 19.7,
-     "11500": 25.2,
-     "14000": 30.7
+     "5000": 11.4,
+     "7000": 16.0,
+     "9000": 20.5,
+     "11500": 26.2,
+     "14000": 31.9
     },
     "cheapest_within_warranty": null
    },
    {
     "round_trip": 0.95,
-    "battery_savings": 430.53,
+    "battery_savings": 414.11,
     "payback_years": {
-     "5000": 11.6,
-     "7000": 16.3,
-     "9000": 20.9,
-     "11500": 26.7,
-     "14000": 32.5
+     "5000": 12.1,
+     "7000": 16.9,
+     "9000": 21.7,
+     "11500": 27.8,
+     "14000": 33.8
     },
     "cheapest_within_warranty": null
    },
    {
     "round_trip": 0.9,
-    "battery_savings": 404.28,
+    "battery_savings": 388.86,
     "payback_years": {
-     "5000": 12.4,
-     "7000": 17.3,
-     "9000": 22.3,
-     "11500": 28.4,
-     "14000": 34.6
+     "5000": 12.9,
+     "7000": 18.0,
+     "9000": 23.1,
+     "11500": 29.6,
+     "14000": 36.0
     },
     "cheapest_within_warranty": null
    },
    {
     "round_trip": 0.85,
-    "battery_savings": 376.85,
+    "battery_savings": 362.48,
     "payback_years": {
-     "5000": 13.3,
-     "7000": 18.6,
-     "9000": 23.9,
-     "11500": 30.5,
-     "14000": 37.1
+     "5000": 13.8,
+     "7000": 19.3,
+     "9000": 24.8,
+     "11500": 31.7,
+     "14000": 38.6
     },
     "cheapest_within_warranty": null
    },
    {
     "round_trip": 0.8,
-    "battery_savings": 348.1,
+    "battery_savings": 334.83,
     "payback_years": {
-     "5000": 14.4,
-     "7000": 20.1,
-     "9000": 25.9,
-     "11500": 33.0,
-     "14000": 40.2
+     "5000": 14.9,
+     "7000": 20.9,
+     "9000": 26.9,
+     "11500": 34.3,
+     "14000": 41.8
     },
     "cheapest_within_warranty": null
    }
@@ -561,66 +561,66 @@
   "by_export_ratio": [
    {
     "export_ratio": 1.0,
-    "solar_savings": 970.61,
-    "battery_savings": 404.28,
+    "solar_savings": 969.99,
+    "battery_savings": 388.86,
     "payback_years": {
-     "5000": 12.4,
-     "7000": 17.3,
-     "9000": 22.3,
-     "11500": 28.4,
-     "14000": 34.6
+     "5000": 12.9,
+     "7000": 18.0,
+     "9000": 23.1,
+     "11500": 29.6,
+     "14000": 36.0
     },
     "cheapest_within_warranty": null
    },
    {
     "export_ratio": 0.75,
-    "solar_savings": 859.09,
-    "battery_savings": 414.96,
+    "solar_savings": 858.47,
+    "battery_savings": 400.32,
     "payback_years": {
-     "5000": 12.0,
-     "7000": 16.9,
-     "9000": 21.7,
-     "11500": 27.7,
-     "14000": 33.7
+     "5000": 12.5,
+     "7000": 17.5,
+     "9000": 22.5,
+     "11500": 28.7,
+     "14000": 35.0
     },
     "cheapest_within_warranty": null
    },
    {
     "export_ratio": 0.5,
-    "solar_savings": 747.57,
-    "battery_savings": 441.52,
+    "solar_savings": 746.95,
+    "battery_savings": 428.2,
     "payback_years": {
-     "5000": 11.3,
-     "7000": 15.9,
-     "9000": 20.4,
-     "11500": 26.0,
-     "14000": 31.7
+     "5000": 11.7,
+     "7000": 16.3,
+     "9000": 21.0,
+     "11500": 26.9,
+     "14000": 32.7
     },
     "cheapest_within_warranty": null
    },
    {
     "export_ratio": 0.25,
-    "solar_savings": 636.05,
-    "battery_savings": 469.51,
+    "solar_savings": 635.43,
+    "battery_savings": 457.51,
     "payback_years": {
-     "5000": 10.6,
-     "7000": 14.9,
-     "9000": 19.2,
-     "11500": 24.5,
-     "14000": 29.8
+     "5000": 10.9,
+     "7000": 15.3,
+     "9000": 19.7,
+     "11500": 25.1,
+     "14000": 30.6
     },
     "cheapest_within_warranty": null
    },
    {
     "export_ratio": 0.1,
-    "solar_savings": 569.14,
-    "battery_savings": 486.94,
+    "solar_savings": 568.52,
+    "battery_savings": 475.67,
     "payback_years": {
-     "5000": 10.3,
-     "7000": 14.4,
-     "9000": 18.5,
-     "11500": 23.6,
-     "14000": 28.8
+     "5000": 10.5,
+     "7000": 14.7,
+     "9000": 18.9,
+     "11500": 24.2,
+     "14000": 29.4
     },
     "cheapest_within_warranty": null
    }

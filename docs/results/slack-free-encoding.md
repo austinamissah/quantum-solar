@@ -13,9 +13,9 @@ The exact SoC encoding spends `(T−1)·b` qubits on slack. Replacing it with a
 **sound** checkpoint encoding — one whose zero-penalty assignments are provably
 feasible — removes most of that, and the removal is close to free:
 
-- **`cp5band` captures the entire $455.72/yr battery value at 52 qubits against
+- **`cp5band` captures the entire $438.34/yr battery value at 52 qubits against
   the exact encoding's 117.** Halving the qubit count costs nothing; going fully
-  slack-free (48 qubits) costs $113.93/yr, so the last four qubits are the
+  slack-free (48 qubits) costs $109.58/yr, so the last four qubits are the
   expensive ones.
 - **At T=3, like-for-like: ideal optimal mass 0.00013 → 0.0453 (349×), and 133 →
   54 transpiled two-qubit gates**, at 6 qubits instead of 10.
@@ -25,15 +25,15 @@ feasible — removes most of that, and the removal is close to free:
   in device degradation, pooled **[+0.0075, +0.1285]**, with run-to-run variation
   of the same order as the effect.
 
-Annual dollars (Golden CO, real 365-day instance, battery worth $455.72/yr):
+Annual dollars (Golden CO, real 365-day instance, battery worth $438.34/yr):
 
 | encoding | qubits | lost $/yr | lost % | infeasible days |
 |---|---:|---:|---:|---:|
 | exact | 117 | 0.00 | 0.00 | 0 |
 | **cp5band** | **52** | **0.00** | **0.00** | 0 |
-| cp5 | 48 | 113.93 | 25.00 | 0 |
+| cp5 | 48 | 109.58 | 25.00 | 0 |
 | cp3band | 62 | 0.00 | 0.00 | 0 |
-| cp3 | 48 | 341.79 | 75.00 | 0 |
+| cp3 | 48 | 328.75 | 75.00 | 0 |
 | none | 48 | — | — | **329** (bill invalid) |
 
 ---
@@ -76,17 +76,17 @@ daily bill by a different route. Here the bound reads `2 ≤ 2`, so `k=5` is exa
 > of charges and discharges returns to a pin within three slots. See
 > `docs/ARCHITECTURE.md` on `soc_quantum`.
 
-The $113.93 that `cp5` loses is the same figure the rate upgrade earns in
+The $109.58 that `cp5` loses is the same figure the rate upgrade earns in
 [`capacity-rate-sensitivity.md`](capacity-rate-sensitivity.md), to the cent, and it
 is **not** a transcription between the two documents. Annual value is exactly
-linear in delivered peak energy below the knee, at $56.9646/yr per kWh/day, so any
-change worth 2 kWh/day of peak throughput comes to $113.93 — and both of these are.
+linear in delivered peak energy below the knee, at $54.7925/yr per kWh/day, so any
+change worth 2 kWh/day of peak throughput comes to $109.58 — and both of these are.
 `cp5` delivers 6 of the instance's 8 useful kWh/day; a 2 → 2.5 kW inverter takes it
 from 8 to 10. Same constant, opposite signs, different code paths.
 
 One thing the synthetic study could not have shown: the real battery (10 kWh @
 2 kWh/slot) has a looser sound ceiling than the synthetic Q=3 family (k ≤ 5 vs 3),
-worth **$228/yr**. Capacity makes `Checkpoint` *less* conservative for free — the
+worth **$219/yr**. Capacity makes `Checkpoint` *less* conservative for free — the
 opposite of how the exact encoding scales. The other, a prediction that failed, is
 under [Our own predictions that were wrong](#our-own-predictions-that-were-wrong).
 

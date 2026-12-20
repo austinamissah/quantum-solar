@@ -30,7 +30,7 @@ from typing import Iterable
 
 import numpy as np
 
-from .data.calendar import day_to_month, day_type, is_weekend
+from .data.calendar import bills_off_peak, day_to_month, day_type
 from .data.load_profile import load_profile
 from .data.nrel import (
     DEFAULT_CACHE,
@@ -182,7 +182,7 @@ def annual_from_inputs(
     results: list[DayResult] = []
     for day in days:
         month = day_to_month(day)
-        weekend = is_weekend(day)
+        weekend = bills_off_peak(day)
         dtype = day_type(day)
 
         generation = to_slots(hourly_generation, day, _NUM_SLOTS)

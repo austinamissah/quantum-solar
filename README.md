@@ -3,10 +3,10 @@
 [![tests](https://github.com/austinamissah/quantum-solar/actions/workflows/tests.yml/badge.svg)](https://github.com/austinamissah/quantum-solar/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22105805.svg)](https://doi.org/10.5281/zenodo.22105805)
 
-A home battery in Golden, Colorado saves $456 a year under Xcel's Colorado RE-TOU rates in
+A home battery in Golden, Colorado saves $438 a year under Xcel's Colorado RE-TOU rates in
 effect through December 2026, and that number has a closed form: 8 kWh of peak-hour
-discharge, times each season's peak/off-peak price spread, summed over the year's 261
-weekdays. I built an exact classical optimizer to confirm it on all 365 days.
+discharge, times each season's peak/off-peak price spread, summed over the year's 251
+non-holiday weekdays. I built an exact classical optimizer to confirm it on all 365 days.
 The quantum half asked two questions: is the QUBO encoding of this problem
 correct (proved sound, and checked against exhaustive enumeration at 2 to 4
 slots and the exact DP at every size), and can the circuit run on today's
@@ -44,19 +44,19 @@ RE-TOU tariff, all 365 days solved exactly:
 
 | Counterfactual | Annual bill |
 | --- | --- |
-| No system (`price × load`) | **$1747.83** |
-| Solar only (battery idle, `price × (load − generation)`) | **$777.22** |
-| Solar + optimal battery | **$321.50** |
+| No system (`price × load`) | **$1734.55** |
+| Solar only (battery idle, `price × (load − generation)`) | **$764.56** |
+| Solar + optimal battery | **$326.22** |
 
-- **Solar saves ≈ $970.61/yr**, a figure that rests on net metering: at a quarter
-  of retail export credit it falls to **$636.05/yr**.
-- **The battery alone saves ≈ $455.72/yr**, lossless and net-metered; at a
-  realistic **0.90 AC round trip** it is **$404.28/yr**. The two legs move in
+- **Solar saves ≈ $969.99/yr**, a figure that rests on net metering: at a quarter
+  of retail export credit it falls to **$635.43/yr**.
+- **The battery alone saves ≈ $438.34/yr**, lossless and net-metered; at a
+  realistic **0.90 AC round trip** it is **$388.86/yr**. The two legs move in
   opposite directions under a worse export credit, so they are never summed.
 - **Rate is the axis that pays**:
   `saving = min(capacity_kWh, rate_kW × peak_hours) × price_spread`.
 - **It does not pay back.** At a 0.90 round trip a ~$11,500 install pays back in
-  **~28 years** against a ~10-year warranty, **[23.6, 28.4] years** across the
+  **~30 years** against a ~10-year warranty, **[24.2, 29.6] years** across the
   export-credit range. Backup and resilience are not priced here.
 
 The sweeps, the tariff snapshot and its caveats are in

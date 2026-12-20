@@ -142,5 +142,5 @@ ruling drift out was in fact consistent with it.
 ## Standing results, unaffected
 
 The classical findings do not depend on any of this: `cp5band` capturing the full
-$455.72/yr at 52 qubits against 117, the 349x ideal-mass improvement at T=3, and
+$438.34/yr at 52 qubits against 117, the 349x ideal-mass improvement at T=3, and
 the α\* = span/penalty rule.

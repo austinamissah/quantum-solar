@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np
 
 from ..problem import BatteryProblem
-from .calendar import day_to_month, day_type, is_weekend
+from .calendar import bills_off_peak, day_to_month, day_type
 from .config import NLR_BASE, nrel_api_key
 from .load_profile import load_profile
 
@@ -147,11 +147,10 @@ def fetch_urdb_tou(
     arbitrage — the annual loop reads it explicitly rather than assuming weekdays
     year-round (see ``annual``).
 
-    Holidays: URDB encodes only weekday/weekend schedules — there is no holiday
-    schedule field, so US federal holidays are billed here as ordinary weekdays.
-    Under this tariff most holidays actually bill off-peak like weekends, and
-    ResStock's weekday load aggregate likewise folds holidays into weekdays; both
-    are a known v1 limitation, not modeled separately.
+    Holidays: URDB encodes only weekday/weekend schedules, with no holiday field.
+    The tariff bills its own holiday list off-peak, so callers pass ``weekend=True``
+    for those days (``calendar.bills_off_peak``). ResStock's weekday load aggregate
+    folds holidays into weekdays, and the load side is left that way.
 
     URDB rates are *all-in* per-kWh prices (energy plus delivery, riders, and
     adjustments), so they exceed a utility's published energy-only charge — e.g.
@@ -295,7 +294,7 @@ def load_nrel_instance(
     # disagree on season or day type. price_month is an escape hatch for the price
     # month only.
     month = day_to_month(day) if price_month is None else price_month
-    weekend = is_weekend(day)
+    weekend = bills_off_peak(day)
 
     hourly = fetch_pvwatts(lat, lon, system_kw, cache_dir=cache_dir, api_key=api_key)
     generation = to_slots(hourly, day, num_slots)

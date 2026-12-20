@@ -36,6 +36,7 @@ import numpy as np  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from quantum_solar.annual import annual_from_inputs  # noqa: E402
 from quantum_solar.data import load_profile  # noqa: E402
+from quantum_solar.data.calendar import bills_off_peak  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SNAP = ROOT / "docs" / "figures" / "annual_golden_co.json"
@@ -66,13 +67,14 @@ def per_month_weekday_mean(result):
 
     Weekday-only so the curve isolates the price-spread (season) signal: every
     weekday in a season shares one schedule, so a correct mapping yields a flat
-    plateau. Including weekends would fold in each month's weekend count (a real
-    calendar effect) and blur that diagnostic. Weekends are $0 (flat off-peak).
+    plateau. Including weekends and tariff holidays would fold in each month's count
+    of them (a real calendar effect) and blur that diagnostic. Both are $0 (flat
+    off-peak).
     """
     total = np.zeros(12)
     ndays = np.zeros(12)
     for r in result.days:
-        if r.day_type == "weekday":
+        if not bills_off_peak(r.day):
             total[r.month] += r.battery_savings
             ndays[r.month] += 1
     return total / ndays
