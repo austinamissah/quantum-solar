@@ -476,7 +476,7 @@ def test_the_post_hoc_note_quotes_the_computed_measures():
              for m, d in (("hellinger", 4), ("cross_entropy", 3), ("top8", 3)) for job in MEASURES]
     assert (f"Hellinger fidelity ({cells[0]}, then {cells[1]}) favor RZZ, while linear cross-entropy "
             f"fidelity ({cells[2]}, then {cells[3]}) and mass on the ideal's eight likeliest states "
-            f"({cells[4]}, then {cells[5]}) favor `cz`, as does mean energy narrowly.") in WFLAT
+            f"({cells[4]}, then {cells[5]}) favor `cz`.") in WFLAT
     assert "**Post hoc: which arm is better at reps=2 depends on the measure.**" in WFLAT
     assert "The registered verdict is unchanged." in WFLAT
 
@@ -484,7 +484,7 @@ def test_the_post_hoc_note_quotes_the_computed_measures():
 def test_the_directions_the_note_states_hold_in_both_jobs():
     for job in MEASURES:
         assert [favors(job, 2, m) for m in ("tvd", "hellinger")] == ["rzz", "rzz"]
-        assert [favors(job, 2, m) for m in ("cross_entropy", "top8", "energy")] == ["cz"] * 3
+        assert [favors(job, 2, m) for m in ("cross_entropy", "top8")] == ["cz"] * 2
         assert {favors(job, 1, m) for m in BETTER} == {"rzz"}
     # feasible mass at reps=2 is left out of the note because the jobs disagree on it
     assert [favors(job, 2, "feasible") for job in MEASURES] == ["cz", "rzz"]

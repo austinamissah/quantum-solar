@@ -47,5 +47,5 @@ overlap. Here the `cz` arm did rise with gate count, 0.2754 to 0.3092.
 **Post hoc: which arm is better at reps=2 depends on the measure.** In both jobs TVD and
 Hellinger fidelity (0.9676 against 0.9617, then 0.9648 against 0.9541) favor RZZ, while linear
 cross-entropy fidelity (0.855 against 0.893, then 0.886 against 0.936) and mass on the ideal's
-eight likeliest states (0.469 against 0.492, then 0.480 against 0.506) favor `cz`, as does mean
-energy narrowly. At reps=1 every measure favors RZZ. The registered verdict is unchanged.
+eight likeliest states (0.469 against 0.492, then 0.480 against 0.506) favor `cz`. At reps=1
+every measure favors RZZ. The registered verdict is unchanged.
