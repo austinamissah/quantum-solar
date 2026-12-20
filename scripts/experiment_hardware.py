@@ -570,8 +570,37 @@ def _two_qubit_infidelity(circuit, target):
     return 1.0 - float(np.prod([1.0 - e for e in errors]))
 
 
-def compile_fractional(records, backend):
-    """Compile each (reps, basis) once, all on the reps=1 cz arm's layout.
+_REGISTERED_FIELDS = ("reps", "basis", "two_qubit_gates", "rzz", "cz", "depth")
+
+
+def fractional_mismatches(layout, summary, registered):
+    """Where the day's compilation differs from the registered dry-run record.
+
+    Compares the layout and, per arm, the gate counts and depth. The reported
+    infidelity is left out on purpose: it moves with every calibration and is not
+    part of what was registered. An empty list means the circuits are the
+    registered ones.
+    """
+    problems = []
+    if list(layout) != list(registered["layout"]):
+        problems.append(f"layout {list(layout)} != registered {registered['layout']}")
+    want = {(a["reps"], a["basis"]): a for a in registered["arms"]}
+    got = {(a["reps"], a["basis"]): a for a in summary}
+    if set(got) != set(want):
+        problems.append(f"arms {sorted(got)} != registered {sorted(want)}")
+    for key in sorted(set(got) & set(want)):
+        for field in _REGISTERED_FIELDS:
+            if got[key][field] != want[key][field]:
+                problems.append(f"reps={key[0]} {key[1]}: {field} {got[key][field]} "
+                                f"!= registered {want[key][field]}")
+    return problems
+
+
+def compile_fractional(records, backend, layout=None):
+    """Compile each (reps, basis) once, all on one layout.
+
+    ``layout`` is the registered six qubits; ``None`` lets the compiler choose on
+    the reps=1 cz arm, which is how the dry-run record was first made.
 
     The arms of a pair differ in the two-qubit basis and nothing else: arm B's
     target is arm A's plus ``rzz``. Enabling fractional gates also offers
@@ -594,7 +623,7 @@ def compile_fractional(records, backend):
 
     targets = {"cz": restricted(_FRACTIONAL_KEEP),
                "cz+rzz": restricted(_FRACTIONAL_KEEP + ("rzz",))}
-    compiled, layout = {}, None
+    compiled = {}
     keys = sorted({(r["reps"], r["basis"]) for r in records},
                   key=lambda k: (k[0], FRACTIONAL_BASES.index(k[1])))   # reps=1 cz first
     for reps, basis in keys:
@@ -689,7 +718,19 @@ def run_submit(*, backend_name=None, include_stretch=False, yes_spend_qpu=False,
     circuits, labels, shot_counts = [], [], []
     fractional_summary = fractional_layout = None
     if cfg.get("fractional"):
-        by_arm, fractional_layout, fractional_summary = compile_fractional(records, backend)
+        # The qubits are the registered ones, never chosen again on the day: the
+        # compiler's choice follows the calibration, and a different six would be
+        # a different experiment from the one the plan describes.
+        registered = (json.loads(cfg["dryrun"].read_text())
+                      if cfg["dryrun"].exists() else None)
+        by_arm, fractional_layout, fractional_summary = compile_fractional(
+            records, backend, layout=registered and registered["layout"])
+        if registered is not None:
+            problems = fractional_mismatches(fractional_layout, fractional_summary, registered)
+            if problems:
+                raise SystemExit(
+                    "REFUSING: today's compilation is not the registered one "
+                    f"({cfg['dryrun'].name}):\n  " + "\n  ".join(problems))
         for r in records:
             key = (r["T"], r["seed"], r["reps"], r.get("encoding", "exact"),
                    r.get("alpha", 1.0), r["basis"])
@@ -743,6 +784,9 @@ def run_submit(*, backend_name=None, include_stretch=False, yes_spend_qpu=False,
             }, indent=2) + "\n")
             print(f"wrote dry-run record -> {dryrun_path}")
 
+    if cfg.get("fractional") and registered is None and yes_spend_qpu:
+        raise SystemExit("REFUSING: no registered dry-run record existed before this "
+                         "call, so there was nothing to check the circuits against.")
     if not yes_spend_qpu:
         print("DRY RUN — no QPU spent. Pass --yes-spend-qpu to submit.", flush=True)
         return

@@ -127,3 +127,40 @@ def test_the_scoring_sentences_are_in_the_plan():
         "**`ibm_marrakesh` is not included.**",
     ):
         assert sentence in FLAT, sentence
+
+
+# --- the day's compilation against the registered record -----------------------
+
+def test_the_registered_record_matches_itself():
+    assert eh.fractional_mismatches(DRYRUN["layout"], DRYRUN["arms"], DRYRUN) == []
+
+
+def test_a_new_calibration_alone_is_not_a_mismatch():
+    drifted = [{**a, "two_qubit_infidelity": a["two_qubit_infidelity"] * 1.5}
+               for a in DRYRUN["arms"]]
+    assert eh.fractional_mismatches(DRYRUN["layout"], drifted, DRYRUN) == []
+
+
+@pytest.mark.parametrize("field", ["two_qubit_gates", "rzz", "cz", "depth"])
+def test_a_changed_circuit_is_a_mismatch(field):
+    moved = [dict(a) for a in DRYRUN["arms"]]
+    moved[-1][field] += 1
+    assert any(field in p for p in eh.fractional_mismatches(DRYRUN["layout"], moved, DRYRUN))
+
+
+def test_other_qubits_or_a_missing_arm_is_a_mismatch():
+    other = [q + 1 for q in DRYRUN["layout"]]
+    assert any("layout" in p for p in eh.fractional_mismatches(other, DRYRUN["arms"], DRYRUN))
+    assert any("arms" in p for p in
+               eh.fractional_mismatches(DRYRUN["layout"], DRYRUN["arms"][:-1], DRYRUN))
+
+
+def test_submit_pins_the_registered_qubits_and_refuses_on_a_mismatch():
+    """The submit path reads the record, passes its layout, and raises before any job."""
+    import inspect
+    source = inspect.getsource(eh.run_submit)
+    assert 'layout=registered and registered["layout"]' in source
+    assert source.index("fractional_mismatches(") < source.index("sampler.run(")
+    assert source.index("no registered dry-run record") < source.index("sampler.run(")
+    assert "**Amended 2026-12-20, before submission.**" in FLAT
+

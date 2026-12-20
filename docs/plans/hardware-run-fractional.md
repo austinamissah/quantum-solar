@@ -108,3 +108,8 @@ saving shrinks and then reverses.
 A positive gap shows that compiling with fractional gates helps net. By itself it
 does not show that one `rzz` is as clean as one `cz`, because the arms differ in
 gate count and depth.
+
+> **Amended 2026-12-20, before submission.** The six qubits are pinned to the ones
+> in the dry-run record instead of being chosen again on the day, and `submit`
+> refuses if the day's compilation differs from that record in layout, gate counts
+> or depth. Reported errors are not compared; they move with every calibration.
