@@ -142,6 +142,45 @@ def test_annual_table_qubit_count(name, row):
     assert published == decision_bits + encoding.aux_bits(problem)
 
 
+def none_infeasible_days() -> int:
+    """Days on which the exact search returns an infeasible optimum with no SoC penalty.
+
+    Recomputed over the committed 365-day snapshot, as `scripts/annual_encoding_cost.py`
+    does. The count depends on how the search breaks cost ties, which is why the
+    document's dated correction exists and why it is pinned here.
+    """
+    from quantum_solar import Encoding, default_weights
+    from quantum_solar.annual import annual_from_inputs
+    from quantum_solar.data import load_profile, price_to_slots
+    from quantum_solar.qubo_search import qubo_min_exact
+
+    snap = json.loads((ROOT / "docs" / "figures" / "annual_golden_co.json").read_text())
+    weekday, weekend = snap["price_weekday"], snap["price_weekend"]
+    year = annual_from_inputs(
+        np.asarray(snap["generation"], dtype=float),
+        lambda month, off_peak: price_to_slots(
+            np.asarray((weekend if off_peak else weekday)[month], dtype=float), 24),
+        load_profile,
+        solver=lambda p: qubo_min_exact(p, default_weights(p), Encoding.NONE),
+        capacity=float(snap["capacity"]), charge_energy=float(snap["charge_energy"]),
+    )
+    return sum(not day.feasible for day in year.days)
+
+
+def test_the_none_row_correction_is_arithmetic():
+    """"read 329 ... every day but the 36 summer weekend days ... all 365"."""
+    from quantum_solar.data.calendar import day_to_month, is_weekend
+
+    old, spared, now = (
+        int(g) for g in re.search(
+            r"`none` row read \*\*(\d+)\*\* until now\..*?every day but the (\d+) summer "
+            r"weekend days.*?has been all (\d+) since", FLAT).groups()
+    )
+    summer_weekends = sum(is_weekend(d) and day_to_month(d) in (5, 6, 7, 8) for d in range(365))
+    assert spared == summer_weekends and old == 365 - spared
+    assert now == none_infeasible_days() == 365
+
+
 @pytest.mark.parametrize("name,row", ANNUAL_ROWS, ids=[n for n, _ in ANNUAL_ROWS])
 def test_annual_table_loss_columns(name, row):
     """Lost dollars against the constant, and lost percent against the baseline.
@@ -155,7 +194,7 @@ def test_annual_table_loss_columns(name, row):
         # This row reports no loss at all: with the constraint dropped the bill is
         # not a worse bill, it is not a bill. Printing 0.00 here would be a lie.
         assert lost is None and percent is None, "the invalid row must print dashes"
-        assert int(numbers(row[4])[0]) <= 365, "infeasible days cannot exceed the year"
+        assert int(numbers(row[4])[0]) == none_infeasible_days(), "the `none` row's count"
         return
 
     assert percent is not None
