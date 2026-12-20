@@ -75,7 +75,7 @@ inside the achieved interval at each depth.
 
 **UNRESOLVED counts against the prediction** because the run is sized to see the
 smaller estimate. Simulating this rule with the replicate spread measured on
-`ibm_fez` (device sd 0.01743), RZZ BETTER is returned in 99% of runs if reported-error
+`ibm_fez` (device sd 0.01743), RZZ BETTER is returned in over 99% of runs if reported-error
 is right, 97% if the device spread is 1.4 times larger, and 82% if it is twice as
 large; with no true gap it is returned 2.5% of the time. At ten replicates per arm
 the same figure was 83%, and the reps=1 pair alone would return it about one time in
