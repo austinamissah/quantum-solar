@@ -219,8 +219,14 @@ assumption at all**. Payback at $11,500 is bracketed in **[24.2, 29.6] years**
 across the whole plausible range, against a 10-year warranty. Every remaining
 uncertainty has been swept, and none of it reaches the bar.
 
-The export credit is jurisdiction-specific and cannot be verified from the committed
-snapshot, which is why it is swept end to end rather than assumed.
+The export credit is the one input a reader is most likely to argue with — it is
+jurisdiction-specific and cannot be verified from the committed snapshot — so it is
+swept end to end rather than assumed. Every point on the sweep clears the warranty
+line, so **the conclusion does not depend on which assumption you believe**. Note
+the direction: the *pessimistic* end gives the *shorter* payback, because a worse
+export credit hands the battery self-consumption value on top of arbitrage. That is
+why this is a bracket rather than a point estimate, and why the solar and battery
+legs must never be summed.
 
 ### The conclusion
 
@@ -280,7 +286,11 @@ bill, $104.91 to $109.92 at 601 kWh. Those rates **take effect at the end of
 December 2026**, so the figures here use the RE-TOU rates in effect through
 December 2026, and the URDB label pins the version tested against. Weekends and tariff
 holidays contribute **$0** battery savings: both bill flat off-peak, so there is no
-spread to arbitrage. Holiday load still uses the weekday profile.
+spread to arbitrage. Holiday load still uses the weekday profile. Against the base
+energy charges on the tariff's Sheet No. 33B, three of the four snapshot prices are
+**1.791** times the base and summer off-peak is **1.766** times; at 1.791 it would be
+$0.1412 rather than $0.13926, worth about **$1.30** a year less battery value, a
+difference that is unexplained and was not pursued.
 
 **Losses are modeled; one optimistic assumption remains**
 (see [`../ARCHITECTURE.md`](../ARCHITECTURE.md)):

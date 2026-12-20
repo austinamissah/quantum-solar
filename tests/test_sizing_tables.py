@@ -547,3 +547,46 @@ def test_the_repeated_figure_is_flagged_as_an_identity():
     assert {a > 0 for _, a in sharing} == {True, False}, "the two must have opposite signs"
     assert len({abs(d) for d, _ in sharing}) == 1, "and must move the same throughput"
     assert f"The repeated ${to_the_cent(figure)} is an identity" in FLAT
+
+
+# --- the snapshot prices against the tariff's base charges -------------------------
+
+#: Schedule RE-TOU base energy charges, $/kWh: Colo. PUC No. 8 Electric, Seventh
+#: Revised Sheet No. 33B, effective 2025-11-01. An outside fact, so it is cited here
+#: and not derivable from anything in the repository.
+BASE_CHARGES = {
+    ("summer", "on"): 0.21277, ("summer", "off"): 0.07884,
+    ("winter", "on"): 0.18331, ("winter", "off"): 0.06792,
+}
+
+
+def test_the_snapshot_to_base_multiplier_sentence():
+    """"three of the four ... 1.791 ... summer off-peak is 1.766 ... $0.1412 ... $1.30"."""
+    from quantum_solar.data.calendar import bills_off_peak, day_to_month
+
+    snap = json.loads((ROOT / "docs" / "figures" / "annual_golden_co.json").read_text())
+    weekday = snap["price_weekday"]
+    snapshot = {
+        ("summer", "on"): max(weekday[6]), ("summer", "off"): min(weekday[6]),
+        ("winter", "on"): max(weekday[0]), ("winter", "off"): min(weekday[0]),
+    }
+    ratio = {k: snapshot[k] / BASE_CHARGES[k] for k in snapshot}
+    common, odd, implied, yearly = (
+        float(g) for g in re.search(
+            r"prices are \*\*([\d.]+)\*\* times the base and summer off-peak is "
+            r"\*\*([\d.]+)\*\* times; at [\d.]+ it would be \$([\d.]+) rather than "
+            r"\$0\.13926, worth about \*\*\$([\d.]+)\*\* a year", FLAT).groups()
+    )
+    others = [v for k, v in ratio.items() if k != ("summer", "off")]
+    assert all(f"{v:.3f}" == f"{common:.3f}" for v in others)
+    assert f"{ratio['summer', 'off']:.3f}" == f"{odd:.3f}"
+    assert f"{snapshot['summer', 'off']:.5f}" == "0.13926"
+    at_common = BASE_CHARGES["summer", "off"] * common
+    assert f"{at_common:.4f}" == f"{implied:.4f}"
+
+    summer_on_peak_days = sum(
+        not bills_off_peak(d) and day_to_month(d) in (5, 6, 7, 8) for d in range(365))
+    useful_kwh = 8  # delivered per on-peak day at 10 kWh / 2 kW
+    cost = summer_on_peak_days * useful_kwh * (at_common - snapshot["summer", "off"])
+    assert abs(cost - yearly) < 0.05
+
