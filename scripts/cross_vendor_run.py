@@ -18,7 +18,9 @@ pass the cap, or if ten jobs are already active. Credentials are read from
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import math
 import re
 import statistics
 import sys
@@ -238,6 +240,164 @@ CONTROL_QASM = {
 }
 
 
+# --- the rounded circuit (plan amendment of 2026-12-20) -----------------------------
+
+#: Quantum Inspire's server rounds x, y and z rotation angles to the nearest 5 degrees.
+ANGLE_STEP = math.pi / 36
+#: Tuna-9 as the platform published it on 2026-12-20, and the six qubits registered for
+#: this run: connected, and clear of Q3 and Q7, which the vendor flags as degraded.
+TUNA9_EDGES = [(0, 1), (0, 2), (1, 3), (1, 4), (2, 4), (2, 5), (3, 6), (4, 6), (4, 7), (5, 7),
+               (6, 8), (7, 8)]
+TUNA9_QUBITS = [0, 1, 2, 4, 6, 8]
+IBM_ROUNDED = RESULTS / "cross_vendor_ibm_rounded.qpy"
+
+
+def logical_circuit():
+    """T3/cp3 reps=1 at the registered angles, as rzz, rz, rx and h, measured."""
+    from qiskit import transpile
+
+    record = next(r for r in json.loads(eh.PLANS["fractional"]["params"].read_text())
+                  if r["reps"] == 1 and r.get("replicate", 1) == 1)
+    _, _, ansatz = eh.build_from_record(record)
+    circuit = ansatz.assign_parameters(record["params"])
+    circuit.measure_all()
+    return transpile(circuit, basis_gates=["rzz", "rz", "rx", "h"], optimization_level=0)
+
+
+def off_grid(circuit) -> int:
+    """Rotations whose angle is not a multiple of 5 degrees."""
+    return sum(1 for inst in circuit.data if inst.operation.params
+               and abs(float(inst.operation.params[0]) / ANGLE_STEP
+                       - round(float(inst.operation.params[0]) / ANGLE_STEP)) > 1e-7)
+
+
+def rounded_circuit():
+    """The registered circuit with every rotation angle rounded to the 5-degree grid."""
+    source = logical_circuit()
+    out = source.copy_empty_like()
+    for inst in source.data:
+        op = inst.operation
+        if op.params:
+            op = type(op)(round(float(op.params[0]) / ANGLE_STEP) * ANGLE_STEP)
+        out.append(op, inst.qubits, inst.clbits)
+    return out
+
+
+def outcome_probabilities(circuit):
+    """Exact probabilities over the classical bits of a measured circuit of any width."""
+    import numpy as np
+    from qiskit import QuantumCircuit
+    from qiskit.quantum_info import Statevector
+
+    used = sorted({circuit.find_bit(q).index for inst in circuit.data
+                   if inst.operation.name != "barrier" for q in inst.qubits})
+    where = {q: i for i, q in enumerate(used)}
+    small, clbit_of = QuantumCircuit(len(used)), {}
+    for inst in circuit.data:
+        index = [where[circuit.find_bit(q).index] for q in inst.qubits]
+        if inst.operation.name == "measure":
+            clbit_of[index[0]] = circuit.find_bit(inst.clbits[0]).index
+        elif inst.operation.name != "barrier":
+            small.append(inst.operation, index)
+    by_qubit = Statevector(small).probabilities()
+    out = np.zeros(2 ** len(clbit_of))
+    for state, value in enumerate(by_qubit):
+        target = 0
+        for qubit, clbit in clbit_of.items():
+            if state >> qubit & 1:
+                target |= 1 << clbit
+        out[target] += value
+    return out
+
+
+def tuna9_compile(seed: int):
+    """The rounded circuit on the six Tuna-9 qubits with every rotation left on the grid.
+
+    Routing is the compiler's at level 3. The translation to ``cz`` is done gate by
+    gate, because the compiler's own resynthesis reaches fewer gates only by leaving
+    angles off the grid, which the server would then round. A swap is merged with an
+    interaction on its pair that commutes up to it: three ``cz`` in place of five.
+    """
+    from qiskit import transpile
+    from qiskit.circuit.library import CZGate, HGate
+    from qiskit.converters import circuit_to_dag
+    from qiskit.transpiler import CouplingMap, PassManager
+    from qiskit.transpiler.passes import InverseCancellation
+
+    index = {q: i for i, q in enumerate(TUNA9_QUBITS)}
+    coupling = CouplingMap([[index[a], index[b]] for a, b in TUNA9_EDGES
+                            if a in index and b in index])
+    coupling.make_symmetric()
+    routed = transpile(rounded_circuit(), basis_gates=["rzz", "rz", "rx", "h", "swap"],
+                       coupling_map=coupling, optimization_level=3, seed_transpiler=seed)
+    nodes = list(circuit_to_dag(routed).topological_op_nodes())
+    wires = {q: [n for n in nodes if q in n.qargs] for q in routed.qubits}
+    merged = {}
+
+    def diagonal_behind(node, qubit):
+        wire, found = wires[qubit], []
+        at = wire.index(node) - 1
+        while at >= 0 and wire[at].op.name in ("rzz", "rz") and wire[at] not in merged.values():
+            found.append(wire[at])
+            at -= 1
+        return found
+
+    for node in nodes:
+        if node.op.name == "swap":
+            a, b = node.qargs
+            on_b = diagonal_behind(node, b)
+            for candidate in diagonal_behind(node, a):
+                if candidate.op.name == "rzz" and set(candidate.qargs) == {a, b} and candidate in on_b:
+                    merged[node] = candidate
+                    break
+    out = routed.copy_empty_like()
+
+    def cx(control, target):
+        out.h(target)
+        out.cz(control, target)
+        out.h(target)
+
+    for node in nodes:
+        if node in merged.values():
+            continue
+        if node in merged:
+            a, b = node.qargs
+            cx(a, b), out.rz(merged[node].op.params[0], b), cx(b, a), cx(a, b)
+        elif node.op.name == "rzz":
+            a, b = node.qargs
+            cx(a, b), out.rz(node.op.params[0], b), cx(a, b)
+        elif node.op.name == "swap":
+            a, b = node.qargs
+            cx(a, b), cx(b, a), cx(a, b)
+        else:
+            out.append(node.op, node.qargs, node.cargs)
+    cancel = PassManager([InverseCancellation([HGate(), CZGate()])])
+    return cancel.run(cancel.run(out))
+
+
+def tuna9_circuit():
+    """(circuit, seed): the fewest ``cz`` over the plan's 20 seeds, lowest seed on ties."""
+    best = min(((tuna9_compile(seed).num_nonlocal_gates(), seed) for seed in COMPILE_SEEDS))
+    return tuna9_compile(best[1]), best[1]
+
+
+def run_ibm_rounded() -> None:
+    """Compile the rounded circuit for ``ibm_kingston`` as the registered arm was, and save it.
+
+    Reads the device's target from IBM; submits nothing and uses no QPU time.
+    """
+    from qiskit_ibm_runtime import QiskitRuntimeService
+
+    registered = json.loads(eh.PLANS["fractional"]["dryrun"].read_text())
+    backend = QiskitRuntimeService().backend(registered["backend"], use_fractional_gates=True)
+    record = {"reps": 1, "basis": "cz+rzz"}
+    compiled, layout, summary = eh.compile_fractional([record], backend, registered["layout"],
+                                                      circuit=rounded_circuit())
+    eh.save_circuits([compiled[1, "cz+rzz"]], IBM_ROUNDED)
+    print(f"layout {layout}; {summary[0]}")
+    print(f"sha256 {hashlib.sha256(IBM_ROUNDED.read_bytes()).hexdigest()}")
+
+
 # --- targets and the local compile ------------------------------------------------
 
 def run_targets() -> None:
@@ -452,7 +612,7 @@ def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Pat
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["targets", "compile", *STAGE_MACHINES])
+    parser.add_argument("stage", choices=["targets", "compile", "ibm-rounded", *STAGE_MACHINES])
     parser.add_argument("--machine", action="append", choices=list(SHORT_CODE))
     parser.add_argument("--quote", action="store_true")
     parser.add_argument("--yes-spend-money", action="store_true")
@@ -464,6 +624,8 @@ def main() -> None:
         return run_targets()
     if args.stage == "compile":
         return run_compile()
+    if args.stage == "ibm-rounded":
+        return run_ibm_rounded()
     if args.withdraw:
         if not args.machine or len(args.machine) != 1:
             raise SystemExit("--withdraw needs exactly one --machine")

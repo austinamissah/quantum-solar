@@ -710,11 +710,13 @@ def save_circuits(circuits, path):
         qpy.dump(list(circuits), handle)
 
 
-def compile_fractional(records, backend, layout=None):
+def compile_fractional(records, backend, layout=None, circuit=None):
     """Compile each (reps, basis) once, all on one layout.
 
     ``layout`` is the registered six qubits; ``None`` lets the compiler choose on
-    the reps=1 cz arm, which is how the dry-run record was first made.
+    the reps=1 cz arm, which is how the dry-run record was first made. ``circuit``,
+    a measured logical circuit, is compiled in place of the one each record builds:
+    the cross-vendor plan's rounded arm goes through these same settings that way.
 
     The arms of a pair differ in the two-qubit basis and nothing else: arm B's
     target is arm A's plus ``rzz``. Enabling fractional gates also offers
@@ -742,9 +744,12 @@ def compile_fractional(records, backend, layout=None):
                   key=lambda k: (k[0], FRACTIONAL_BASES.index(k[1])))   # reps=1 cz first
     for reps, basis in keys:
         record = next(r for r in records if (r["reps"], r["basis"]) == (reps, basis))
-        _, _, ansatz = build_from_record(record)
-        qc = ansatz.assign_parameters(record["params"])
-        qc.measure_all()
+        if circuit is None:
+            _, _, ansatz = build_from_record(record)
+            qc = ansatz.assign_parameters(record["params"])
+            qc.measure_all()
+        else:
+            qc = circuit
         isa = generate_preset_pass_manager(
             optimization_level=3, target=targets[basis], seed_transpiler=QAOA_SEED,
             initial_layout=layout).run(qc)

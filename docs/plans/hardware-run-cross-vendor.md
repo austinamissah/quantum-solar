@@ -57,3 +57,31 @@ qubits, so the known-answer circuit carries an identity gate on the four idle on
 "Standard Queue"; the script accepts only that or "Standard", at a price increase of zero.
 Six tasks then failed with "Edge component failed" on three machines, including Open Quantum's own Bell
 example sent as a control; step zero is paused pending their reply.
+
+**Amendment, 2026-12-20, before any main-arm data.** (1) **Main run, free and direct:** `ibm_kingston`,
+IQM Emerald through IQM Resonance (replacing its Open Quantum route) and Quantum Inspire Tuna-9, ten
+replicates of 998 shots each. (2) **The Open Quantum arms** stay registered and paused; each runs only if
+a control job succeeds there by 2027-01-15; otherwise not run. (3) **The rounded circuit.** Quantum
+Inspire's server rounds x, y and z rotation angles to the nearest 5°. All 27 rotation angles of the
+registered circuit are off that grid, so no decomposition avoids it. The rounded circuit is the registered
+one with those angles rounded: its ideal lies 0.0605 in normalized TVD from the registered ideal and its
+floor is 0.2227. Each machine is scored against the ideal of the circuit it was asked to run. (4) **Like
+for like:** `ibm_kingston` also runs the rounded circuit, ten replicates, in one job with its registered
+arm, the circuits alternating. Tuna-9 is compared with that arm, IQM with IBM's registered-circuit arm,
+and IBM's two scores are reported side by side as what the rounding itself changes. Five comparisons, so
+the level is 99%: ε 0.10 separates from IBM's 0.20 in 90% of runs at ten replicates, 63% at five. (5)
+**Circuits sent**, each pinned by SHA-256 in the amendment after step zero. IBM registered: the saved
+circuit, 35 two-qubit gates (23 `rzz`, 12 `cz`). IBM rounded: compiled 2026-12-20 on the same qubits with
+the same settings, 35 (26 `rzz`, 9 `cz`), SHA-256
+`560827214bf4b9d086217f77ad560245588c054995d3d9954a616ba86b554193`. Tuna-9: Q0, Q1, Q2, Q4, Q6, Q8, not Q3
+or Q7; 43 `cz` (fewest of 20 seeds; median 45), translated gate by gate so every rotation stays a multiple
+of 5°; the platform does no routing, so 43 is what runs. IQM: 20 seeds at level 3 against the calibration
+read at step zero; the candidate sent is the one with the lowest estimate by the registered formula, taken
+over each used coupler's and qubit's own figures (ties: fewest `cz`), and that estimate is IQM's in the
+prediction. Its client sends a circuit as given, with no routing. (6) Tuna-9 is INCOMPLETE without ten
+replicates by 2027-01-15. IQM credits are undefined: step zero measures what a small job deducts; IQM runs
+as many replicates, up to ten, as free credits cover; under five is INCOMPLETE. (7) **Step zero on both:**
+the chain circuit (expecting 000111), smallest allowed shots; bit order, what returns, the vendor's job
+ID. (8) **Mitigation:** IBM none; IQM set explicitly to heralding none, dynamical decoupling off, no
+active reset; Quantum Inspire has no option. (9) **Prediction**, in that amendment: IQM against IBM; none
+for Tuna-9. **Day yardstick:** `ibm_kingston` and IQM run a second day, credits permitting.
