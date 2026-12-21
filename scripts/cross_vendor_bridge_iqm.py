@@ -117,6 +117,8 @@ def handle(request: dict) -> dict:
             answer["queue_position"] = job.queue_position(refresh=True)
         except Exception:                                    # not every state has one
             answer["queue_position"] = None
+        answer["timeline"] = [{"source": str(t.source), "status": str(t.status), "timestamp": str(t.timestamp)}
+                              for t in backend.client.get_job(request["job_id"]).job_data.timeline]
         if status == "DONE" and request.get("counts", True):
             result = job.result()
             answer["counts"] = dict(result.get_counts())

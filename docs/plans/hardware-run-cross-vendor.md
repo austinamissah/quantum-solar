@@ -118,3 +118,13 @@ places grouped at random fit as well (0.41), and 12 at single random places fit 
 known-answer circuits then found no stray phase after any `CZ` (at most 6.5% wrong on 12 tests) and a
 reversed rotation sign in two `Rz` tests (0.81 and 0.96 where 0.25 and 0.00 were expected); a reversed
 sign alone is check (b)'s 0.97.
+
+**Note, 2026-12-21, before IQM's main arm: the calibration set changed, and the selection was repeated.**
+Emerald's set is now `05f355b0`, not `c888a132`. The same rule over 200 seeds gives seed 135, 42 `cz`
+on the same six qubits, operation list `eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d`,
+estimate 0.183 (was 0.152; IBM's 0.110 was not re-read). As the second amendment fixed, the prediction
+does not change: IQM has none. Its step zero, on the first 20-seed selection's qubits, gave 000111 on 17
+of 20 shots with the bit order as expected. Billing, read from the IQM dashboard: that job ran 1 second
+and cost 0.75 credits, so cost is counted at 0.75 credits per started second, the rounding unknown.
+Replicate 1 is sent alone; the rest follow only if ten are projected under 20 credits, else as many as
+fit, and fewer than five is INCOMPLETE.

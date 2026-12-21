@@ -72,7 +72,8 @@ def test_the_draft_is_short_and_says_what_it_is():
     amendment, _, second = amendment.partition("\n**Amendment, 2026-12-20, after Tuna-9's step zero")
     second, _, correction = second.partition("\n**Correction, ")
     correction, _, post_hoc = correction.partition("\n**Post hoc note, 2026-12-21")
-    assert 0 < len(post_hoc.splitlines()) <= 11
+    post_hoc, _, reselection = post_hoc.partition("\n**Note, 2026-12-21, before IQM's main arm")
+    assert 0 < len(post_hoc.splitlines()) <= 11 and 0 < len(reselection.splitlines()) <= 9
     assert 0 < len(amendment.splitlines()) <= 27 and 0 < len(second.splitlines()) <= 15
     assert 0 < len(correction.splitlines()) <= 4
     for deviation in ("sent IonQ's step-zero task to Forte-1 while it was in maintenance",
@@ -348,3 +349,32 @@ def test_the_post_hoc_simulator_is_the_standard_one():
                                            "b[0] = measure q[0]"), stray=lambda k, q: [np.pi, 0.0])
     assert stray == pytest.approx([0, 1], abs=1e-6)          # a stray phase of 180 degrees gives all 1s
 
+
+# --- the note before IQM's main arm --------------------------------------------------------
+
+def test_the_note_before_iqms_main_arm_states_the_repeated_selection():
+    import json
+    import cross_vendor_run as run
+
+    pinned = json.loads(run.PINNED.read_text())
+    first, again = pinned["iqm"], pinned["iqm_reselected"]
+    assert run.iqm_pin() == again and again["replaces_calibration_set_id"] == first["calibration_set_id"]
+    assert (first["calibration_set_id"][:8], again["calibration_set_id"][:8]) == ("c888a132", "05f355b0")
+    assert "Emerald's set is now `05f355b0`, not `c888a132`" in FLAT
+    assert (again["seed"], again["cz"], again["candidates"]) == (135, 42, 200)
+    assert again["qubits"] == first["qubits"] and "seed 135, 42 `cz` on the same six qubits" in FLAT
+    assert run.wire_sha256(again["circuit"]) == again["sha256"] and f"operation list `{again['sha256']}`" in FLAT
+    # the registered rule again: the lowest estimate of the 200, from the saved figures
+    assert again["estimate"] == pytest.approx(run.estimate_from(again["figures"]))
+    assert again["estimate"] == pytest.approx(min(again["estimates_by_seed"].values()))
+    assert f"estimate {again['estimate']:.3f} (was {first['estimate']:.3f}" in FLAT
+    for sentence in ("the prediction does not change: IQM has none",
+                     "gave 000111 on 17 of 20 shots with the bit order as expected",
+                     "ran 1 second and cost 0.75 credits, so cost is counted at 0.75 credits per started second",
+                     "the rest follow only if ten are projected under 20 credits",
+                     "fewer than five is INCOMPLETE"):
+        assert sentence in FLAT, sentence
+    assert (run.IQM_CREDITS_PER_SECOND, run.IQM_CREDIT_CAP, run.IQM_MINIMUM) == (0.75, 20.0, 5)
+    zero = json.loads((run.RESULTS / "cross_vendor_direct_step_zero.json").read_text())["jobs"]
+    iqm = next(j for j in zero if j["machine"] == "IQM Emerald")
+    assert iqm["counts"]["000111"] == 17 and iqm["bit_order"]["verdict"] == "as expected"

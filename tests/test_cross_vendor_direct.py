@@ -35,12 +35,14 @@ class Bridge:
         self.iqm_status, self.qi_status = iqm_status, qi_status
         self.calibration = calibration or grid_calibration()
         self.requests, self.jobs, self.strays, self.crash = [], {}, [], False
+        self.set_now, self.seconds = "set-1", None
 
     def __call__(self, machine, request):
         self.requests.append((machine, request))
         action, iqm = request["action"], run.DIRECT[machine]["platform"] == "iqm"
         if action == "status":
-            return ({"health": {"operational_status": self.iqm_status}} if iqm else
+            return ({"health": {"operational_status": self.iqm_status},
+                     "calibration_set_id": self.set_now} if iqm else
                     {"status": self.qi_status, "limits": dict(run.QI_LIMITS), "messages": {}})
         if action == "calibration":
             return self.calibration
@@ -54,8 +56,12 @@ class Bridge:
             self.jobs[str(number)] = machine
             return {"job_id": f"iqm-{number}"} if iqm else {"job_ids": [100 + number], "batch_job_id": 7}
         if action == "collect":
+            timeline = ([] if self.seconds is None or not iqm else
+                        [{"status": "execution_started", "timestamp": "2026-12-21 05:32:39+00:00"},
+                         {"status": "execution_ended",
+                          "timestamp": f"2026-12-21 05:32:{39 + self.seconds:09.6f}+00:00"}])
             return {"status": "DONE" if iqm else "completed", "counts": {"000111": 19, "100000": 1},
-                    "link": "https://example.invalid/x?sig=1"}
+                    "link": "https://example.invalid/x?sig=1", "timeline": timeline}
         if action == "list":
             return {"batches": [{"batch_job_id": 7, "status": "finished", "created_on": "t",
                                  "job_ids": [102] + self.strays}]}
@@ -223,7 +229,7 @@ def test_the_bridges_send_only_on_request_and_never_show_the_token():
     assert '.replace(secret, "<token>")' in iqm and "print(token" not in iqm and "os.environ" not in iqm
     assert "create_circuit_job_definition(" in iqm           # validation builds, and sends nothing
     main = (ROOT / "scripts" / "cross_vendor_run.py").read_text()
-    assert main.count('"send": True') == 3 and "IQM_TOKEN" not in main
+    assert main.count('"send": True') == 4 and "IQM_TOKEN" not in main
 
 
 def test_a_crash_mid_submit_leaves_a_line_and_the_read_back_finds_the_stray_job(tmp_path, capsys):
@@ -469,3 +475,65 @@ def test_the_diagnostic_report_reads_the_tested_bit(tmp_path):
     assert rows[0]["observed"] == 0.2 and rows[0]["partner_ones"] == 0.05
     assert rows[0]["fit_implies"] == pytest.approx(0.5) and rows[12]["observed"] == 0.25
     assert "observed" not in rows[1]
+
+
+# --- IQM Emerald's main arm ----------------------------------------------------------------
+
+def iqm_pinned(tmp_path, set_id="set-1"):
+    wire = {"ops": [{"name": "cz", "qubits": ["QB1", "QB2"]}], "counts": {"cz": 1}, "clbits": 6,
+            "qubits_used": ["QB1", "QB2"]}
+    path = tmp_path / "pinned.json"
+    path.write_text(json.dumps({"iqm": {"calibration_set_id": "old", "circuit": wire},
+                                "iqm_reselected": {"calibration_set_id": set_id, "circuit": wire,
+                                                   "sha256": run.wire_sha256(wire), "qubits": wire["qubits_used"],
+                                                   "gates": wire["counts"]}}))
+    return path
+
+
+def iqm_main(fake, tmp_path, pinned, send=True):
+    return run.run_iqm_main(yes_submit=send, call=fake, ledger_path=tmp_path / "ledger.json", pinned_path=pinned)
+
+
+def test_iqm_main_sends_one_replicate_then_the_rest_once_its_cost_is_read(tmp_path):
+    fake, pinned, ledger = Bridge(), iqm_pinned(tmp_path), tmp_path / "ledger.json"
+    ledger.write_text("[]")
+    fake.seconds = 1.4
+    assert iqm_main(fake, tmp_path, pinned, send=False) == [] and fake.sent() == []       # a dry run sends nothing
+    first = iqm_main(fake, tmp_path, pinned)
+    assert [e["replicate"] for e in first] == [1] and len(fake.sent()) == 1
+    assert fake.sent()[0]["options"] == run.IQM_OPTIONS and fake.sent()[0]["shots"] == 998
+    with pytest.raises(run.Refused, match="replicate 1 has not read back"):
+        iqm_main(fake, tmp_path, pinned)
+    run.run_direct_collect("direct-main", call=fake, ledger_path=ledger, results_dir=tmp_path, counts=False)
+    entry = json.loads(ledger.read_text())[0]
+    assert entry["runtime_seconds"] == pytest.approx(1.4) and entry["credits"] == 1.5     # two started seconds
+    rest = iqm_main(fake, tmp_path, pinned)
+    assert [e["replicate"] for e in rest] == list(range(2, 11)) and len(fake.sent()) == 10
+    assert all(e["projected_credits"] == 1.5 and e["job_id"] for e in rest)
+    with pytest.raises(run.Refused, match="10 of 10 replicates are already in the record"):
+        iqm_main(fake, tmp_path, pinned)
+
+
+def test_iqm_main_sends_only_what_fits_under_the_credit_cap():
+    done = lambda credits: [{"credits": credits}]  # noqa: E731
+    assert run.iqm_allowance([]) == 1
+    assert run.iqm_allowance(done(1.5)) == 10                # 15 credits for ten
+    assert run.iqm_allowance(done(2.25)) == 8                # ten would be 22.5; eight are 18
+    assert run.iqm_allowance(done(3.75)) == 5                # 18.75
+    with pytest.raises(run.Refused, match="INCOMPLETE"):
+        run.iqm_allowance(done(4.5))                         # only four fit
+    assert run.iqm_credits(0.035) == 0.75 and run.iqm_credits(2.0) == 1.5
+
+
+def test_iqm_main_refuses_a_changed_calibration_set_and_a_crash_leaves_a_line(tmp_path):
+    fake, pinned, ledger = Bridge(), iqm_pinned(tmp_path), tmp_path / "ledger.json"
+    ledger.write_text("[]")
+    fake.set_now = "set-2"
+    with pytest.raises(run.Refused, match="the calibration set is now set-2"):
+        iqm_main(fake, tmp_path, pinned)
+    assert fake.sent() == [] and json.loads(ledger.read_text()) == []
+    fake.set_now, fake.crash = "set-1", True
+    with pytest.raises(RuntimeError):
+        iqm_main(fake, tmp_path, pinned)
+    (line,) = json.loads(ledger.read_text())
+    assert "about_to_submit" in line and "job_id" not in line

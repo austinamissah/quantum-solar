@@ -959,8 +959,6 @@ def run_direct(stage: str, machines=None, *, yes_submit: bool = False, call=brid
 
 #: Tuna-9's main arm: ten replicates as two batch jobs of five, the platform's batch limit.
 TUNA9_BATCHES = (5, 5)
-IQM_LOCK = ("IQM Emerald's main arm is locked until its step zero reads back with the right "
-            "bit order and the credit cost is known")
 
 
 def run_tuna9_main(*, yes_submit: bool = False, call=bridge, ledger_path: Path = LEDGER) -> list:
@@ -1016,6 +1014,152 @@ def run_tuna9_main(*, yes_submit: bool = False, call=bridge, ledger_path: Path =
         ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
         print(f"    batch {number} sent: batch job {sent['batch_job_id']}, jobs {sent['job_ids']}")
         sent_entries += entries
+    return sent_entries
+
+
+# --- IQM Emerald's main arm ------------------------------------------------------------
+#: Measured, not listed: the step-zero job ran 1 second and cost 0.75 credits, read from the
+#: IQM dashboard on 2026-12-21. How a part second is rounded is not known; a started second
+#: is counted whole here.
+IQM_CREDITS_PER_SECOND = 0.75
+#: Ten replicates are sent only where they are projected to cost under this many credits.
+IQM_CREDIT_CAP = 20.0
+IQM_MINIMUM = 5                 # fewer replicates than this is INCOMPLETE
+IQM_RUN = ("execution_started", "execution_ended")
+
+
+def iqm_pin(path: Path = PINNED) -> dict:
+    """The IQM selection in force: the repeat made after a calibration change, else the pin."""
+    pinned = json.loads(path.read_text())
+    return pinned.get("iqm_reselected") or pinned["iqm"]
+
+
+def run_iqm_reselect(call=bridge, path: Path = PINNED) -> dict:
+    """Re-read IQM's calibration set; where it has changed, repeat the registered selection.
+
+    Reads only. The repeat is saved beside the first selection, which stays as registered.
+    """
+    pinned = json.loads(path.read_text())
+    calibration = call("IQM Emerald", {"action": "calibration"})
+    current = iqm_pin(path)
+    if calibration["calibration_set_id"] == current["calibration_set_id"]:
+        print(f"IQM calibration set unchanged: {current['calibration_set_id']}")
+        return current
+    chosen = iqm_select(calibration)
+    figures = iqm_figures(chosen["circuit"], calibration)
+    again = {"machine": "IQM Emerald", "read": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+             "replaces_calibration_set_id": current["calibration_set_id"],
+             "calibration_set_id": calibration["calibration_set_id"],
+             "metrics_from": calibration["metrics_from"], "source": calibration["source"],
+             "seed": chosen["seed"], "candidates": chosen["candidates"], "cz": chosen["cz"],
+             "qubits": chosen["qubits"], "gates": chosen["circuit"]["counts"],
+             "sha256": wire_sha256(chosen["circuit"]), "figures": figures,
+             "estimate": estimate_from(figures), "estimates_by_seed": chosen["estimates"],
+             "circuit": chosen["circuit"]}
+    pinned["iqm_reselected"] = again
+    path.write_text(json.dumps(pinned, indent=1) + "\n")
+    print(f"IQM calibration set changed: {current['calibration_set_id']} -> {again['calibration_set_id']}")
+    print(f"IQM  estimate {again['estimate']:.4f}  seed {again['seed']}, {again['cz']} cz on "
+          f"{again['qubits']}  sha256 {again['sha256']}")
+    return again
+
+
+def iqm_seconds(timeline: list):
+    """A job's runtime from its own timestamps: execution started to execution ended."""
+    from datetime import datetime
+
+    at = {t["status"].split(".")[-1].lower(): datetime.fromisoformat(t["timestamp"]) for t in timeline}
+    if not all(mark in at for mark in IQM_RUN):
+        return None
+    return (at[IQM_RUN[1]] - at[IQM_RUN[0]]).total_seconds()
+
+
+def iqm_credits(seconds: float) -> float:
+    """Cost at the measured rate, each started second counted whole."""
+    return math.ceil(seconds) * IQM_CREDITS_PER_SECOND
+
+
+def iqm_allowance(live: list) -> int:
+    """How many replicates in total may be sent, given what the record holds.
+
+    One alone first. After it has read back: ten where ten are projected under the cap,
+    else as many as fit under it; fewer than the minimum is refused.
+    """
+    if not live:
+        return 1
+    known = [e["credits"] for e in live if "credits" in e]
+    if not known:
+        raise Refused("replicate 1 has not read back: its runtime and cost are not known")
+    each = max(known)
+    total = DIRECT_STAGES["direct-main"]["replicates"]
+    while total * each >= IQM_CREDIT_CAP:
+        total -= 1
+    if total < IQM_MINIMUM:
+        raise Refused(f"at {each:.2f} credits a replicate only {total} fit under {IQM_CREDIT_CAP:.0f} "
+                      f"credits; fewer than {IQM_MINIMUM} is INCOMPLETE")
+    return total
+
+
+def run_iqm_main(*, yes_submit: bool = False, call=bridge, ledger_path: Path = LEDGER,
+                 pinned_path: Path = PINNED) -> list:
+    """Show, and only with ``yes_submit`` send, IQM Emerald's selected circuit.
+
+    One job a replicate: the first alone, the rest once its cost has been read back.
+    """
+    machine, stage, where = "IQM Emerald", "direct-main", DIRECT["IQM Emerald"]
+    shots = DIRECT_STAGES[stage]["shots"]
+    chosen = iqm_pin(pinned_path)
+    wire = chosen["circuit"]
+    health = call(machine, {"action": "status"})
+    ledger = read_ledger(ledger_path)
+    live = [e for e in ledger if (e.get("machine"), e.get("stage")) == (machine, stage)
+            and not e.get("withdrawn")]
+    total = iqm_allowance(live)
+    sending = total - len(live)
+    reasons = direct_refusals(machine, stage, ledger, sending=max(sending, 1),
+                              status=health["health"].get("operational_status", ""))
+    if wire_sha256(wire) != chosen["sha256"]:
+        reasons.append("the circuit is not the selected one: SHA-256 differs")
+    if health["calibration_set_id"] != chosen["calibration_set_id"]:
+        reasons.append(f"the calibration set is now {health['calibration_set_id']}, not the selection's "
+                       f"{chosen['calibration_set_id']}: the selection is repeated and noted first")
+    if sending <= 0:
+        reasons.append(f"{len(live)} of {total} replicates are already in the record")
+    request = {"circuit": wire, "shots": shots, "options": IQM_OPTIONS,
+               "calibration_set_id": chosen["calibration_set_id"]}
+    if health["calibration_set_id"] == chosen["calibration_set_id"]:
+        call(machine, {"action": "validate", **request})
+    spent = sum(e.get("credits", e.get("projected_credits", 0.0)) for e in live)
+    each = max([e["credits"] for e in live if "credits" in e], default=None)
+    print(f"  {machine}: {max(sending, 0)} more of {total} replicates of {shots} shots on {chosen['qubits']}; "
+          f"gates {chosen['gates']}; circuit {chosen['sha256'][:12]}; set {chosen['calibration_set_id']}; "
+          f"options {IQM_OPTIONS}")
+    print(f"    credits so far in the record {spent:.2f}"
+          + (f"; projected for {total}: {total * each:.2f}" if each is not None else "; cost not yet measured"))
+    if reasons:
+        print(f"    WOULD REFUSE: {'; '.join(reasons)}")
+    if not yes_submit:
+        print("DRY RUN: nothing sent. --yes-submit sends.")
+        return reasons
+    if reasons:
+        raise Refused(f"REFUSING {machine}: " + "; ".join(reasons))
+    sent_entries = []
+    for replicate in range(len(live) + 1, total + 1):
+        entry = {"machine": machine, "route": where["route"], "stage": stage, "replicate": replicate,
+                 "shots": shots, "list_price": 0.0, "qubits": chosen["qubits"], "gates": chosen["gates"],
+                 "circuit_sha256": chosen["sha256"], "options": IQM_OPTIONS,
+                 "calibration_set_id": chosen["calibration_set_id"],
+                 "provenance": f"run through {where['route']}",
+                 "about_to_submit": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        if each is not None:
+            entry["projected_credits"] = each
+        ledger.append(entry)
+        ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")       # before anything is sent
+        sent = call(machine, {"action": "submit", "send": True, **request})
+        entry.update(job_id=sent["job_id"], submitted=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
+        print(f"    replicate {replicate} sent: vendor job {entry['job_id']}")
+        sent_entries.append(entry)
     return sent_entries
 
 
@@ -1306,6 +1450,9 @@ def run_direct_collect(stage: str, *, call=bridge, ledger_path: Path = LEDGER,
                        results_dir: Path = RESULTS, counts: bool = True) -> list:
     """Read back a direct stage: status, counts, bit order, what returned. Sends nothing."""
     ledger = read_ledger(ledger_path)
+    out = results_dir / f"cross_vendor_{stage.replace('-', '_')}.json"
+    kept = ({str(j["job_id"]): j for j in json.loads(out.read_text())["jobs"] if j.get("counts")}
+            if stage == "direct-main" and out.exists() else {})
     collected = []
     for entry in ledger:
         if entry.get("stage") != stage or entry.get("machine") not in DIRECT:
@@ -1315,9 +1462,16 @@ def run_direct_collect(stage: str, *, call=bridge, ledger_path: Path = LEDGER,
             print(f"  {entry['machine']:<12} about to submit at {entry.get('about_to_submit')}, "
                   "and no vendor job ID was recorded: check the account")
             continue
+        if counts and str(entry["job_id"]) in kept:          # read back before: kept as read then
+            collected.append(kept[str(entry["job_id"])])
+            continue
         back = scrub(call(entry["machine"], {"action": "collect", "job_id": entry["job_id"],
                                              "counts": counts}))
         entry["status"] = back["status"]
+        seconds = iqm_seconds(back.get("timeline") or [])
+        if seconds is not None:                              # IQM: no balance call, so spend is tracked here
+            entry.update(runtime_seconds=seconds, credits=iqm_credits(seconds),
+                         credits_basis=f"{IQM_CREDITS_PER_SECOND} a started second, measured at step zero")
         record = {**entry, **back, "read": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
         if back.get("counts") and "expected" in entry:
             record["bit_order"] = bit_order(back["counts"], entry.get("expected", CHAIN_EXPECTED))
@@ -1331,7 +1485,6 @@ def run_direct_collect(stage: str, *, call=bridge, ledger_path: Path = LEDGER,
     for job in unrecorded:
         print(f"  NOT IN THE RECORD: Quantum Inspire job {job['job_id']} "
               f"(batch {job['batch_job_id']}, {job['status']}, created {job['created_on']})")
-    out = results_dir / f"cross_vendor_{stage.replace('-', '_')}.json"
     out.write_text(json.dumps({"jobs": collected, "unrecorded": unrecorded,
                                "unrecorded_note": "Quantum Inspire only: IQM's client has no "
                                                   "call that lists an account's jobs"}, indent=1) + "\n")
@@ -1398,7 +1551,7 @@ def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Pat
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["targets", "compile", "ibm-rounded", "pin", IBM_STAGE, *STAGE_MACHINES,
+    parser.add_argument("stage", choices=["targets", "compile", "ibm-rounded", "pin", "iqm-reselect", IBM_STAGE, *STAGE_MACHINES,
                                           *DIRECT_STAGES])
     parser.add_argument("--machine", action="append", choices=[*SHORT_CODE, *DIRECT])
     parser.add_argument("--yes-submit", action="store_true",
@@ -1419,6 +1572,9 @@ def main() -> None:
         return run_ibm_rounded()
     if args.stage == "pin":
         return run_pin()
+    if args.stage == "iqm-reselect":
+        run_iqm_reselect()
+        return
     if args.stage == IBM_STAGE:
         if args.collect or args.status:
             run_ibm_collect(counts=not args.status)
@@ -1431,10 +1587,12 @@ def main() -> None:
         elif args.stage == "direct-diagnostic":
             run_tuna9_diagnostic(yes_submit=args.yes_submit)
         elif args.stage == "direct-main":
-            if args.machine != ["QI Tuna-9"]:
-                print(f"  {IQM_LOCK}")
-            if args.machine in (None, ["QI Tuna-9"]):
+            if args.machine == ["IQM Emerald"]:
+                run_iqm_main(yes_submit=args.yes_submit)
+            elif args.machine == ["QI Tuna-9"]:
                 run_tuna9_main(yes_submit=args.yes_submit)
+            else:
+                raise SystemExit("direct-main sends one machine at a time: name it with --machine")
         else:
             run_direct(args.stage, args.machine, yes_submit=args.yes_submit)
         return
