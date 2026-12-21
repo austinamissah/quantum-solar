@@ -144,7 +144,7 @@ def test_credentials_are_parsed_and_never_echoed(tmp_path, capsys):
     out = capsys.readouterr()
     assert "s_abc" not in str(failure.value) + out.out + out.err
     source = (ROOT / "scripts" / "cross_vendor_run.py").read_text()
-    assert "print(found" not in source and "environ" not in source
+    assert "print(found" not in source and "os.environ" not in source and "getenv" not in source
 
 
 def test_the_planned_tasks_are_the_plans_replicates_and_prices():
