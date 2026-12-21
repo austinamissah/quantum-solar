@@ -1542,6 +1542,39 @@ def device_codes(management, scheduler, organization) -> dict:
     return found
 
 
+#: Devices whose Open Quantum counts are keyed with qubit 0 first, each shown by its own
+#: step zero: Rigetti's chain circuit returned 111000 on 16 of 20 shots (job 2e0c1f51,
+#: 2026-12-21). A device absent from here has no step-zero answer, so its order is unknown.
+OPEN_QUANTUM_QUBIT_0_FIRST = {"rigetti:cepheus-1-108q"}
+
+
+def open_quantum_counts(counts: dict, short_code: str) -> dict:
+    """Counts as Open Quantum returned them, rekeyed with bit 0 written last.
+
+    That is the order every score in this repository reads. A device whose order no
+    step zero has shown is refused, never guessed.
+    """
+    if short_code not in OPEN_QUANTUM_QUBIT_0_FIRST:
+        raise ValueError(f"no step zero has shown the bit order of {short_code}; its counts are not scored")
+    rekeyed = {}
+    for key, n in counts.items():
+        key = key.replace(" ", "")[::-1]
+        rekeyed[key] = rekeyed.get(key, 0) + n
+    return rekeyed
+
+
+def open_quantum_replicates(jobs: list) -> dict:
+    """Machine -> one counts table per replicate, bit 0 last, the parts of a replicate pooled."""
+    pooled = {}
+    for job in sorted((j for j in jobs if j.get("output")),
+                      key=lambda j: (j["replicate"], j.get("part", 1))):
+        code = job.get("device_short_code") or job["short_code"]
+        table = pooled.setdefault(job["machine"], {}).setdefault(job["replicate"], {})
+        for key, n in open_quantum_counts(job["output"], code).items():
+            table[key] = table.get(key, 0) + n
+    return {machine: list(by_replicate.values()) for machine, by_replicate in pooled.items()}
+
+
 def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Path = LEDGER,
                 results_dir: Path = RESULTS) -> list[dict]:
     """Read back every job of a stage: status, results, calibration, proof. Spends nothing.
@@ -1569,6 +1602,11 @@ def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Pat
                   "read": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
         if job.output_data_url:
             record["output"] = scrub(scheduler.download_job_output(job))
+            code = entry.get("device_short_code") or entry["short_code"]
+            if entry.get("circuit") == "chain":
+                record["bit_order_as_returned"] = bit_order(record["output"])
+            if code in OPEN_QUANTUM_QUBIT_0_FIRST:
+                record["counts"] = open_quantum_counts(record["output"], code)
         if job.calibration_data_url:
             name = f"cross_vendor_{stage.replace('-', '_')}_calibration_{entry['short_code'].replace(':', '_')}.json"
             (results_dir / name).write_text(json.dumps(
