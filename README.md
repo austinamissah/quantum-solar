@@ -85,7 +85,7 @@ does the slack-free encoding degrade less than the exact one (yes, and it replic
 does one circuit vary from run to run (a 10-replicate spread); does a second QAOA layer help net
 of noise (yes, replicated); does compiling to native RZZ gates beat `cz` (yes on the registered
 measure, replicated; at two layers other measures disagree). Each is written up in
-`docs/results/`. **In total: 9 jobs, 173 circuits, 1,138,688 shots, 323 seconds of QPU time**,
+`docs/results/`. **On IBM, in total: 10 jobs, 193 circuits, 1,158,648 shots, 331 seconds of QPU time**,
 every one listed in [`docs/results/hardware-jobs.md`](docs/results/hardware-jobs.md).
 
 ## Installation

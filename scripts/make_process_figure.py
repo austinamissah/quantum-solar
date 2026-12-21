@@ -337,7 +337,7 @@ def main() -> None:
     # The two decisions worth attaching to a stage rather than to a date. Naming
     # the prediction matters: "a prediction was falsified" is a claim about
     # temperament, and only the actual prediction makes it checkable.
-    ax.text(3, -1.14, f"{d['jobs']} jobs, {d['circuits']} circuits, {d['qpu']} "
+    ax.text(3, -1.14, f"{d['jobs']} IBM jobs, {d['circuits']} circuits, {d['qpu']} "
             f"seconds\nof quantum processor time in all.\nAn experiment was "
             f"designed,\ncosted, and then not run: it has no\nplan file, so it is "
             f"in DECISIONS.md.",
