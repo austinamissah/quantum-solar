@@ -198,5 +198,349 @@
   "job_id": "1889719",
   "batch_job_id": 1011390,
   "status": "completed"
+ },
+ {
+  "machine": "ibm_kingston",
+  "route": "IBM Open Plan",
+  "stage": "ibm-main",
+  "shots": 998,
+  "replicates": 10,
+  "circuits": 20,
+  "order": "registered then rounded, alternating, ten times",
+  "list_price": 0.0,
+  "sha256": {
+   "registered": "90e77ef86f1b855378b42fc056cbceeda96b5bf0a218d424f5cea7e91de8444b",
+   "rounded": "560827214bf4b9d086217f77ad560245588c054995d3d9954a616ba86b554193"
+  },
+  "two_qubit_gates": {
+   "registered": 35,
+   "rounded": 35
+  },
+  "estimated_qpu_seconds": 43.0,
+  "qpu_seconds_remaining": 442,
+  "options": {
+   "dynamical_decoupling": false,
+   "twirling_gates": false,
+   "twirling_measure": false
+  },
+  "calibration": {
+   "median_2q_gate_error": 0.0019164416336042989,
+   "median_readout_error": 0.0091552734375,
+   "last_update_date": "2026-12-20 23:05:27-05:00"
+  },
+  "provenance": "run on IBM Open Plan",
+  "about_to_submit": "2026-12-21T05:11:48Z",
+  "job_id": "dckba563bgfs73dq58g0",
+  "submitted": "2026-12-21T05:11:49Z"
+ },
+ {
+  "machine": "QI Tuna-9",
+  "route": "Quantum Inspire",
+  "stage": "direct-main",
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   8
+  ],
+  "gates": {
+   "rz": 97,
+   "ry": 76,
+   "cz": 43,
+   "rx": 6,
+   "measure": 6
+  },
+  "circuit_sha256": "5580d592d962415ade39907153a7394c1124cc5c422a6991376b2ea3dc33cf65",
+  "cqasm_sha256": "a683be02932576cb88089763567f64bfc93be72d455a4010334ed7a7b26d6d6b",
+  "provenance": "run through Quantum Inspire",
+  "replicate": 1,
+  "batch": 1,
+  "about_to_submit": "2026-12-21T05:12:06Z",
+  "job_id": "1890239",
+  "batch_job_id": 1011694,
+  "submitted": "2026-12-21T05:12:11Z"
+ },
+ {
+  "machine": "QI Tuna-9",
+  "route": "Quantum Inspire",
+  "stage": "direct-main",
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   8
+  ],
+  "gates": {
+   "rz": 97,
+   "ry": 76,
+   "cz": 43,
+   "rx": 6,
+   "measure": 6
+  },
+  "circuit_sha256": "5580d592d962415ade39907153a7394c1124cc5c422a6991376b2ea3dc33cf65",
+  "cqasm_sha256": "a683be02932576cb88089763567f64bfc93be72d455a4010334ed7a7b26d6d6b",
+  "provenance": "run through Quantum Inspire",
+  "replicate": 2,
+  "batch": 1,
+  "about_to_submit": "2026-12-21T05:12:06Z",
+  "job_id": "1890243",
+  "batch_job_id": 1011694,
+  "submitted": "2026-12-21T05:12:11Z"
+ },
+ {
+  "machine": "QI Tuna-9",
+  "route": "Quantum Inspire",
+  "stage": "direct-main",
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   8
+  ],
+  "gates": {
+   "rz": 97,
+   "ry": 76,
+   "cz": 43,
+   "rx": 6,
+   "measure": 6
+  },
+  "circuit_sha256": "5580d592d962415ade39907153a7394c1124cc5c422a6991376b2ea3dc33cf65",
+  "cqasm_sha256": "a683be02932576cb88089763567f64bfc93be72d455a4010334ed7a7b26d6d6b",
+  "provenance": "run through Quantum Inspire",
+  "replicate": 3,
+  "batch": 1,
+  "about_to_submit": "2026-12-21T05:12:06Z",
+  "job_id": "1890242",
+  "batch_job_id": 1011694,
+  "submitted": "2026-12-21T05:12:11Z"
+ },
+ {
+  "machine": "QI Tuna-9",
+  "route": "Quantum Inspire",
+  "stage": "direct-main",
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   8
+  ],
+  "gates": {
+   "rz": 97,
+   "ry": 76,
+   "cz": 43,
+   "rx": 6,
+   "measure": 6
+  },
+  "circuit_sha256": "5580d592d962415ade39907153a7394c1124cc5c422a6991376b2ea3dc33cf65",
+  "cqasm_sha256": "a683be02932576cb88089763567f64bfc93be72d455a4010334ed7a7b26d6d6b",
+  "provenance": "run through Quantum Inspire",
+  "replicate": 4,
+  "batch": 1,
+  "about_to_submit": "2026-12-21T05:12:06Z",
+  "job_id": "1890240",
+  "batch_job_id": 1011694,
+  "submitted": "2026-12-21T05:12:11Z"
+ },
+ {
+  "machine": "QI Tuna-9",
+  "route": "Quantum Inspire",
+  "stage": "direct-main",
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   8
+  ],
+  "gates": {
+   "rz": 97,
+   "ry": 76,
+   "cz": 43,
+   "rx": 6,
+   "measure": 6
+  },
+  "circuit_sha256": "5580d592d962415ade39907153a7394c1124cc5c422a6991376b2ea3dc33cf65",
+  "cqasm_sha256": "a683be02932576cb88089763567f64bfc93be72d455a4010334ed7a7b26d6d6b",
+  "provenance": "run through Quantum Inspire",
+  "replicate": 5,
+  "batch": 1,
+  "about_to_submit": "2026-12-21T05:12:06Z",
+  "job_id": "1890241",
+  "batch_job_id": 1011694,
+  "submitted": "2026-12-21T05:12:11Z"
+ },
+ {
+  "machine": "QI Tuna-9",
+  "route": "Quantum Inspire",
+  "stage": "direct-main",
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   8
+  ],
+  "gates": {
+   "rz": 97,
+   "ry": 76,
+   "cz": 43,
+   "rx": 6,
+   "measure": 6
+  },
+  "circuit_sha256": "5580d592d962415ade39907153a7394c1124cc5c422a6991376b2ea3dc33cf65",
+  "cqasm_sha256": "a683be02932576cb88089763567f64bfc93be72d455a4010334ed7a7b26d6d6b",
+  "provenance": "run through Quantum Inspire",
+  "replicate": 6,
+  "batch": 2,
+  "about_to_submit": "2026-12-21T05:12:13Z",
+  "job_id": "1890244",
+  "batch_job_id": 1011695,
+  "submitted": "2026-12-21T05:12:17Z"
+ },
+ {
+  "machine": "QI Tuna-9",
+  "route": "Quantum Inspire",
+  "stage": "direct-main",
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   8
+  ],
+  "gates": {
+   "rz": 97,
+   "ry": 76,
+   "cz": 43,
+   "rx": 6,
+   "measure": 6
+  },
+  "circuit_sha256": "5580d592d962415ade39907153a7394c1124cc5c422a6991376b2ea3dc33cf65",
+  "cqasm_sha256": "a683be02932576cb88089763567f64bfc93be72d455a4010334ed7a7b26d6d6b",
+  "provenance": "run through Quantum Inspire",
+  "replicate": 7,
+  "batch": 2,
+  "about_to_submit": "2026-12-21T05:12:13Z",
+  "job_id": "1890248",
+  "batch_job_id": 1011695,
+  "submitted": "2026-12-21T05:12:17Z"
+ },
+ {
+  "machine": "QI Tuna-9",
+  "route": "Quantum Inspire",
+  "stage": "direct-main",
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   8
+  ],
+  "gates": {
+   "rz": 97,
+   "ry": 76,
+   "cz": 43,
+   "rx": 6,
+   "measure": 6
+  },
+  "circuit_sha256": "5580d592d962415ade39907153a7394c1124cc5c422a6991376b2ea3dc33cf65",
+  "cqasm_sha256": "a683be02932576cb88089763567f64bfc93be72d455a4010334ed7a7b26d6d6b",
+  "provenance": "run through Quantum Inspire",
+  "replicate": 8,
+  "batch": 2,
+  "about_to_submit": "2026-12-21T05:12:13Z",
+  "job_id": "1890245",
+  "batch_job_id": 1011695,
+  "submitted": "2026-12-21T05:12:17Z"
+ },
+ {
+  "machine": "QI Tuna-9",
+  "route": "Quantum Inspire",
+  "stage": "direct-main",
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   8
+  ],
+  "gates": {
+   "rz": 97,
+   "ry": 76,
+   "cz": 43,
+   "rx": 6,
+   "measure": 6
+  },
+  "circuit_sha256": "5580d592d962415ade39907153a7394c1124cc5c422a6991376b2ea3dc33cf65",
+  "cqasm_sha256": "a683be02932576cb88089763567f64bfc93be72d455a4010334ed7a7b26d6d6b",
+  "provenance": "run through Quantum Inspire",
+  "replicate": 9,
+  "batch": 2,
+  "about_to_submit": "2026-12-21T05:12:13Z",
+  "job_id": "1890246",
+  "batch_job_id": 1011695,
+  "submitted": "2026-12-21T05:12:17Z"
+ },
+ {
+  "machine": "QI Tuna-9",
+  "route": "Quantum Inspire",
+  "stage": "direct-main",
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   8
+  ],
+  "gates": {
+   "rz": 97,
+   "ry": 76,
+   "cz": 43,
+   "rx": 6,
+   "measure": 6
+  },
+  "circuit_sha256": "5580d592d962415ade39907153a7394c1124cc5c422a6991376b2ea3dc33cf65",
+  "cqasm_sha256": "a683be02932576cb88089763567f64bfc93be72d455a4010334ed7a7b26d6d6b",
+  "provenance": "run through Quantum Inspire",
+  "replicate": 10,
+  "batch": 2,
+  "about_to_submit": "2026-12-21T05:12:13Z",
+  "job_id": "1890247",
+  "batch_job_id": 1011695,
+  "submitted": "2026-12-21T05:12:17Z"
  }
 ]
