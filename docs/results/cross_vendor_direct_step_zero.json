@@ -1,0 +1,118 @@
+{
+ "jobs": [
+  {
+   "machine": "IQM Emerald",
+   "route": "IQM Resonance",
+   "stage": "direct-step-zero",
+   "replicate": 1,
+   "shots": 20,
+   "list_price": 0.0,
+   "expected": "000111",
+   "qubits": [
+    "QB15",
+    "QB16",
+    "QB17",
+    "QB23",
+    "QB24",
+    "QB8"
+   ],
+   "gates": {
+    "r": 17,
+    "cz": 4,
+    "measure": 6
+   },
+   "circuit_sha256": "168d3cd7fed13c5e86d54c6b4928b1913d53e1a6ecb1c9c886af54e715a2134e",
+   "provenance": "run through IQM Resonance",
+   "options": {
+    "heralding_mode": "none",
+    "dd_mode": "disabled",
+    "active_reset_cycles": null
+   },
+   "calibration_set_id": "c888a132-d244-4916-a3e5-9035e515b736",
+   "selection": {
+    "seed": 19,
+    "estimate": 0.348018207141,
+    "cz": 41,
+    "qubits": [
+     "QB15",
+     "QB16",
+     "QB17",
+     "QB23",
+     "QB24",
+     "QB8"
+    ],
+    "candidates": 20
+   },
+   "about_to_submit": "2026-12-21T03:59:47Z",
+   "submitted": "2026-12-21T03:59:52Z",
+   "job_id": "01a296c1-78c4-72bc-80dd-925701bfabbb",
+   "status": "QUEUED",
+   "queue_position": null,
+   "read": "2026-12-21T04:18:46Z"
+  },
+  {
+   "machine": "QI Tuna-9",
+   "route": "Quantum Inspire",
+   "stage": "direct-step-zero",
+   "replicate": 1,
+   "shots": 20,
+   "list_price": 0.0,
+   "expected": "000111",
+   "qubits": [
+    0,
+    1,
+    2,
+    4,
+    6,
+    8
+   ],
+   "gates": {
+    "x": 1,
+    "rz": 8,
+    "ry": 8,
+    "cz": 4,
+    "measure": 6
+   },
+   "circuit_sha256": "447ff9e741f35b45c460fda12f5e2aa61d12ab71e8b10ed3512f7353cda67fb8",
+   "provenance": "run through Quantum Inspire",
+   "cqasm_sha256": "476662b9cb3712615175570eb44eb0af5887436338dae4df956ac8b8c125e7f4",
+   "about_to_submit": "2026-12-21T03:59:55Z",
+   "submitted": "2026-12-21T03:59:59Z",
+   "job_id": 1889719,
+   "batch_job_id": 1011390,
+   "status": "completed",
+   "message": "",
+   "session_id": "941521ac-0236-4422-a24f-2f9aaf68acd3",
+   "queued_at": "2026-12-21 04:04:56.774958+00:00",
+   "finished_at": "2026-12-21 04:04:58.770506+00:00",
+   "number_of_shots": 20,
+   "batch_status": "finished",
+   "backend_id": 6,
+   "reserved_at": "2026-12-21 04:04:55.482770+00:00",
+   "counts": {
+    "000111": 20
+   },
+   "shots_done": 20,
+   "shots_requested": 20,
+   "execution_time_in_seconds": 1.854169,
+   "returned": [
+    "created_on",
+    "execution_time_in_seconds",
+    "id",
+    "job_id",
+    "raw_data",
+    "results",
+    "shots_done",
+    "shots_requested"
+   ],
+   "read": "2026-12-21T04:18:48Z",
+   "bit_order": {
+    "verdict": "as expected",
+    "top": "000111",
+    "share": 1.0
+   }
+  }
+ ],
+ "unrecorded": [],
+ "unrecorded_note": "Quantum Inspire only: IQM's client has no call that lists an account's jobs"
+}
