@@ -370,8 +370,8 @@ def test_not_run_is_the_one_registered_run_awaiting_submission():
     entries = json.loads(spending.read_text()) if spending.exists() else []
     main = {e["machine"] for e in entries
             if e["stage"] not in {"step-zero", "control", "direct-step-zero"}}
-    assert main <= {"ibm_kingston", "QI Tuna-9"}, "a main-run job with a prediction is recorded: revisit the row"
-    assert "`ibm_kingston` and Tuna-9 main arms ran 2026-12-21 and carry no prediction" in flatten(PRED_TEXT)
+    assert main <= {"ibm_kingston", "QI Tuna-9", "IQM Emerald"}, "a main-run job with a prediction is recorded: revisit the row"
+    assert "`ibm_kingston`, Tuna-9 and IQM Emerald main arms ran 2026-12-21 and carry no prediction" in flatten(PRED_TEXT)
     assert "REGISTERED 2026-12-20. Step-zero test tasks were sent and step zero is paused" in flatten(
         (DOCS / pending[0]["plan"]).read_text())
     assert "*not run* is one row: sixteen of the seventeen pre-registrations ran" in flatten(PRED_TEXT)

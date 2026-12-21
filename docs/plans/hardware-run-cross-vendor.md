@@ -1,7 +1,7 @@
 # Pre-registration: one circuit on five machines from five vendors (T3/cp3, reps=1)
 
 **Status: REGISTERED 2026-12-20. Step-zero test tasks were sent and step zero is paused (see the dated
-note); the `ibm_kingston` and Tuna-9 main arms ran 2026-12-21, no other.** Prices: Open Quantum Public list, 2026-12-20. **Circuit:**
+note); the `ibm_kingston`, Tuna-9 and IQM Emerald main arms ran 2026-12-21, no other.** Prices: Open Quantum Public list, 2026-12-20. **Circuit:**
 `T3/cp3`, seed 0, α = 0.021, reps=1, registered angles, six qubits. The IBM arm re-sends the saved reps=1
 `cz` + `rzz` circuit of the fractional run.
 
@@ -57,6 +57,9 @@ qubits, so the known-answer circuit carries an identity gate on the four idle on
 "Standard Queue"; the script accepts only that or "Standard", at a price increase of zero.
 Six tasks then failed with "Edge component failed" on three machines, including Open Quantum's own Bell
 example sent as a control; step zero is paused pending their reply.
+Added 2026-12-21, IQM's main arm: replicates 2 to 10 were sent together on replicate 1's cost alone. The
+day cost 83.25 credits against 30, 67.50 of them for replicate 10's 90 seconds, and the balance is -53.25.
+Whether that charge is correct is a question now with IQM.
 
 **Amendment, 2026-12-20, before any main-arm data.** (1) **Main run, free and direct:** `ibm_kingston`,
 IQM Emerald through IQM Resonance (replacing its Open Quantum route) and Quantum Inspire Tuna-9, ten
@@ -118,3 +121,21 @@ places grouped at random fit as well (0.41), and 12 at single random places fit 
 known-answer circuits then found no stray phase after any `CZ` (at most 6.5% wrong on 12 tests) and a
 reversed rotation sign in two `Rz` tests (0.81 and 0.96 where 0.25 and 0.00 were expected); a reversed
 sign alone is check (b)'s 0.97.
+
+**Note, 2026-12-21, before IQM's main arm: the calibration set changed, and the selection was repeated.**
+Emerald's set is now `05f355b0`, not `c888a132`. The same rule over 200 seeds gives seed 135, 42 `cz`
+on the same six qubits, operation list `eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d`,
+estimate 0.183 (was 0.152; IBM's 0.110 was not re-read). As the second amendment fixed, the prediction
+does not change: IQM has none. Its step zero, on the first 20-seed selection's qubits, gave 000111 on 17
+of 20 shots with the bit order as expected. Billing, read from the IQM dashboard: that job ran 1 second
+and cost 0.75 credits, so cost is counted at 0.75 credits per started second, the rounding unknown.
+Replicate 1 is sent alone; the rest follow only if ten are projected under 20 credits, else as many as
+fit, and fewer than five is INCOMPLETE.
+
+**Post hoc note, 2026-12-21: the order of IQM's bits within each half.** Step zero's 000111 cannot show it.
+Of the 36 orders, reading bits 1, 2, 0 of each half as 0, 1, 2 fits the ideal best in five replicates,
+2, 1, 0 in four and 0, 2, 1 in one; the recorded order is best in none. The operation list sent, simulated,
+gives the registered ideal only in the recorded order (next best: TVD 0.003, bits 0 and 1 swapped). Under
+the order best on average (1, 2, 0) IQM scores 0.522 [0.499, 0.546], not 0.563: still ABOVE FLOOR and, at
++0.205 [+0.168, +0.242], WORSE THAN IBM. That order was picked on these counts, which favors IQM; no
+verdict changes (`scripts/cross_vendor_iqm_posthoc.py`).
