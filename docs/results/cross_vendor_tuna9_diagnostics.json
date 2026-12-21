@@ -1,0 +1,1172 @@
+{
+ "exploratory": "registered nowhere; decides no verdict",
+ "machine": "QI Tuna-9",
+ "shots": 200,
+ "circuits": [
+  {
+   "name": "stray-phase coupler 0-1, qubit 0",
+   "kind": "stray-phase",
+   "coupler": [
+    0,
+    1
+   ],
+   "tested": 0,
+   "partner": 1,
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       0
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "cz",
+      "qubits": [
+       0,
+       1
+      ]
+     },
+     {
+      "name": "ry",
+      "qubits": [
+       0
+      ],
+      "params": [
+       -1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       0
+      ],
+      "clbit": 0
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       1
+      ],
+      "clbit": 1
+     }
+    ],
+    "clbits": 2,
+    "num_qubits": 9,
+    "qubits_used": [
+     0,
+     1
+    ],
+    "counts": {
+     "ry": 2,
+     "cz": 1,
+     "measure": 2
+    }
+   },
+   "expected_outcome": "00",
+   "expected_share_of_ones": 1.0295220005548027e-34,
+   "if_stray_rz": "share of 1s on the tested qubit is sin^2(phase/2)"
+  },
+  {
+   "name": "stray-phase coupler 0-1, qubit 1",
+   "kind": "stray-phase",
+   "coupler": [
+    0,
+    1
+   ],
+   "tested": 1,
+   "partner": 0,
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       1
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "cz",
+      "qubits": [
+       1,
+       0
+      ]
+     },
+     {
+      "name": "ry",
+      "qubits": [
+       1
+      ],
+      "params": [
+       -1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       1
+      ],
+      "clbit": 0
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       0
+      ],
+      "clbit": 1
+     }
+    ],
+    "clbits": 2,
+    "num_qubits": 9,
+    "qubits_used": [
+     0,
+     1
+    ],
+    "counts": {
+     "ry": 2,
+     "cz": 1,
+     "measure": 2
+    }
+   },
+   "expected_outcome": "00",
+   "expected_share_of_ones": 1.0295220005548027e-34,
+   "if_stray_rz": "share of 1s on the tested qubit is sin^2(phase/2)"
+  },
+  {
+   "name": "stray-phase coupler 0-2, qubit 0",
+   "kind": "stray-phase",
+   "coupler": [
+    0,
+    2
+   ],
+   "tested": 0,
+   "partner": 2,
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       0
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "cz",
+      "qubits": [
+       0,
+       2
+      ]
+     },
+     {
+      "name": "ry",
+      "qubits": [
+       0
+      ],
+      "params": [
+       -1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       0
+      ],
+      "clbit": 0
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       2
+      ],
+      "clbit": 1
+     }
+    ],
+    "clbits": 2,
+    "num_qubits": 9,
+    "qubits_used": [
+     0,
+     2
+    ],
+    "counts": {
+     "ry": 2,
+     "cz": 1,
+     "measure": 2
+    }
+   },
+   "expected_outcome": "00",
+   "expected_share_of_ones": 1.0295220005548027e-34,
+   "if_stray_rz": "share of 1s on the tested qubit is sin^2(phase/2)"
+  },
+  {
+   "name": "stray-phase coupler 0-2, qubit 2",
+   "kind": "stray-phase",
+   "coupler": [
+    0,
+    2
+   ],
+   "tested": 2,
+   "partner": 0,
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       2
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "cz",
+      "qubits": [
+       2,
+       0
+      ]
+     },
+     {
+      "name": "ry",
+      "qubits": [
+       2
+      ],
+      "params": [
+       -1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       2
+      ],
+      "clbit": 0
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       0
+      ],
+      "clbit": 1
+     }
+    ],
+    "clbits": 2,
+    "num_qubits": 9,
+    "qubits_used": [
+     0,
+     2
+    ],
+    "counts": {
+     "ry": 2,
+     "cz": 1,
+     "measure": 2
+    }
+   },
+   "expected_outcome": "00",
+   "expected_share_of_ones": 1.0295220005548027e-34,
+   "if_stray_rz": "share of 1s on the tested qubit is sin^2(phase/2)"
+  },
+  {
+   "name": "stray-phase coupler 1-4, qubit 1",
+   "kind": "stray-phase",
+   "coupler": [
+    1,
+    4
+   ],
+   "tested": 1,
+   "partner": 4,
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       1
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "cz",
+      "qubits": [
+       1,
+       4
+      ]
+     },
+     {
+      "name": "ry",
+      "qubits": [
+       1
+      ],
+      "params": [
+       -1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       1
+      ],
+      "clbit": 0
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       4
+      ],
+      "clbit": 1
+     }
+    ],
+    "clbits": 2,
+    "num_qubits": 9,
+    "qubits_used": [
+     1,
+     4
+    ],
+    "counts": {
+     "ry": 2,
+     "cz": 1,
+     "measure": 2
+    }
+   },
+   "expected_outcome": "00",
+   "expected_share_of_ones": 1.0295220005548027e-34,
+   "if_stray_rz": "share of 1s on the tested qubit is sin^2(phase/2)"
+  },
+  {
+   "name": "stray-phase coupler 1-4, qubit 4",
+   "kind": "stray-phase",
+   "coupler": [
+    1,
+    4
+   ],
+   "tested": 4,
+   "partner": 1,
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       4
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "cz",
+      "qubits": [
+       4,
+       1
+      ]
+     },
+     {
+      "name": "ry",
+      "qubits": [
+       4
+      ],
+      "params": [
+       -1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       4
+      ],
+      "clbit": 0
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       1
+      ],
+      "clbit": 1
+     }
+    ],
+    "clbits": 2,
+    "num_qubits": 9,
+    "qubits_used": [
+     1,
+     4
+    ],
+    "counts": {
+     "ry": 2,
+     "cz": 1,
+     "measure": 2
+    }
+   },
+   "expected_outcome": "00",
+   "expected_share_of_ones": 1.0295220005548027e-34,
+   "if_stray_rz": "share of 1s on the tested qubit is sin^2(phase/2)"
+  },
+  {
+   "name": "stray-phase coupler 2-4, qubit 2",
+   "kind": "stray-phase",
+   "coupler": [
+    2,
+    4
+   ],
+   "tested": 2,
+   "partner": 4,
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       2
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "cz",
+      "qubits": [
+       2,
+       4
+      ]
+     },
+     {
+      "name": "ry",
+      "qubits": [
+       2
+      ],
+      "params": [
+       -1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       2
+      ],
+      "clbit": 0
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       4
+      ],
+      "clbit": 1
+     }
+    ],
+    "clbits": 2,
+    "num_qubits": 9,
+    "qubits_used": [
+     2,
+     4
+    ],
+    "counts": {
+     "ry": 2,
+     "cz": 1,
+     "measure": 2
+    }
+   },
+   "expected_outcome": "00",
+   "expected_share_of_ones": 1.0295220005548027e-34,
+   "if_stray_rz": "share of 1s on the tested qubit is sin^2(phase/2)"
+  },
+  {
+   "name": "stray-phase coupler 2-4, qubit 4",
+   "kind": "stray-phase",
+   "coupler": [
+    2,
+    4
+   ],
+   "tested": 4,
+   "partner": 2,
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       4
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "cz",
+      "qubits": [
+       4,
+       2
+      ]
+     },
+     {
+      "name": "ry",
+      "qubits": [
+       4
+      ],
+      "params": [
+       -1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       4
+      ],
+      "clbit": 0
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       2
+      ],
+      "clbit": 1
+     }
+    ],
+    "clbits": 2,
+    "num_qubits": 9,
+    "qubits_used": [
+     2,
+     4
+    ],
+    "counts": {
+     "ry": 2,
+     "cz": 1,
+     "measure": 2
+    }
+   },
+   "expected_outcome": "00",
+   "expected_share_of_ones": 1.0295220005548027e-34,
+   "if_stray_rz": "share of 1s on the tested qubit is sin^2(phase/2)"
+  },
+  {
+   "name": "stray-phase coupler 4-6, qubit 4",
+   "kind": "stray-phase",
+   "coupler": [
+    4,
+    6
+   ],
+   "tested": 4,
+   "partner": 6,
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       4
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "cz",
+      "qubits": [
+       4,
+       6
+      ]
+     },
+     {
+      "name": "ry",
+      "qubits": [
+       4
+      ],
+      "params": [
+       -1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       4
+      ],
+      "clbit": 0
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       6
+      ],
+      "clbit": 1
+     }
+    ],
+    "clbits": 2,
+    "num_qubits": 9,
+    "qubits_used": [
+     4,
+     6
+    ],
+    "counts": {
+     "ry": 2,
+     "cz": 1,
+     "measure": 2
+    }
+   },
+   "expected_outcome": "00",
+   "expected_share_of_ones": 1.0295220005548027e-34,
+   "if_stray_rz": "share of 1s on the tested qubit is sin^2(phase/2)"
+  },
+  {
+   "name": "stray-phase coupler 4-6, qubit 6",
+   "kind": "stray-phase",
+   "coupler": [
+    4,
+    6
+   ],
+   "tested": 6,
+   "partner": 4,
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       6
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "cz",
+      "qubits": [
+       6,
+       4
+      ]
+     },
+     {
+      "name": "ry",
+      "qubits": [
+       6
+      ],
+      "params": [
+       -1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       6
+      ],
+      "clbit": 0
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       4
+      ],
+      "clbit": 1
+     }
+    ],
+    "clbits": 2,
+    "num_qubits": 9,
+    "qubits_used": [
+     4,
+     6
+    ],
+    "counts": {
+     "ry": 2,
+     "cz": 1,
+     "measure": 2
+    }
+   },
+   "expected_outcome": "00",
+   "expected_share_of_ones": 1.0295220005548027e-34,
+   "if_stray_rz": "share of 1s on the tested qubit is sin^2(phase/2)"
+  },
+  {
+   "name": "stray-phase coupler 6-8, qubit 6",
+   "kind": "stray-phase",
+   "coupler": [
+    6,
+    8
+   ],
+   "tested": 6,
+   "partner": 8,
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       6
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "cz",
+      "qubits": [
+       6,
+       8
+      ]
+     },
+     {
+      "name": "ry",
+      "qubits": [
+       6
+      ],
+      "params": [
+       -1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       6
+      ],
+      "clbit": 0
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       8
+      ],
+      "clbit": 1
+     }
+    ],
+    "clbits": 2,
+    "num_qubits": 9,
+    "qubits_used": [
+     6,
+     8
+    ],
+    "counts": {
+     "ry": 2,
+     "cz": 1,
+     "measure": 2
+    }
+   },
+   "expected_outcome": "00",
+   "expected_share_of_ones": 1.0295220005548027e-34,
+   "if_stray_rz": "share of 1s on the tested qubit is sin^2(phase/2)"
+  },
+  {
+   "name": "stray-phase coupler 6-8, qubit 8",
+   "kind": "stray-phase",
+   "coupler": [
+    6,
+    8
+   ],
+   "tested": 8,
+   "partner": 6,
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       8
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "cz",
+      "qubits": [
+       8,
+       6
+      ]
+     },
+     {
+      "name": "ry",
+      "qubits": [
+       8
+      ],
+      "params": [
+       -1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       8
+      ],
+      "clbit": 0
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       6
+      ],
+      "clbit": 1
+     }
+    ],
+    "clbits": 2,
+    "num_qubits": 9,
+    "qubits_used": [
+     6,
+     8
+    ],
+    "counts": {
+     "ry": 2,
+     "cz": 1,
+     "measure": 2
+    }
+   },
+   "expected_outcome": "00",
+   "expected_share_of_ones": 1.0295220005548027e-34,
+   "if_stray_rz": "share of 1s on the tested qubit is sin^2(phase/2)"
+  },
+  {
+   "name": "Rz(30) once: Ry(90), Rz(30), Rx(90)",
+   "kind": "convention",
+   "tested": 0,
+   "steps": [
+    [
+     "ry",
+     1.5707963267948966
+    ],
+    [
+     "rz",
+     0.5235987755982988
+    ],
+    [
+     "rx",
+     1.5707963267948966
+    ]
+   ],
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       0
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "rz",
+      "qubits": [
+       0
+      ],
+      "params": [
+       0.5235987755982988
+      ]
+     },
+     {
+      "name": "rx",
+      "qubits": [
+       0
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       0
+      ],
+      "clbit": 0
+     }
+    ],
+    "clbits": 1,
+    "num_qubits": 9,
+    "qubits_used": [
+     0
+    ],
+    "counts": {
+     "ry": 1,
+     "rz": 1,
+     "rx": 1,
+     "measure": 1
+    }
+   },
+   "expected_share_of_ones": 0.2500000000000001,
+   "share_of_ones_if": {
+    "sign reversed": 0.7499999999999999,
+    "angle doubled": 0.06698729810778072,
+    "angle halved": 0.37059047744873963,
+    "rotation ignored": 0.5000000000000001
+   }
+  },
+  {
+   "name": "Rz(30) three times: Ry(90), 3 x Rz(30), Rx(90)",
+   "kind": "convention",
+   "tested": 0,
+   "steps": [
+    [
+     "ry",
+     1.5707963267948966
+    ],
+    [
+     "rz",
+     0.5235987755982988
+    ],
+    [
+     "rz",
+     0.5235987755982988
+    ],
+    [
+     "rz",
+     0.5235987755982988
+    ],
+    [
+     "rx",
+     1.5707963267948966
+    ]
+   ],
+   "wire": {
+    "ops": [
+     {
+      "name": "ry",
+      "qubits": [
+       0
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "rz",
+      "qubits": [
+       0
+      ],
+      "params": [
+       0.5235987755982988
+      ]
+     },
+     {
+      "name": "rz",
+      "qubits": [
+       0
+      ],
+      "params": [
+       0.5235987755982988
+      ]
+     },
+     {
+      "name": "rz",
+      "qubits": [
+       0
+      ],
+      "params": [
+       0.5235987755982988
+      ]
+     },
+     {
+      "name": "rx",
+      "qubits": [
+       0
+      ],
+      "params": [
+       1.5707963267948966
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       0
+      ],
+      "clbit": 0
+     }
+    ],
+    "clbits": 1,
+    "num_qubits": 9,
+    "qubits_used": [
+     0
+    ],
+    "counts": {
+     "ry": 1,
+     "rz": 3,
+     "rx": 1,
+     "measure": 1
+    }
+   },
+   "expected_share_of_ones": 3.0814879110195774e-33,
+   "share_of_ones_if": {
+    "sign reversed": 1.0,
+    "angle doubled": 0.4999999999999998,
+    "angle halved": 0.1464466094067262,
+    "rotation ignored": 0.5000000000000001
+   }
+  },
+  {
+   "name": "Rx(-30) three times",
+   "kind": "convention",
+   "tested": 0,
+   "steps": [
+    [
+     "rx",
+     -0.5235987755982988
+    ],
+    [
+     "rx",
+     -0.5235987755982988
+    ],
+    [
+     "rx",
+     -0.5235987755982988
+    ]
+   ],
+   "wire": {
+    "ops": [
+     {
+      "name": "rx",
+      "qubits": [
+       0
+      ],
+      "params": [
+       -0.5235987755982988
+      ]
+     },
+     {
+      "name": "rx",
+      "qubits": [
+       0
+      ],
+      "params": [
+       -0.5235987755982988
+      ]
+     },
+     {
+      "name": "rx",
+      "qubits": [
+       0
+      ],
+      "params": [
+       -0.5235987755982988
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       0
+      ],
+      "clbit": 0
+     }
+    ],
+    "clbits": 1,
+    "num_qubits": 9,
+    "qubits_used": [
+     0
+    ],
+    "counts": {
+     "rx": 3,
+     "measure": 1
+    }
+   },
+   "expected_share_of_ones": 0.4999999999999999,
+   "share_of_ones_if": {
+    "sign reversed": 0.4999999999999999,
+    "angle doubled": 1.0,
+    "angle halved": 0.1464466094067262,
+    "rotation ignored": 0.0
+   }
+  },
+  {
+   "name": "Rx(-30) six times",
+   "kind": "convention",
+   "tested": 0,
+   "steps": [
+    [
+     "rx",
+     -0.5235987755982988
+    ],
+    [
+     "rx",
+     -0.5235987755982988
+    ],
+    [
+     "rx",
+     -0.5235987755982988
+    ],
+    [
+     "rx",
+     -0.5235987755982988
+    ],
+    [
+     "rx",
+     -0.5235987755982988
+    ],
+    [
+     "rx",
+     -0.5235987755982988
+    ]
+   ],
+   "wire": {
+    "ops": [
+     {
+      "name": "rx",
+      "qubits": [
+       0
+      ],
+      "params": [
+       -0.5235987755982988
+      ]
+     },
+     {
+      "name": "rx",
+      "qubits": [
+       0
+      ],
+      "params": [
+       -0.5235987755982988
+      ]
+     },
+     {
+      "name": "rx",
+      "qubits": [
+       0
+      ],
+      "params": [
+       -0.5235987755982988
+      ]
+     },
+     {
+      "name": "rx",
+      "qubits": [
+       0
+      ],
+      "params": [
+       -0.5235987755982988
+      ]
+     },
+     {
+      "name": "rx",
+      "qubits": [
+       0
+      ],
+      "params": [
+       -0.5235987755982988
+      ]
+     },
+     {
+      "name": "rx",
+      "qubits": [
+       0
+      ],
+      "params": [
+       -0.5235987755982988
+      ]
+     },
+     {
+      "name": "measure",
+      "qubits": [
+       0
+      ],
+      "clbit": 0
+     }
+    ],
+    "clbits": 1,
+    "num_qubits": 9,
+    "qubits_used": [
+     0
+    ],
+    "counts": {
+     "rx": 6,
+     "measure": 1
+    }
+   },
+   "expected_share_of_ones": 1.0,
+   "share_of_ones_if": {
+    "sign reversed": 1.0,
+    "angle doubled": 3.0814879110195774e-31,
+    "angle halved": 0.4999999999999996,
+    "rotation ignored": 0.0
+   }
+  }
+ ]
+}

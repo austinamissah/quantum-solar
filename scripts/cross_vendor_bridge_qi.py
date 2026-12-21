@@ -101,6 +101,18 @@ def handle(request: dict) -> dict:
         return {"status": kind.status.value, "qubits": kind.nqubits, "limits": limits,
                 "messages": {k: v.content for k, v in kind.messages.items()},
                 "topology": kind.topology}
+    if action in ("validate", "submit") and "circuits" in request:
+        # several different circuits as one batch job, one job each
+        circuits = [build(wire) for wire in request["circuits"]]
+        texts = [cqasm_of(circuit) for circuit in circuits]
+        answer = {"cqasm": texts, "shots": request["shots"], "status": kind.status.value, "limits": limits}
+        if action == "submit":
+            if request.get("send") is not True:
+                raise SystemExit("submit without send: nothing sent")
+            job = provider.get_backend(request["backend"]).run(circuits, shots=request["shots"], memory=False)
+            answer.update(batch_job_id=job.batch_job_id,
+                          job_ids=[data.job_id for data in job.circuits_run_data])
+        return answer
     if action in ("validate", "submit"):
         circuit = build(request["circuit"])
         text = cqasm_of(circuit)

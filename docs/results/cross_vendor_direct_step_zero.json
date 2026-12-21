@@ -46,9 +46,33 @@
    "about_to_submit": "2026-12-21T03:59:47Z",
    "submitted": "2026-12-21T03:59:52Z",
    "job_id": "01a296c1-78c4-72bc-80dd-925701bfabbb",
-   "status": "QUEUED",
+   "status": "DONE",
    "queue_position": null,
-   "read": "2026-12-21T04:26:01Z"
+   "counts": {
+    "000111": 17,
+    "110111": 3
+   },
+   "returned": [
+    "backend_name",
+    "backend_version",
+    "circuits",
+    "date",
+    "header",
+    "job_id",
+    "parameters",
+    "qobj_id",
+    "results",
+    "status",
+    "success",
+    "timeline"
+   ],
+   "timestamps": {},
+   "read": "2026-12-21T05:47:19Z",
+   "bit_order": {
+    "verdict": "as expected",
+    "top": "000111",
+    "share": 0.85
+   }
   },
   {
    "machine": "QI Tuna-9",
@@ -105,7 +129,7 @@
     "shots_done",
     "shots_requested"
    ],
-   "read": "2026-12-21T04:26:02Z",
+   "read": "2026-12-21T05:47:23Z",
    "bit_order": {
     "verdict": "as expected",
     "top": "000111",

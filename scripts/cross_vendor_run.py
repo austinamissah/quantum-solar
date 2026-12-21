@@ -570,7 +570,9 @@ DIRECT = {
 }
 #: One known-answer job each at step zero; at most the registered replicates after it.
 DIRECT_STAGES = {"direct-step-zero": {"replicates": 1, "shots": STEP_ZERO_SHOTS},
-                 "direct-main": {"replicates": 10, "shots": plan.SHOTS}}
+                 "direct-main": {"replicates": 10, "shots": plan.SHOTS},
+                 # exploratory, registered nowhere: small known-answer circuits on Tuna-9
+                 "direct-diagnostic": {"replicates": 16, "shots": 200}}
 #: IQM's candidates: 200 seeds, so its search is nearer the whole-device one IBM's compile makes.
 IQM_SEEDS = range(200)
 PINNED = RESULTS / "cross_vendor_pinned.json"
@@ -1017,6 +1019,161 @@ def run_tuna9_main(*, yes_submit: bool = False, call=bridge, ledger_path: Path =
     return sent_entries
 
 
+# --- Tuna-9 diagnostics: exploratory, registered nowhere -------------------------------
+
+DIAGNOSTICS = RESULTS / "cross_vendor_tuna9_diagnostics.json"
+POSTHOC = RESULTS / "cross_vendor_tuna9_posthoc.json"
+#: The six couplers the main circuit uses.
+TUNA9_USED_COUPLERS = [(0, 1), (0, 2), (1, 4), (2, 4), (4, 6), (6, 8)]
+CONVENTION_QUBIT = 0
+RIGHT, THIRTY = math.pi / 2, math.pi / 6
+
+
+def _one_qubit(name: str, steps: list) -> dict:
+    q = CONVENTION_QUBIT
+    ops = [{"name": gate, "qubits": [q], "params": [angle]} for gate, angle in steps]
+    ops.append({"name": "measure", "qubits": [q], "clbit": 0})
+    return {"name": name, "kind": "convention", "tested": q, "steps": steps,
+            "wire": {"ops": ops, "clbits": 1, "num_qubits": 9, "qubits_used": [q]}}
+
+
+def _share_of_ones(wire: dict, *, rz: float = 1.0, rx: float = 1.0) -> float:
+    """P(1) on classical bit 0 under standard gate definitions, angles scaled as given."""
+    scaled = {**wire, "ops": [{**op, "params": [op["params"][0] * {"rz": rz, "rx": rx}.get(op["name"], 1.0)]}
+                              if "params" in op else op for op in wire["ops"]]}
+    p = outcome_probabilities(from_wire(scaled))
+    return float(sum(weight for outcome, weight in enumerate(p) if outcome & 1))
+
+
+def tuna9_diagnostics() -> list:
+    """Sixteen small circuits and the answer each should give, fixed before sending."""
+    circuits = []
+    for a, b in TUNA9_USED_COUPLERS:
+        for tested, partner in ((a, b), (b, a)):
+            ops = [{"name": "ry", "qubits": [tested], "params": [RIGHT]},
+                   {"name": "cz", "qubits": [tested, partner]},
+                   {"name": "ry", "qubits": [tested], "params": [-RIGHT]},
+                   {"name": "measure", "qubits": [tested], "clbit": 0},
+                   {"name": "measure", "qubits": [partner], "clbit": 1}]
+            wire = {"ops": ops, "clbits": 2, "num_qubits": 9, "qubits_used": sorted((tested, partner))}
+            circuits.append({"name": f"stray-phase coupler {a}-{b}, qubit {tested}", "kind": "stray-phase",
+                             "coupler": [a, b], "tested": tested, "partner": partner, "wire": wire,
+                             "expected_outcome": "00", "expected_share_of_ones": _share_of_ones(wire),
+                             "if_stray_rz": "share of 1s on the tested qubit is sin^2(phase/2)"})
+    conventions = [
+        _one_qubit("Rz(30) once: Ry(90), Rz(30), Rx(90)", [("ry", RIGHT), ("rz", THIRTY), ("rx", RIGHT)]),
+        _one_qubit("Rz(30) three times: Ry(90), 3 x Rz(30), Rx(90)",
+                   [("ry", RIGHT)] + [("rz", THIRTY)] * 3 + [("rx", RIGHT)]),
+        _one_qubit("Rx(-30) three times", [("rx", -THIRTY)] * 3),
+        _one_qubit("Rx(-30) six times", [("rx", -THIRTY)] * 6)]
+    for circuit in conventions:
+        factor = "rz" if "Rz" in circuit["name"] else "rx"
+        circuit["expected_share_of_ones"] = _share_of_ones(circuit["wire"])
+        circuit["share_of_ones_if"] = {label: _share_of_ones(circuit["wire"], **{factor: value})
+                                       for label, value in (("sign reversed", -1.0), ("angle doubled", 2.0),
+                                                            ("angle halved", 0.5), ("rotation ignored", 0.0))}
+    circuits += conventions
+    for circuit in circuits:
+        if any(abs(p / ANGLE_STEP - round(p / ANGLE_STEP)) > 1e-9
+               for op in circuit["wire"]["ops"] for p in op.get("params", [])):
+            raise Refused(f"{circuit['name']}: a rotation is off the 5-degree grid")
+        counts = {}
+        for op in circuit["wire"]["ops"]:
+            counts[op["name"]] = counts.get(op["name"], 0) + 1
+        circuit["wire"]["counts"] = counts
+    return circuits
+
+
+def run_tuna9_diagnostic(*, yes_submit: bool = False, call=bridge, ledger_path: Path = LEDGER,
+                         out: Path = DIAGNOSTICS) -> list:
+    """Write the expectations, and only with ``yes_submit`` send the circuits in batches."""
+    machine, stage, where = "QI Tuna-9", "direct-diagnostic", DIRECT["QI Tuna-9"]
+    cap, shots = DIRECT_STAGES[stage]["replicates"], DIRECT_STAGES[stage]["shots"]
+    circuits = tuna9_diagnostics()
+    if len(circuits) > cap:
+        raise Refused(f"{len(circuits)} circuits; at most {cap}")
+    out.write_text(json.dumps({"exploratory": "registered nowhere; decides no verdict", "machine": machine,
+                               "shots": shots, "circuits": circuits}, indent=1) + "\n")
+    for circuit in circuits:
+        print(f"  {circuit['name']:<52} expected share of 1s {circuit['expected_share_of_ones']:.3f}")
+    batches = [circuits[i:i + QI_LIMITS["max_jobs_per_batch_job"]]
+               for i in range(0, len(circuits), QI_LIMITS["max_jobs_per_batch_job"])]
+
+    def refusals(sending: int) -> list:
+        health = call(machine, {"action": "status"})
+        return direct_refusals(machine, stage, read_ledger(ledger_path), sending=sending,
+                               seconds=shots * (QI_DURATION["init"] + 1e-6), limits=health["limits"],
+                               status=health["status"])
+
+    reasons = refusals(len(batches[0]))
+    if any(e.get("stage") == stage and not e.get("withdrawn") for e in read_ledger(ledger_path)):
+        reasons.append("the diagnostics were already sent")
+    if reasons:
+        print(f"    WOULD REFUSE: {'; '.join(reasons)}")
+    if not yes_submit:
+        print(f"wrote {out.name}. DRY RUN: nothing sent. --yes-submit sends.")
+        return reasons
+    if reasons:
+        raise Refused(f"REFUSING {machine}: " + "; ".join(reasons))
+    sent_entries = []
+    for number, batch in enumerate(batches, start=1):
+        if number > 1 and (reasons := refusals(len(batch))):
+            raise Refused(f"REFUSING {machine}, batch {number}: " + "; ".join(reasons))
+        ledger = read_ledger(ledger_path)
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        entries = [{"machine": machine, "route": where["route"], "stage": stage, "shots": shots,
+                    "list_price": 0.0, "name": c["name"], "replicate": circuits.index(c) + 1,
+                    "batch": number, "circuit_sha256": wire_sha256(c["wire"]),
+                    "provenance": f"run through {where['route']}; exploratory", "about_to_submit": stamp}
+                   for c in batch]
+        ledger += entries
+        ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")       # before anything is sent
+        sent = call(machine, {"action": "submit", "send": True, "shots": shots,
+                              "circuits": [c["wire"] for c in batch]})
+        if len(sent["job_ids"]) != len(batch):
+            raise Refused(f"batch {number}: {len(sent['job_ids'])} job IDs for {len(batch)} jobs")
+        for entry, job in zip(entries, sent["job_ids"]):
+            entry.update(job_id=str(job), batch_job_id=sent["batch_job_id"],
+                         submitted=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
+        print(f"    batch {number} sent: batch job {sent['batch_job_id']}, jobs {sent['job_ids']}")
+        sent_entries += entries
+    return sent_entries
+
+
+def tuna9_diagnostic_report(*, expectations: Path = DIAGNOSTICS, posthoc: Path = POSTHOC,
+                            collected: Path = RESULTS / "cross_vendor_direct_diagnostic.json") -> list:
+    """Each circuit's share of 1s on the tested qubit beside what was expected."""
+    circuits = json.loads(expectations.read_text())["circuits"]
+    jobs = {job["replicate"]: job for job in json.loads(collected.read_text())["jobs"]}
+    phases = json.loads(posthoc.read_text())["c"]["phases_degrees"] if posthoc.exists() else {}
+    rows = []
+    for number, circuit in enumerate(circuits, start=1):
+        counts = jobs.get(number, {}).get("counts")
+        row = {"name": circuit["name"], "expected": circuit["expected_share_of_ones"],
+               "job_id": jobs.get(number, {}).get("job_id"), "counts": counts}
+        if counts:
+            total = sum(counts.values())
+            row["observed"] = sum(n for key, n in counts.items() if key[-1] == "1") / total
+            if circuit["kind"] == "stray-phase":
+                row["partner_ones"] = sum(n for key, n in counts.items() if key[0] == "1") / total
+        if circuit["kind"] == "stray-phase":
+            a, b = circuit["coupler"]
+            phase = phases.get(f"({a}, {b}):{circuit['tested']}")
+            if phase is not None:
+                row["fit_phase_degrees"] = phase
+                row["fit_implies"] = math.sin(math.radians(phase) / 2) ** 2
+        else:
+            row["if"] = circuit["share_of_ones_if"]
+        rows.append(row)
+        print(f"  {row['name']:<52} expected {row['expected']:.3f}  observed "
+              + (f"{row['observed']:.3f}" if "observed" in row else "  -  ")
+              + (f"  fit implies {row['fit_implies']:.3f} ({row['fit_phase_degrees']:+.0f} deg)"
+                 if "fit_implies" in row else "")
+              + (f"  partner 1s {row['partner_ones']:.3f}" if "partner_ones" in row else ""))
+    return rows
+
+
 # --- ibm_kingston: the registered and the rounded circuit in one job ------------------
 
 IBM_STAGE = "ibm-main"
@@ -1271,6 +1428,8 @@ def main() -> None:
     if args.stage in DIRECT_STAGES:
         if args.collect or args.status:
             run_direct_collect(args.stage, counts=not args.status)
+        elif args.stage == "direct-diagnostic":
+            run_tuna9_diagnostic(yes_submit=args.yes_submit)
         elif args.stage == "direct-main":
             if args.machine != ["QI Tuna-9"]:
                 print(f"  {IQM_LOCK}")
