@@ -80,7 +80,7 @@ def test_the_draft_is_short_and_says_what_it_is():
                       "step zero is paused pending their reply"):
         assert deviation in FLAT, deviation
     assert ("**Status: REGISTERED 2026-12-20. Step-zero test tasks were sent and step zero is paused "
-            "(see the dated note); the main run has not started.**") in FLAT
+            "(see the dated note); the `ibm_kingston` and Tuna-9 main arms ran 2026-12-21, no other.**") in FLAT
     for sentence in (
         "It ranks no vendor in general.", "deciding no verdict",
         "no prediction where it is within 0.05 of IBM's, in that unit",

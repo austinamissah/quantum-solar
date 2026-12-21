@@ -264,7 +264,7 @@
   "job_id": "1890239",
   "batch_job_id": 1011694,
   "submitted": "2026-12-21T05:12:11Z",
-  "status": "planned"
+  "status": "completed"
  },
  {
   "machine": "QI Tuna-9",
@@ -296,7 +296,7 @@
   "job_id": "1890243",
   "batch_job_id": 1011694,
   "submitted": "2026-12-21T05:12:11Z",
-  "status": "planned"
+  "status": "completed"
  },
  {
   "machine": "QI Tuna-9",
@@ -328,7 +328,7 @@
   "job_id": "1890242",
   "batch_job_id": 1011694,
   "submitted": "2026-12-21T05:12:11Z",
-  "status": "planned"
+  "status": "completed"
  },
  {
   "machine": "QI Tuna-9",
@@ -360,7 +360,7 @@
   "job_id": "1890240",
   "batch_job_id": 1011694,
   "submitted": "2026-12-21T05:12:11Z",
-  "status": "planned"
+  "status": "completed"
  },
  {
   "machine": "QI Tuna-9",
@@ -392,7 +392,7 @@
   "job_id": "1890241",
   "batch_job_id": 1011694,
   "submitted": "2026-12-21T05:12:11Z",
-  "status": "planned"
+  "status": "completed"
  },
  {
   "machine": "QI Tuna-9",
@@ -424,7 +424,7 @@
   "job_id": "1890244",
   "batch_job_id": 1011695,
   "submitted": "2026-12-21T05:12:17Z",
-  "status": "planned"
+  "status": "completed"
  },
  {
   "machine": "QI Tuna-9",
@@ -456,7 +456,7 @@
   "job_id": "1890248",
   "batch_job_id": 1011695,
   "submitted": "2026-12-21T05:12:17Z",
-  "status": "planned"
+  "status": "completed"
  },
  {
   "machine": "QI Tuna-9",
@@ -488,7 +488,7 @@
   "job_id": "1890245",
   "batch_job_id": 1011695,
   "submitted": "2026-12-21T05:12:17Z",
-  "status": "planned"
+  "status": "completed"
  },
  {
   "machine": "QI Tuna-9",
@@ -520,7 +520,7 @@
   "job_id": "1890246",
   "batch_job_id": 1011695,
   "submitted": "2026-12-21T05:12:17Z",
-  "status": "planned"
+  "status": "completed"
  },
  {
   "machine": "QI Tuna-9",
@@ -552,6 +552,6 @@
   "job_id": "1890247",
   "batch_job_id": 1011695,
   "submitted": "2026-12-21T05:12:17Z",
-  "status": "planned"
+  "status": "completed"
  }
 ]
