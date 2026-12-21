@@ -553,6 +553,339 @@ def run_withdraw(stage: str, machine: str, *, cancel: bool, management=None, sch
     return entry["withdrawn"]
 
 
+# --- the direct platforms: IQM Resonance and Quantum Inspire --------------------------
+#
+# Their SDKs pin a different qiskit, so each lives in its own environment and is
+# reached through a bridge script over a pipe. Nothing below sends a job unless
+# ``send`` is true, and that is only ever set from ``--yes-submit``.
+
+ROOT = RESULTS.parent.parent
+DIRECT = {
+    "IQM Emerald": {"platform": "iqm", "route": "IQM Resonance", "alias": "emerald",
+                    "python": ROOT / ".venv-iqm" / "bin" / "python",
+                    "bridge": ROOT / "scripts" / "cross_vendor_bridge_iqm.py"},
+    "QI Tuna-9": {"platform": "qi", "route": "Quantum Inspire", "backend": "Tuna-9",
+                  "python": ROOT / ".venv-qi" / "bin" / "python",
+                  "bridge": ROOT / "scripts" / "cross_vendor_bridge_qi.py"},
+}
+#: One known-answer job each at step zero; at most the registered replicates after it.
+DIRECT_STAGES = {"direct-step-zero": {"replicates": 1, "shots": STEP_ZERO_SHOTS},
+                 "direct-main": {"replicates": 10, "shots": plan.SHOTS}}
+#: IQM's options as registered, set explicitly and saved with each job.
+IQM_OPTIONS = {"heralding_mode": "none", "dd_mode": "disabled", "active_reset_cycles": None}
+#: Quantum Inspire's limits, used when the platform does not state them.
+QI_LIMITS = {"max_jobs_per_batch_job": 5, "batchjobs_per_queue_limit": 5,
+             "job_execution_time_limit": 300.0}
+#: Tuna durations from the vendor's knowledge base, in seconds.
+QI_DURATION = {"init": 500e-6, "one_qubit": 20e-9, "cz": 60e-9, "measure": 800e-9}
+CHAIN_EXPECTED = "000111"
+FINAL = {"DONE", "ERROR", "CANCELLED", "completed", "failed", "cancelled"}
+
+
+def bridge(machine: str, request: dict) -> dict:
+    """One request to a platform's bridge. Its stderr is shown only on failure."""
+    import subprocess
+
+    where = DIRECT[machine]
+    key = "alias" if where["platform"] == "iqm" else "backend"
+    done = subprocess.run([str(where["python"]), str(where["bridge"])],
+                          input=json.dumps({**request, key: where[key]}),
+                          capture_output=True, text=True, timeout=600)
+    if done.returncode != 0:
+        raise Refused(f"{where['route']}: {done.stderr.strip().splitlines()[-1][:300]}")
+    return json.loads(done.stdout)
+
+
+def chain_logical():
+    """The known-answer circuit: qubits 0, 1, 2 end in 1, so 000111 with bit 0 last."""
+    from qiskit import QuantumCircuit
+
+    circuit = QuantumCircuit(6, 6)
+    circuit.x(0)
+    for control, target in ((0, 1), (1, 2), (3, 4), (4, 5)):
+        circuit.cx(control, target)
+    circuit.measure(range(6), range(6))
+    return circuit
+
+
+def to_wire(circuit, physical: list) -> dict:
+    """A compiled circuit as plain data: operations on the device's own qubit labels."""
+    ops = []
+    for inst in circuit.data:
+        name = inst.operation.name
+        if name == "barrier":
+            continue
+        op = {"name": name, "qubits": [physical[circuit.find_bit(q).index] for q in inst.qubits]}
+        if name == "measure":
+            op["clbit"] = circuit.find_bit(inst.clbits[0]).index
+        elif inst.operation.params:
+            op["params"] = [float(x) for x in inst.operation.params]
+        ops.append(op)
+    used = sorted({q for op in ops for q in op["qubits"]}, key=str)
+    counts = {}
+    for op in ops:
+        counts[op["name"]] = counts.get(op["name"], 0) + 1
+    return {"ops": ops, "clbits": circuit.num_clbits, "qubits_used": used, "counts": counts}
+
+
+def from_wire(wire: dict):
+    """The circuit a wire describes, on as many qubits as it uses, for checking it."""
+    from qiskit import QuantumCircuit
+
+    at = {q: i for i, q in enumerate(wire["qubits_used"])}
+    circuit = QuantumCircuit(len(at), wire["clbits"])
+    for op in wire["ops"]:
+        qubits = [at[q] for q in op["qubits"]]
+        if op["name"] == "measure":
+            circuit.measure(qubits[0], op["clbit"])
+        else:
+            getattr(circuit, op["name"])(*op.get("params", []), *qubits)
+    return circuit
+
+
+# IQM: the candidate with the lowest registered estimate, from the calibration record.
+
+def coupler(a: str, b: str) -> str:
+    return "__".join(sorted((a, b)))
+
+
+def iqm_estimate(wire: dict, calibration: dict) -> float:
+    """The registered estimate over each used coupler's and qubit's own figures.
+
+    1 - prod(1 - e2 of the coupler, per ``cz``) * prod(1 - readout error, per measured qubit).
+    """
+    survive = 1.0
+    for op in wire["ops"]:
+        if op["name"] == "cz":
+            survive *= 1.0 - calibration["cz_error"][coupler(*op["qubits"])]
+        elif op["name"] == "measure":
+            survive *= 1.0 - calibration["readout_error"][op["qubits"][0]]
+    return 1.0 - survive
+
+
+def iqm_coupling(calibration: dict, only=None):
+    """Couplers that are calibrated and have both a gate figure and readout figures."""
+    from qiskit.transpiler import CouplingMap
+
+    names = calibration["qubits"]
+    index = {q: i for i, q in enumerate(names)}
+    edges = []
+    for key in calibration["cz_error"]:
+        a, b = key.split("__")
+        if all(q in calibration["readout_error"] for q in (a, b)) and (only is None or {a, b} <= set(only)):
+            edges.append([index[a], index[b]])
+    coupling = CouplingMap(edges)
+    coupling.make_symmetric()
+    return coupling
+
+
+def iqm_compile(circuit, calibration: dict, seed: int, only=None) -> dict:
+    from qiskit import transpile
+
+    compiled = transpile(circuit, basis_gates=["r", "cz"], optimization_level=3,
+                         coupling_map=iqm_coupling(calibration, only), seed_transpiler=seed)
+    return to_wire(compiled, calibration["qubits"])
+
+
+def iqm_select(calibration: dict, candidates=None) -> dict:
+    """Of the plan's 20 candidates, the lowest estimate; ties to fewer ``cz``, then seed."""
+    if candidates is None:
+        registered = logical_circuit()
+        candidates = {seed: iqm_compile(registered, calibration, seed) for seed in COMPILE_SEEDS}
+    rows = [(round(iqm_estimate(wire, calibration), 12), wire["counts"].get("cz", 0), seed)
+            for seed, wire in candidates.items()]
+    estimate, cz, seed = min(rows)
+    return {"seed": seed, "estimate": estimate, "cz": cz, "candidates": len(rows),
+            "qubits": candidates[seed]["qubits_used"], "circuit": candidates[seed],
+            "estimates": {str(s): e for e, _, s in sorted(rows, key=lambda r: r[2])}}
+
+
+def iqm_chain(calibration: dict, qubits: list) -> dict:
+    """The chain circuit on the selected six qubits: fewest ``cz`` over the 20 seeds."""
+    rows = [(wire["counts"].get("cz", 0), seed, wire)
+            for seed in COMPILE_SEEDS
+            for wire in [iqm_compile(chain_logical(), calibration, seed, only=qubits)]]
+    return min(rows, key=lambda r: r[:2])[2]
+
+
+# Quantum Inspire: native gates on the registered six qubits, every angle on the grid.
+
+def tuna9_native(circuit, physical=None) -> dict:
+    """``h`` written as rz(180) then ry(90), which is exact; everything else passes."""
+    out = circuit.copy_empty_like()
+    for inst in circuit.data:
+        if inst.operation.name == "h":
+            out.rz(math.pi, inst.qubits[0])
+            out.ry(math.pi / 2, inst.qubits[0])
+        elif inst.operation.name == "cx":
+            control, target = inst.qubits
+            out.rz(math.pi, target), out.ry(math.pi / 2, target)
+            out.cz(control, target)
+            out.rz(math.pi, target), out.ry(math.pi / 2, target)
+        else:
+            out.append(inst.operation, inst.qubits, inst.clbits)
+    if off_grid(out):
+        raise Refused("a Tuna-9 rotation is off the 5-degree grid")
+    wire = to_wire(out, physical or TUNA9_QUBITS)
+    edges = {tuple(sorted(e)) for e in TUNA9_EDGES}
+    if any(tuple(sorted(op["qubits"])) not in edges for op in wire["ops"] if op["name"] == "cz"):
+        raise Refused("a Tuna-9 cz is not on a coupler: the platform does no routing")
+    return {**wire, "num_qubits": 9}
+
+
+#: Logical qubit k of the chain sits on TUNA9_QUBITS[k]: Q1-Q0-Q2 and Q4-Q6-Q8 are paths.
+TUNA9_CHAIN_ORDER = [1, 0, 2, 4, 6, 8]
+
+
+def tuna9_chain() -> dict:
+    return tuna9_native(chain_logical(), TUNA9_CHAIN_ORDER)
+
+
+def qi_seconds(wire: dict, shots: int) -> float:
+    """An upper estimate of one job's run time from the vendor's stated durations."""
+    counts = wire["counts"]
+    one = sum(n for name, n in counts.items() if name not in ("cz", "measure"))
+    per_shot = (QI_DURATION["init"] + one * QI_DURATION["one_qubit"]
+                + counts.get("cz", 0) * QI_DURATION["cz"] + QI_DURATION["measure"])
+    return shots * per_shot
+
+
+def direct_refusals(machine: str, stage: str, ledger: list, *, sending: int = 1,
+                    seconds: float = 0.0, limits=None, status: str = "") -> list:
+    """Every reason not to send. IQM has no balance call, so its cap is a count."""
+    live = [e for e in ledger if (e.get("machine"), e.get("stage")) == (machine, stage)
+            and not e.get("withdrawn")]
+    allowed = DIRECT_STAGES[stage]["replicates"]
+    reasons = []
+    if len(live) + sending > allowed:
+        reasons.append(f"{len(live)} already recorded for {machine} at {stage}; "
+                       f"{sending} more would pass the {allowed} allowed")
+    if DIRECT[machine]["platform"] == "qi":
+        limits = {**QI_LIMITS, **(limits or {})}
+        if sending > limits["max_jobs_per_batch_job"]:
+            reasons.append(f"{sending} jobs in one batch; the limit is {limits['max_jobs_per_batch_job']}")
+        queued = {e["batch_job_id"] for e in ledger if e.get("machine") == machine
+                  and not e.get("withdrawn") and e.get("status") not in FINAL}
+        if len(queued) >= limits["batchjobs_per_queue_limit"]:
+            reasons.append(f"{len(queued)} batches not yet finished; the limit is "
+                           f"{limits['batchjobs_per_queue_limit']}")
+        if seconds > limits["job_execution_time_limit"]:
+            reasons.append(f"about {seconds:.0f} s a job; the limit is "
+                           f"{limits['job_execution_time_limit']:.0f}")
+        if status not in ("idle", "executing"):
+            reasons.append(f"{machine} is {status or 'of unknown status'}")
+    elif status != "online":
+        reasons.append(f"{machine} is {status or 'of unknown status'}")
+    return reasons
+
+
+def bit_order(counts: dict, expected: str = CHAIN_EXPECTED) -> dict:
+    """Whether the commonest outcome is the known answer, its mirror image, or neither."""
+    if not counts:
+        return {"verdict": "no counts"}
+    top = max(counts, key=counts.get)
+    plain = top.replace(" ", "")
+    verdict = ("as expected" if plain == expected else
+               "reversed" if plain == expected[::-1] else "unclear")
+    return {"verdict": verdict, "top": top, "share": counts[top] / sum(counts.values())}
+
+
+def direct_plan(machine: str, stage: str, call=bridge) -> dict:
+    """What one direct machine would be sent at step zero, and its status now. Read-only."""
+    shots = DIRECT_STAGES[stage]["shots"]
+    if DIRECT[machine]["platform"] == "iqm":
+        health = call(machine, {"action": "status"})
+        calibration = call(machine, {"action": "calibration"})
+        chosen = iqm_select(calibration)
+        wire = iqm_chain(calibration, chosen["qubits"])
+        return {"machine": machine, "status": health["health"].get("operational_status", ""),
+                "shots": shots, "circuit": wire, "options": IQM_OPTIONS,
+                "calibration_set_id": calibration["calibration_set_id"],
+                "selection": {k: chosen[k] for k in ("seed", "estimate", "cz", "qubits", "candidates")},
+                "estimate_source": calibration["source"], "limits": None, "seconds": 0.0}
+    health = call(machine, {"action": "status"})
+    wire = tuna9_chain()
+    return {"machine": machine, "status": health["status"], "shots": shots, "circuit": wire,
+            "options": None, "limits": health["limits"], "seconds": qi_seconds(wire, shots),
+            "notice": health.get("messages")}
+
+
+def run_direct(stage: str, machines=None, *, yes_submit: bool = False, call=bridge,
+               ledger_path: Path = LEDGER) -> list:
+    """Show, and only with ``yes_submit`` send, a direct stage. One record per vendor job."""
+    if stage != "direct-step-zero":
+        raise Refused("main-run circuits are pinned by the amendment after step zero; "
+                      "this stage is not open yet")
+    planned = []
+    for machine in machines or list(DIRECT):
+        ledger = read_ledger(ledger_path)
+        found = direct_plan(machine, stage, call)
+        wire, where = found["circuit"], DIRECT[machine]
+        request = {"circuit": wire, "shots": found["shots"]}
+        if where["platform"] == "iqm":
+            request.update(options=IQM_OPTIONS, calibration_set_id=found["calibration_set_id"])
+        checked = call(machine, {"action": "validate", **request})
+        reasons = direct_refusals(machine, stage, ledger, seconds=found["seconds"],
+                                  limits=found["limits"], status=found["status"])
+        entry = {"machine": machine, "route": where["route"], "stage": stage, "replicate": 1,
+                 "shots": found["shots"], "list_price": 0.0, "expected": CHAIN_EXPECTED,
+                 "qubits": wire["qubits_used"], "gates": wire["counts"],
+                 "circuit_sha256": hashlib.sha256(
+                     json.dumps(wire["ops"], sort_keys=True).encode()).hexdigest(),
+                 "provenance": f"run through {where['route']}"}
+        if where["platform"] == "iqm":
+            entry.update(options=IQM_OPTIONS, calibration_set_id=found["calibration_set_id"],
+                         selection=found["selection"])
+        else:
+            entry.update(cqasm_sha256=checked["cqasm_sha256"])
+        print(f"  {machine} ({where['route']}): status {found['status']}; {found['shots']} shots on "
+              f"{wire['qubits_used']}; gates {wire['counts']}")
+        print(f"    would record: {json.dumps(entry)[:600]}")
+        if reasons:
+            print(f"    WOULD REFUSE: {'; '.join(reasons)}")
+        planned.append({**entry, "refusals": reasons})
+        if not yes_submit:
+            continue
+        if reasons:
+            raise Refused(f"REFUSING {machine}: " + "; ".join(reasons))
+        sent = call(machine, {"action": "submit", "send": True, **request})
+        entry["submitted"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        if where["platform"] == "iqm":
+            entry["job_id"] = sent["job_id"]
+        else:
+            entry.update(job_id=str(sent["job_ids"][0]), batch_job_id=sent["batch_job_id"])
+        ledger.append(entry)
+        # Written the moment the vendor's job ID exists.
+        ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
+        print(f"    sent: vendor job {entry['job_id']}")
+    if not yes_submit:
+        print("DRY RUN: nothing sent. --yes-submit sends.")
+    return planned
+
+
+def run_direct_collect(stage: str, *, call=bridge, ledger_path: Path = LEDGER,
+                       results_dir: Path = RESULTS) -> list:
+    """Read back a direct stage: status, counts, bit order, what returned. Sends nothing."""
+    ledger = read_ledger(ledger_path)
+    collected = []
+    for entry in ledger:
+        if entry.get("stage") != stage or entry.get("machine") not in DIRECT:
+            continue
+        back = scrub(call(entry["machine"], {"action": "collect", "job_id": entry["job_id"]}))
+        entry["status"] = back["status"]
+        record = {**entry, **back, "read": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        if back.get("counts"):
+            record["bit_order"] = bit_order(back["counts"], entry.get("expected", CHAIN_EXPECTED))
+        collected.append(record)
+        print(f"  {entry['machine']:<12} vendor job {entry['job_id']}: {back['status']}"
+              + (f"; bit order {record['bit_order']['verdict']}" if "bit_order" in record else ""))
+    ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
+    out = results_dir / f"cross_vendor_{stage.replace('-', '_')}.json"
+    out.write_text(json.dumps({"jobs": collected}, indent=1) + "\n")
+    print(f"wrote {out.name}")
+    return collected
+
+
 def scrub(value):
     """A job record with every download link removed: they are pre-signed, so never saved."""
     if isinstance(value, dict):
@@ -612,8 +945,11 @@ def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Pat
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["targets", "compile", "ibm-rounded", *STAGE_MACHINES])
-    parser.add_argument("--machine", action="append", choices=list(SHORT_CODE))
+    parser.add_argument("stage", choices=["targets", "compile", "ibm-rounded", *STAGE_MACHINES,
+                                          *DIRECT_STAGES])
+    parser.add_argument("--machine", action="append", choices=[*SHORT_CODE, *DIRECT])
+    parser.add_argument("--yes-submit", action="store_true",
+                        help="send a direct stage to IQM Resonance or Quantum Inspire")
     parser.add_argument("--quote", action="store_true")
     parser.add_argument("--yes-spend-money", action="store_true")
     parser.add_argument("--collect", action="store_true", help="read back the stage's jobs; spends nothing")
@@ -626,6 +962,12 @@ def main() -> None:
         return run_compile()
     if args.stage == "ibm-rounded":
         return run_ibm_rounded()
+    if args.stage in DIRECT_STAGES:
+        if args.collect:
+            run_direct_collect(args.stage)
+        else:
+            run_direct(args.stage, args.machine, yes_submit=args.yes_submit)
+        return
     if args.withdraw:
         if not args.machine or len(args.machine) != 1:
             raise SystemExit("--withdraw needs exactly one --machine")

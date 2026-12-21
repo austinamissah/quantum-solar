@@ -367,7 +367,7 @@ def test_not_run_is_the_one_registered_run_awaiting_submission():
     assert [Path(r["plan"]).name for r in pending] == ["hardware-run-cross-vendor.md"]
     spending = RESULTS / "cross_vendor_ledger.json"
     stages = {e["stage"] for e in json.loads(spending.read_text())} if spending.exists() else set()
-    assert stages <= {"step-zero", "control"}, "a main-run job is recorded: revisit the row"
+    assert stages <= {"step-zero", "control", "direct-step-zero"}, "a main-run job is recorded: revisit the row"
     assert "REGISTERED 2026-12-20. Step-zero test tasks were sent and step zero is paused" in flatten(
         (DOCS / pending[0]["plan"]).read_text())
     assert "*not run* is one row: sixteen of the seventeen pre-registrations ran" in flatten(PRED_TEXT)

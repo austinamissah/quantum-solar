@@ -1,0 +1,219 @@
+"""The direct platforms (IQM Resonance, Quantum Inspire), with a fake bridge. No network."""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import cross_vendor_run as run  # noqa: E402
+
+STAGE = "direct-step-zero"
+
+
+def grid_calibration(rows=3, columns=4, bad=()):
+    """A small made-up device: a grid, every figure different, optional bad couplers."""
+    names = [f"QB{i + 1}" for i in range(rows * columns)]
+    cz = {}
+    for r in range(rows):
+        for c in range(columns):
+            here = r * columns + c
+            for there in ([here + 1] if c + 1 < columns else []) + ([here + columns] if r + 1 < rows else []):
+                key = run.coupler(names[here], names[there])
+                cz[key] = 0.2 if key in bad else 0.002 + 0.0001 * (here + there)
+    return {"calibration_set_id": "set-1", "qubits": names, "cz_error": cz,
+            "readout_error": {q: 0.01 + 0.001 * i for i, q in enumerate(names)},
+            "source": {"cz": "made up", "readout": "made up"}}
+
+
+class Bridge:
+    """Stands in for both platforms and records every request."""
+
+    def __init__(self, iqm_status="online", qi_status="idle", calibration=None):
+        self.iqm_status, self.qi_status = iqm_status, qi_status
+        self.calibration = calibration or grid_calibration()
+        self.requests, self.jobs = [], {}
+
+    def __call__(self, machine, request):
+        self.requests.append((machine, request))
+        action, iqm = request["action"], run.DIRECT[machine]["platform"] == "iqm"
+        if action == "status":
+            return ({"health": {"operational_status": self.iqm_status}} if iqm else
+                    {"status": self.qi_status, "limits": dict(run.QI_LIMITS), "messages": {}})
+        if action == "calibration":
+            return self.calibration
+        if action == "validate":
+            return {"calibration_set_id": "set-1"} if iqm else {"cqasm_sha256": "abc"}
+        if action == "submit":
+            assert request["send"] is True
+            number = len(self.jobs) + 1
+            self.jobs[str(number)] = machine
+            return {"job_id": f"iqm-{number}"} if iqm else {"job_ids": [100 + number], "batch_job_id": 7}
+        if action == "collect":
+            return {"status": "DONE" if iqm else "completed", "counts": {"000111": 19, "100000": 1},
+                    "link": "https://example.invalid/x?sig=1"}
+        raise AssertionError(action)
+
+    def sent(self):
+        return [r for _, r in self.requests if r["action"] == "submit"]
+
+
+def test_the_dry_run_validates_and_sends_nothing(tmp_path, capsys):
+    fake = Bridge()
+    planned = run.run_direct(STAGE, call=fake, ledger_path=tmp_path / "l.json")
+    assert fake.sent() == [] and not (tmp_path / "l.json").exists()
+    assert {r["action"] for _, r in fake.requests} == {"status", "calibration", "validate"}
+    assert [p["machine"] for p in planned] == ["IQM Emerald", "QI Tuna-9"]
+    assert all(p["shots"] == 20 and p["refusals"] == [] for p in planned)
+    assert "DRY RUN: nothing sent." in capsys.readouterr().out
+
+
+def test_sending_needs_the_flag_and_records_the_vendors_job_id_at_once(tmp_path):
+    fake, ledger = Bridge(), tmp_path / "l.json"
+    run.run_direct(STAGE, yes_submit=True, call=fake, ledger_path=ledger)
+    iqm, qi = json.loads(ledger.read_text())
+    assert (iqm["job_id"], iqm["route"], iqm["provenance"]) == (
+        "iqm-1", "IQM Resonance", "run through IQM Resonance")
+    assert (qi["job_id"], qi["batch_job_id"], qi["route"]) == ("102", 7, "Quantum Inspire")
+    assert len(fake.sent()) == 2 and all(r["send"] is True and r["shots"] == 20 for r in fake.sent())
+    assert run.spent_so_far([iqm, qi]) == 0.0                # free: nothing toward the dollar cap
+
+
+def test_iqm_options_are_set_explicitly_and_saved_with_the_job(tmp_path):
+    fake, ledger = Bridge(), tmp_path / "l.json"
+    run.run_direct(STAGE, ["IQM Emerald"], yes_submit=True, call=fake, ledger_path=ledger)
+    registered = {"heralding_mode": "none", "dd_mode": "disabled", "active_reset_cycles": None}
+    assert run.IQM_OPTIONS == registered
+    (sent,) = fake.sent()
+    assert sent["options"] == registered and sent["calibration_set_id"] == "set-1"
+    entry = json.loads(ledger.read_text())[0]
+    assert entry["options"] == registered and entry["calibration_set_id"] == "set-1"
+    bridge = (ROOT / "scripts" / "cross_vendor_bridge_iqm.py").read_text()
+    for field in ("heralding_mode=HeraldingMode(", "dd_mode=DDMode(", "active_reset_cycles=registered["):
+        assert field in bridge
+
+
+def test_iqm_step_zero_sends_one_job_and_stops(tmp_path):
+    fake, ledger = Bridge(), tmp_path / "l.json"
+    run.run_direct(STAGE, ["IQM Emerald"], yes_submit=True, call=fake, ledger_path=ledger)
+    with pytest.raises(run.Refused, match="1 already recorded for IQM Emerald"):
+        run.run_direct(STAGE, ["IQM Emerald"], yes_submit=True, call=fake, ledger_path=ledger)
+    assert len(fake.sent()) == 1 and len(json.loads(ledger.read_text())) == 1
+    with pytest.raises(run.Refused, match="not open yet"):
+        run.run_direct("direct-main", yes_submit=True, call=fake, ledger_path=ledger)
+    held = [{"machine": "IQM Emerald", "stage": "direct-main"}] * 10
+    assert run.direct_refusals("IQM Emerald", "direct-main", held[:9], status="online") == []
+    assert "would pass the 10 allowed" in run.direct_refusals(
+        "IQM Emerald", "direct-main", held, status="online")[0]
+
+
+def test_a_machine_that_is_not_ready_is_refused(tmp_path):
+    for fake, machine, word in ((Bridge(iqm_status="maintenance"), "IQM Emerald", "maintenance"),
+                                (Bridge(qi_status="calibrating"), "QI Tuna-9", "calibrating")):
+        with pytest.raises(run.Refused, match=f"{machine} is {word}"):
+            run.run_direct(STAGE, [machine], yes_submit=True, call=fake, ledger_path=tmp_path / "l.json")
+        assert fake.sent() == [] and not (tmp_path / "l.json").exists()
+
+
+def test_quantum_inspires_limits_are_respected():
+    clear = dict(status="idle")
+    assert run.direct_refusals("QI Tuna-9", "direct-main", [], sending=5, **clear) == []
+    assert "5" in run.direct_refusals("QI Tuna-9", "direct-main", [], sending=6, **clear)[0]
+    waiting = [{"machine": "QI Tuna-9", "stage": "other", "batch_job_id": k, "status": "planned"}
+               for k in range(5)]
+    assert "5 batches not yet finished" in run.direct_refusals(
+        "QI Tuna-9", "direct-main", waiting, **clear)[0]
+    finished = [{**w, "status": "completed"} for w in waiting]
+    assert run.direct_refusals("QI Tuna-9", "direct-main", finished, **clear) == []
+    assert "the limit is 300" in run.direct_refusals(
+        "QI Tuna-9", "direct-main", [], seconds=301.0, **clear)[0]
+    assert run.QI_LIMITS == {"max_jobs_per_batch_job": 5, "batchjobs_per_queue_limit": 5,
+                             "job_execution_time_limit": 300.0}
+    assert run.qi_seconds(run.tuna9_chain(), 20) < 1 < 300
+
+
+def test_the_estimate_is_the_registered_formula_over_each_used_figure():
+    calibration = {"cz_error": {"QB1__QB2": 0.01, "QB2__QB3": 0.02},
+                   "readout_error": {"QB1": 0.03, "QB2": 0.04, "QB3": 0.05}}
+    wire = {"ops": [{"name": "cz", "qubits": ["QB2", "QB1"]}, {"name": "cz", "qubits": ["QB2", "QB3"]},
+                    {"name": "cz", "qubits": ["QB1", "QB2"]}, {"name": "r", "qubits": ["QB1"]},
+                    {"name": "measure", "qubits": ["QB1"], "clbit": 0},
+                    {"name": "measure", "qubits": ["QB3"], "clbit": 1}]}
+    assert run.iqm_estimate(wire, calibration) == pytest.approx(
+        1 - 0.99 * 0.98 * 0.99 * 0.97 * 0.95)
+
+
+def test_the_selection_takes_the_lowest_estimate_then_the_fewest_gates():
+    calibration = {"cz_error": {"QB1__QB2": 0.01, "QB3__QB4": 0.10},
+                   "readout_error": {f"QB{k}": 0.0 for k in range(1, 5)}}
+
+    def candidate(pair, gates):
+        return {"ops": [{"name": "cz", "qubits": list(pair)}] * gates,
+                "counts": {"cz": gates}, "qubits_used": sorted(pair)}
+
+    # three gates on the good coupler beat one on the bad one: the estimate, not the count
+    chosen = run.iqm_select(calibration, {0: candidate(("QB3", "QB4"), 1), 1: candidate(("QB1", "QB2"), 3)})
+    assert (chosen["seed"], chosen["cz"], chosen["qubits"]) == (1, 3, ["QB1", "QB2"])
+    assert chosen["estimate"] == pytest.approx(1 - 0.99 ** 3)
+    flat = {"cz_error": {"QB1__QB2": 0.0, "QB3__QB4": 0.0}, "readout_error": calibration["readout_error"]}
+    tie = run.iqm_select(flat, {5: candidate(("QB1", "QB2"), 4), 9: candidate(("QB3", "QB4"), 2),
+                                7: candidate(("QB3", "QB4"), 2)})
+    assert (tie["seed"], tie["cz"]) == (7, 2)                # equal estimates: fewest cz, then seed
+
+
+def test_the_selection_avoids_a_bad_coupler_on_a_real_compile():
+    calibration = grid_calibration(bad=("QB1__QB2", "QB2__QB3", "QB1__QB5"))
+    chosen = run.iqm_select(calibration)
+    assert chosen["candidates"] == 20 and len(chosen["qubits"]) == 6
+    assert chosen["estimate"] == pytest.approx(run.iqm_estimate(chosen["circuit"], calibration))
+    assert chosen["estimate"] == min(chosen["estimates"].values())
+    assert set(chosen["circuit"]["counts"]) == {"r", "cz", "measure"}
+    probabilities = run.outcome_probabilities(run.from_wire(chosen["circuit"]))
+    assert np.abs(probabilities - run.plan.IDEAL).sum() < 1e-9
+    chain = run.iqm_chain(calibration, chosen["qubits"])
+    assert set(chain["qubits_used"]) <= set(chosen["qubits"])
+    assert run.outcome_probabilities(run.from_wire(chain))[0b000111] == pytest.approx(1.0)
+
+
+def test_the_tuna_9_chain_is_native_on_the_grid_and_gives_the_known_answer():
+    wire = run.tuna9_chain()
+    assert wire["qubits_used"] == run.TUNA9_QUBITS and wire["num_qubits"] == 9
+    assert set(wire["counts"]) == {"x", "rz", "ry", "cz", "measure"} and wire["counts"]["cz"] == 4
+    edges = {tuple(sorted(e)) for e in run.TUNA9_EDGES}
+    assert all(tuple(sorted(op["qubits"])) in edges for op in wire["ops"] if op["name"] == "cz")
+    assert all(abs(p / run.ANGLE_STEP - round(p / run.ANGLE_STEP)) < 1e-9
+               for op in wire["ops"] for p in op.get("params", []))
+    assert not {3, 7} & {q for op in wire["ops"] for q in op["qubits"]}
+    assert run.outcome_probabilities(run.from_wire(wire))[int(run.CHAIN_EXPECTED, 2)] == pytest.approx(1.0)
+    # the main circuit goes through the same translation and stays the rounded circuit
+    main = run.tuna9_native(run.tuna9_circuit()[0])
+    assert main["counts"]["cz"] == 43 and "h" not in main["counts"]
+    rounded = run.outcome_probabilities(run.rounded_circuit())
+    assert np.abs(run.outcome_probabilities(run.from_wire(main)) - rounded).sum() < 1e-9
+
+
+def test_the_read_back_reports_bit_order_and_saves_no_link(tmp_path):
+    fake, ledger = Bridge(), tmp_path / "l.json"
+    run.run_direct(STAGE, yes_submit=True, call=fake, ledger_path=ledger)
+    jobs = run.run_direct_collect(STAGE, call=fake, ledger_path=ledger, results_dir=tmp_path)
+    assert [j["job_id"] for j in jobs] == ["iqm-1", "102"] and len(fake.sent()) == 2
+    assert all(j["bit_order"] == {"verdict": "as expected", "top": "000111", "share": 0.95} for j in jobs)
+    assert [e["status"] for e in json.loads(ledger.read_text())] == ["DONE", "completed"]
+    saved = (tmp_path / "cross_vendor_direct_step_zero.json").read_text()
+    assert "example.invalid" not in saved and '"000111": 19' in saved
+    assert run.bit_order({"111000": 20})["verdict"] == "reversed"
+    assert run.bit_order({"010101": 20})["verdict"] == "unclear"
+    assert run.bit_order({})["verdict"] == "no counts"
+
+
+def test_the_bridges_send_only_on_request_and_never_show_the_token():
+    for name in ("cross_vendor_bridge_iqm.py", "cross_vendor_bridge_qi.py"):
+        source = (ROOT / "scripts" / name).read_text()
+        assert source.index('request.get("send") is not True') < source.index(".run(circuit")
+    iqm = (ROOT / "scripts" / "cross_vendor_bridge_iqm.py").read_text()
+    assert '.replace(secret, "<token>")' in iqm and "print(token" not in iqm and "os.environ" not in iqm
+    assert "create_circuit_job_definition(" in iqm           # validation builds, and sends nothing
+    main = (ROOT / "scripts" / "cross_vendor_run.py").read_text()
+    assert main.count('"send": True') == 1 and "IQM_TOKEN" not in main
