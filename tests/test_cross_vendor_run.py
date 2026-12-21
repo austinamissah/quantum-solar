@@ -349,6 +349,12 @@ def test_the_circuit_option_sends_only_the_bell_job_of_the_control_stage(tmp_pat
     run.main()
     assert fake.sent == [run.CONTROL_QASM["bell"]] and len(fake.created) == 1
     assert [(e["circuit"], e["replicate"]) for e in json.loads(ledger.read_text())] == [("bell", 1)]
+    fake.sent.clear()
+    monkeypatch.setattr(sys, "argv", ["cross_vendor_run.py", "step-zero", "--machine",
+                                      "Rigetti Cepheus-1-108Q", "--yes-spend-money"])
+    run.main()                                     # step zero sends the chain, one machine when named
+    assert fake.sent == [run.chain_qasm()] and len(fake.created) == 2
+    assert json.loads(ledger.read_text())[-1]["circuit"] == "chain"
     monkeypatch.setattr(sys, "argv", ["cross_vendor_run.py", "control", "--circuit", "ghz"])
     with pytest.raises(SystemExit):
         run.main()
