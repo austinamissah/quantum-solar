@@ -378,6 +378,21 @@ def test_not_run_is_the_one_registered_run_awaiting_submission():
     assert "DECISIONS.md" in PRED_TEXT
 
 
+def test_the_job_totals_and_write_up_count_are_current():
+    import sys
+    sys.path.insert(0, str(DOCS.parent / "scripts"))
+    import hardware_jobs
+    import make_process_figure as figure
+
+    index = hardware_jobs.build()
+    assert hardware_jobs.OUT.read_text() == index, "rerun scripts/hardware_jobs.py --write"
+    totals = re.search(r"\*\*(\d+ jobs, .*? seconds of QPU time)", index)[1]
+    assert f"**On IBM, in total: {totals}**" in flatten((DOCS.parent / "README.md").read_text())
+    writeups = [p for p in RESULTS.glob("*.md") if p.name not in figure.GENERATED]
+    assert (len(figure.SELF_CORRECTING), len(writeups)) == (8, 19)
+    assert "Eight of nineteen write-ups carry a correction or a retraction" in flatten(PRED_TEXT)
+
+
 # --- the decisions logbook ----------------------------------------------------
 
 DEC_ROWS = markdown_table(DEC_TEXT, "alternative rejected")[1]

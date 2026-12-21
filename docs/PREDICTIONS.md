@@ -80,7 +80,7 @@ solver is checked against brute-force enumeration, QAOA against the exact optimu
 the encodings against brute force again, the fast statevector against Qiskit, the
 sizing rule at all 56 swept points. Thirty-one predictions were registered across
 seventeen pre-registrations before the runs they describe; ten were falsified and
-six resolved by a decision rule rather than a directional claim. Eight of eighteen
+six resolved by a decision rule rather than a directional claim. Eight of nineteen
 write-ups carry a correction or a retraction, and one hardware experiment was
 designed, costed, and then not run. The stage order is not asserted:
 `scripts/make_process_figure.py` refuses to draw unless each stage's modules first

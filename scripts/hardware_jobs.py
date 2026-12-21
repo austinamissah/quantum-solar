@@ -52,6 +52,9 @@ RUNS = [
     ("hardware_counts_fractional_replication.json", "fractional-replication", "2026-12-20",
      "Replication of the RZZ result: the same seventy circuits re-sent, new calibration.",
      "hardware-run-fractional.md"),
+    ("cross_vendor_ibm_main.json", "cross-vendor", "2026-12-21",
+     "IBM's arm of the cross-vendor study: cp3 at reps 1, as registered and with rounded angles.",
+     "hardware-run-cross-vendor.md"),
 ]
 
 
@@ -61,7 +64,7 @@ def load(name):
     ids = [ids] if isinstance(ids, str) else list(ids or [])
     results = d.get("results", [])
     shots = sum(r.get("shots") or d.get("shots") or 0 for r in results)
-    cal = d.get("backend_calibration") or {}
+    cal = d.get("backend_calibration") or d.get("calibration_at_submission") or {}
     return {
         "backend": d.get("backend"), "job_ids": ids, "circuits": len(results),
         "shots": shots, "qpu_s": d.get("actual_qpu_seconds") or 0,
@@ -86,7 +89,8 @@ def build() -> str:
          f"**{tot_j} jobs, {tot_c} circuits, {tot_s:,} shots, {tot_q:.0f} seconds "
          f"of QPU time on {', '.join(backends)}.**",
          "",
-         "Every number in the hardware write-ups traces to one of these job IDs.",
+         "Every IBM number in the hardware write-ups traces to one of these job IDs.",
+         "The IQM and Quantum Inspire jobs are in `cross_vendor_direct_main.json`.",
          "They are listed so a reader can see the runs were real, small, and few "
          "— and because the most useful decision in the project was *declining* "
          "to spend more (docs/LESSONS.md section 9).",
