@@ -158,7 +158,8 @@ def planned_tasks(stage: str, machines=None, circuits=None) -> list[dict]:
                        "shots": STEP_ZERO_SHOTS} for k, name in enumerate(CONTROL_QASM, 1)
                       if not circuits or name in circuits]
         elif stage == "step-zero":
-            tasks.append({"machine": machine, "stage": stage, "replicate": 1, "shots": STEP_ZERO_SHOTS})
+            tasks.append({"machine": machine, "stage": stage, "replicate": 1, "circuit": "chain",
+                          "shots": STEP_ZERO_SHOTS})
         else:
             parts = plan.TASKS_PER_REPLICATE.get(machine, 1)
             tasks += [{"machine": machine, "stage": stage, "replicate": k, "part": part,
@@ -228,7 +229,11 @@ def step_zero_qasm() -> bytes:
 
 
 def chain_qasm() -> bytes:
-    """A known answer with no idle qubit and no identity: 000111 if bit 0 is written last."""
+    """A known answer with no idle qubit and no identity: 000111 if bit 0 is written last.
+
+    Rigetti's step zero through Open Quantum returned 111000 (2026-12-21): there, qubit 0
+    is written first.
+    """
     return (b'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[6];\ncreg c[6];\n'
             b"x q[0];\ncx q[0],q[1];\ncx q[1],q[2];\ncx q[3],q[4];\ncx q[4],q[5];\nmeasure q -> c;\n")
 
@@ -1646,7 +1651,7 @@ def main() -> None:
         raise SystemExit("main-run circuits are fixed by the plan's amendment after step zero; "
                          "this stage is not open yet")
     run_stage(args.stage, args.machine, quote=args.quote, yes_spend_money=args.yes_spend_money,
-              circuit_for=lambda task, code: step_zero_qasm())
+              circuit_for=lambda task, code: chain_qasm())    # since the plan note of 2026-12-21
 
 
 if __name__ == "__main__":

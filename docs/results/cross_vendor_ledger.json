@@ -1220,5 +1220,20 @@
   "submitted": "2026-12-21T21:22:21Z",
   "provenance": "run through Open Quantum Public Compute",
   "device_short_code": "rigetti:cepheus-1-108q"
+ },
+ {
+  "machine": "Rigetti Cepheus-1-108Q",
+  "stage": "step-zero",
+  "replicate": 1,
+  "circuit": "chain",
+  "shots": 20,
+  "list_price": 0.1851,
+  "short_code": "rigetti:cepheus-1-108q",
+  "quote_credits": 1,
+  "balance_before": 24,
+  "job_id": "2e0c1f51-8a0c-4a04-bf66-54d2c290a34a",
+  "submitted": "2026-12-21T22:01:56Z",
+  "provenance": "run through Open Quantum Public Compute",
+  "device_short_code": "rigetti:cepheus-1-108q"
  }
 ]

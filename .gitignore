@@ -228,3 +228,4 @@ docs/results/basin_distributions*.npz
 
 # Saved whole at read-back (877K each); kept locally.
 docs/results/cross_vendor_control_calibration_*.json
+docs/results/cross_vendor_step_zero_calibration_*.json

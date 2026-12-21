@@ -62,6 +62,10 @@ day cost 83.25 credits against 30, 67.50 of them for replicate 10's 90 seconds, 
 Whether that charge is correct is a question now with IQM.
 Added 2026-12-21, Open Quantum's reply: "Edge component failed" was an outage at one of their providers, now
 fixed, so the same jobs are resent; a completed job records its device's short code; no mitigation by default.
+Added 2026-12-21, before any step-zero result: step zero through Open Quantum now sends the chain circuit of
+the first amendment's (7), expecting 000111, with no idle qubit or identity gate; earlier tasks sent the first.
+Added 2026-12-21, Rigetti's step zero (job 2e0c1f51): 111000 on 16 of 20 shots, 111010 on 3, 011000 on 1, none
+000111. Open Quantum writes qubit 0 first, the reverse of what step zero assumed; read so, 16 of 20 are right.
 
 **Amendment, 2026-12-20, before any main-arm data.** (1) **Main run, free and direct:** `ibm_kingston`,
 IQM Emerald through IQM Resonance (replacing its Open Quantum route) and Quantum Inspire Tuna-9, ten
