@@ -68,11 +68,13 @@ def test_the_draft_is_short_and_says_what_it_is():
 
     registered, _, notes = PLAN.read_text().partition("\n**Note, 2026-12-20, step zero")
     notes, _, amendment = notes.partition("\n**Amendment, 2026-12-20, before any main-arm data.**")
-    assert len(registered.splitlines()) <= 50 and len(notes.splitlines()) <= 9
+    assert len(registered.splitlines()) <= 50 and len(notes.splitlines()) <= 12
     amendment, _, second = amendment.partition("\n**Amendment, 2026-12-20, after Tuna-9's step zero")
     second, _, correction = second.partition("\n**Correction, ")
     correction, _, post_hoc = correction.partition("\n**Post hoc note, 2026-12-21")
     post_hoc, _, reselection = post_hoc.partition("\n**Note, 2026-12-21, before IQM's main arm")
+    reselection, _, order = reselection.partition("\n**Post hoc note, 2026-12-21: the order of IQM's bits")
+    assert 0 < len(order.splitlines()) <= 7
     assert 0 < len(post_hoc.splitlines()) <= 11 and 0 < len(reselection.splitlines()) <= 9
     assert 0 < len(amendment.splitlines()) <= 27 and 0 < len(second.splitlines()) <= 15
     assert 0 < len(correction.splitlines()) <= 4
@@ -378,3 +380,42 @@ def test_the_note_before_iqms_main_arm_states_the_repeated_selection():
     zero = json.loads((run.RESULTS / "cross_vendor_direct_step_zero.json").read_text())["jobs"]
     iqm = next(j for j in zero if j["machine"] == "IQM Emerald")
     assert iqm["counts"]["000111"] == 17 and iqm["bit_order"]["verdict"] == "as expected"
+
+
+def test_iqms_billed_cost_is_the_recorded_one():
+    import json
+    import cross_vendor_run as run
+
+    rows = [e for e in run.read_ledger() if e.get("route") == "IQM Resonance"]
+    assert len(rows) == 11 and all(e["credits_basis"] == run.IQM_BILLED for e in rows)
+    assert all(e["credits"] == run.iqm_credits(e["runtime_seconds"]) for e in rows)
+    assert sum(e["credits"] for e in rows) == 83.25 and 30 - 83.25 == -53.25
+    last = next(e for e in rows if e.get("replicate") == 10)
+    assert (last["runtime_seconds"], last["credits"]) == (90, 67.5)
+    billed = {e["job_id"]: e["credits"] for e in rows}
+    jobs = json.loads((run.RESULTS / "cross_vendor_direct_main.json").read_text())["jobs"]
+    assert all(j["credits"] == billed[j["job_id"]] for j in jobs if j["machine"] == "IQM Emerald")
+    assert "The day cost 83.25 credits against 30, 67.50 of them for replicate 10's 90 seconds" in FLAT
+    assert "replicates 2 to 10 were sent together on replicate 1's cost alone" in FLAT
+
+
+def test_the_post_hoc_note_on_iqms_bit_order_states_what_the_check_finds():
+    from collections import Counter
+    import cross_vendor_iqm_posthoc as posthoc
+
+    found = posthoc.check()
+    first, second, third = (1, 2, 0, 4, 5, 3), (2, 1, 0, 5, 4, 3), (0, 2, 1, 3, 5, 4)
+    assert Counter(found["by_replicate"]) == {first: 5, second: 4, third: 1} and found["order"] == first
+    fits = sorted((distance, order) for order, distance in found["sent"].items())
+    assert fits[0][0] < 1e-9 and fits[0][1] == posthoc.RECORDED
+    assert fits[1][1] == (1, 0, 2, 4, 3, 5) and f"(next best: TVD {fits[1][0]:.3f}, bits 0 and 1 swapped)" in FLAT
+    mean, low, high = found["tvd"]
+    recorded = found["scores"][:, posthoc.ORDERS.index(posthoc.RECORDED)].mean()
+    assert f"IQM scores {mean:.3f} [{low:.3f}, {high:.3f}], not {recorded:.3f}" in FLAT
+    gap, low, high = found["gap"]
+    assert f"{gap:+.3f} [{low:+.3f}, {high:+.3f}], WORSE THAN IBM" in FLAT
+    assert (found["floor_verdict"], found["pair_verdict"]) == ("ABOVE FLOOR", "WORSE THAN IBM")
+    for index in range(6):                                   # the reading convention, on one outcome
+        one = [0.0] * 64
+        one[1 << first[index]] = 1.0
+        assert posthoc.reread(posthoc.np.array(one), first)[1 << index] == 1.0

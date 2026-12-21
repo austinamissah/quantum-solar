@@ -11,6 +11,13 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import cross_vendor_run as run  # noqa: E402
 
 STAGE = "direct-step-zero"
+BLOCK = run.IQM_BLOCK
+
+
+@pytest.fixture(autouse=True)
+def unblocked(monkeypatch):
+    """The other tests exercise the send path behind the block, with a fake bridge."""
+    monkeypatch.setattr(run, "IQM_BLOCK", None)
 
 
 def grid_calibration(rows=3, columns=4, bad=()):
@@ -537,3 +544,31 @@ def test_iqm_main_refuses_a_changed_calibration_set_and_a_crash_leaves_a_line(tm
         iqm_main(fake, tmp_path, pinned)
     (line,) = json.loads(ledger.read_text())
     assert "about_to_submit" in line and "job_id" not in line
+
+
+def test_every_iqm_submission_is_refused_while_the_block_stands(tmp_path, monkeypatch):
+    import cross_vendor_bridge_iqm as bridge
+
+    assert BLOCK and BLOCK == bridge.IQM_BLOCK
+    monkeypatch.setattr(run, "IQM_BLOCK", BLOCK)
+    fake, ledger = Bridge(), tmp_path / "ledger.json"
+    ledger.write_text("[]")
+    with pytest.raises(run.Refused, match="blocked by the account owner"):
+        iqm_main(fake, tmp_path, iqm_pinned(tmp_path))
+    with pytest.raises(run.Refused, match="blocked by the account owner"):
+        run.run_direct(STAGE, ["IQM Emerald"], yes_submit=True, call=fake, ledger_path=ledger)
+    with pytest.raises(run.Refused, match="blocked by the account owner"):         # through Open Quantum
+        run.run_stage("step-zero", ["IQM Emerald"], quote=False, yes_spend_money=True, ledger_path=ledger)
+    assert fake.sent() == [] and json.loads(ledger.read_text()) == []
+    monkeypatch.setattr(bridge, "backend_for", lambda alias: pytest.fail("reached the platform"))
+    with pytest.raises(SystemExit, match="blocked by the account owner"):
+        bridge.handle({"action": "submit", "send": True, "alias": "emerald"})
+
+
+def test_a_billed_cost_is_not_replaced_by_an_estimate(tmp_path):
+    fake, ledger = Bridge(), tmp_path / "ledger.json"
+    fake.seconds = 1.4
+    ledger.write_text(json.dumps([{"machine": "IQM Emerald", "stage": "direct-main", "job_id": "iqm-1", "replicate": 1,
+                                   "runtime_seconds": 90, "credits": 67.5, "credits_basis": run.IQM_BILLED}]))
+    run.run_direct_collect("direct-main", call=fake, ledger_path=ledger, results_dir=tmp_path)
+    assert json.loads(ledger.read_text())[0]["credits"] == 67.5

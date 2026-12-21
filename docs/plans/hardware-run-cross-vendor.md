@@ -57,6 +57,9 @@ qubits, so the known-answer circuit carries an identity gate on the four idle on
 "Standard Queue"; the script accepts only that or "Standard", at a price increase of zero.
 Six tasks then failed with "Edge component failed" on three machines, including Open Quantum's own Bell
 example sent as a control; step zero is paused pending their reply.
+Added 2026-12-21, IQM's main arm: replicates 2 to 10 were sent together on replicate 1's cost alone. The
+day cost 83.25 credits against 30, 67.50 of them for replicate 10's 90 seconds, and the balance is -53.25.
+Whether that charge is correct is a question now with IQM.
 
 **Amendment, 2026-12-20, before any main-arm data.** (1) **Main run, free and direct:** `ibm_kingston`,
 IQM Emerald through IQM Resonance (replacing its Open Quantum route) and Quantum Inspire Tuna-9, ten
@@ -128,3 +131,11 @@ of 20 shots with the bit order as expected. Billing, read from the IQM dashboard
 and cost 0.75 credits, so cost is counted at 0.75 credits per started second, the rounding unknown.
 Replicate 1 is sent alone; the rest follow only if ten are projected under 20 credits, else as many as
 fit, and fewer than five is INCOMPLETE.
+
+**Post hoc note, 2026-12-21: the order of IQM's bits within each half.** Step zero's 000111 cannot show it.
+Of the 36 orders, reading bits 1, 2, 0 of each half as 0, 1, 2 fits the ideal best in five replicates,
+2, 1, 0 in four and 0, 2, 1 in one; the recorded order is best in none. The operation list sent, simulated,
+gives the registered ideal only in the recorded order (next best: TVD 0.003, bits 0 and 1 swapped). Under
+the order best on average (1, 2, 0) IQM scores 0.522 [0.499, 0.546], not 0.563: still ABOVE FLOOR and, at
++0.205 [+0.168, +0.242], WORSE THAN IBM. That order was picked on these counts, which favors IQM; no
+verdict changes (`scripts/cross_vendor_iqm_posthoc.py`).

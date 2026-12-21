@@ -28,6 +28,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cross_vendor_bridge_iqm import IQM_BLOCK  # noqa: E402  (one constant for every path)
 import cross_vendor_power as plan  # noqa: E402  (replicates, prices, cap: one source)
 import experiment_hardware as eh  # noqa: E402
 
@@ -462,6 +463,8 @@ def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circu
               management=None, scheduler=None, ledger_path: Path = LEDGER) -> list[dict]:
     """Price, and only on request quote or send, every task of one stage, in order."""
     tasks = planned_tasks(stage, machines)
+    if yes_spend_money and IQM_BLOCK and any(t["machine"] == "IQM Emerald" for t in tasks):
+        raise Refused(IQM_BLOCK)
     ledger = read_ledger(ledger_path)
     targets = json.loads(TARGETS.read_text())["machines"] if TARGETS.exists() else {}
     for task in tasks:
@@ -847,7 +850,7 @@ def direct_refusals(machine: str, stage: str, ledger: list, *, sending: int = 1,
     live = [e for e in ledger if (e.get("machine"), e.get("stage")) == (machine, stage)
             and not e.get("withdrawn")]
     allowed = DIRECT_STAGES[stage]["replicates"]
-    reasons = []
+    reasons = [IQM_BLOCK] if IQM_BLOCK and DIRECT[machine]["platform"] == "iqm" else []
     if len(live) + sending > allowed:
         reasons.append(f"{len(live)} already recorded for {machine} at {stage}; "
                        f"{sending} more would pass the {allowed} allowed")
@@ -1025,6 +1028,7 @@ IQM_CREDITS_PER_SECOND = 0.75
 #: Ten replicates are sent only where they are projected to cost under this many credits.
 IQM_CREDIT_CAP = 20.0
 IQM_MINIMUM = 5                 # fewer replicates than this is INCOMPLETE
+IQM_BILLED = "billed, read from the IQM dashboard 2026-12-21"      # never replaced by an estimate
 IQM_RUN = ("execution_started", "execution_ended")
 
 
@@ -1469,7 +1473,7 @@ def run_direct_collect(stage: str, *, call=bridge, ledger_path: Path = LEDGER,
                                              "counts": counts}))
         entry["status"] = back["status"]
         seconds = iqm_seconds(back.get("timeline") or [])
-        if seconds is not None:                              # IQM: no balance call, so spend is tracked here
+        if seconds is not None and entry.get("credits_basis") != IQM_BILLED:      # IQM: no balance call, so spend is tracked here
             entry.update(runtime_seconds=seconds, credits=iqm_credits(seconds),
                          credits_basis=f"{IQM_CREDITS_PER_SECOND} a started second, measured at step zero")
         record = {**entry, **back, "read": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}

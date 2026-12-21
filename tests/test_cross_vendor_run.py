@@ -13,6 +13,11 @@ import cross_vendor_run as run  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
+def unblocked(monkeypatch):
+    monkeypatch.setattr(run, "IQM_BLOCK", None)              # the block has its own test
+
+
+@pytest.fixture(autouse=True)
 def no_sdk_needed(monkeypatch):
     """The guard is exercised with stand-in request types, so the SDK need not be installed."""
     monkeypatch.setattr(run, "_models", lambda: (NS, NS))

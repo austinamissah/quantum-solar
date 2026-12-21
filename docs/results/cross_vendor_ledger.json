@@ -165,7 +165,10 @@
   "about_to_submit": "2026-12-21T03:59:47Z",
   "submitted": "2026-12-21T03:59:52Z",
   "job_id": "01a296c1-78c4-72bc-80dd-925701bfabbb",
-  "status": "DONE"
+  "status": "DONE",
+  "runtime_seconds": 1,
+  "credits": 0.75,
+  "credits_basis": "billed, read from the IQM dashboard 2026-12-21"
  },
  {
   "machine": "QI Tuna-9",
@@ -858,9 +861,9 @@
   "job_id": "01a298c1-65b0-74fa-aa60-bf4b28ce66d0",
   "submitted": "2026-12-21T13:19:02Z",
   "status": "DONE",
-  "runtime_seconds": 1.028279,
+  "runtime_seconds": 2,
   "credits": 1.5,
-  "credits_basis": "0.75 a started second, measured at step zero"
+  "credits_basis": "billed, read from the IQM dashboard 2026-12-21"
  },
  {
   "machine": "IQM Emerald",
@@ -895,9 +898,9 @@
   "job_id": "01a298dd-3432-7442-b9a3-8aa070ceab19",
   "submitted": "2026-12-21T13:49:32Z",
   "status": "DONE",
-  "runtime_seconds": 8.18919,
+  "runtime_seconds": 9,
   "credits": 6.75,
-  "credits_basis": "0.75 a started second, measured at step zero"
+  "credits_basis": "billed, read from the IQM dashboard 2026-12-21"
  },
  {
   "machine": "IQM Emerald",
@@ -932,9 +935,9 @@
   "job_id": "01a298de-1914-7039-b23a-8e546ce35b0f",
   "submitted": "2026-12-21T13:50:29Z",
   "status": "DONE",
-  "runtime_seconds": 0.020322,
+  "runtime_seconds": 1,
   "credits": 0.75,
-  "credits_basis": "0.75 a started second, measured at step zero"
+  "credits_basis": "billed, read from the IQM dashboard 2026-12-21"
  },
  {
   "machine": "IQM Emerald",
@@ -969,9 +972,9 @@
   "job_id": "01a298df-0602-739b-a890-0e5c29b00ee8",
   "submitted": "2026-12-21T13:51:31Z",
   "status": "DONE",
-  "runtime_seconds": 0.019839,
+  "runtime_seconds": 1,
   "credits": 0.75,
-  "credits_basis": "0.75 a started second, measured at step zero"
+  "credits_basis": "billed, read from the IQM dashboard 2026-12-21"
  },
  {
   "machine": "IQM Emerald",
@@ -1006,9 +1009,9 @@
   "job_id": "01a298df-fbcb-720f-a11e-87ddb884b686",
   "submitted": "2026-12-21T13:52:37Z",
   "status": "DONE",
-  "runtime_seconds": 1.045697,
+  "runtime_seconds": 2,
   "credits": 1.5,
-  "credits_basis": "0.75 a started second, measured at step zero"
+  "credits_basis": "billed, read from the IQM dashboard 2026-12-21"
  },
  {
   "machine": "IQM Emerald",
@@ -1043,9 +1046,9 @@
   "job_id": "01a298e0-eda0-75ac-8445-c9f979631f79",
   "submitted": "2026-12-21T13:53:36Z",
   "status": "DONE",
-  "runtime_seconds": 0.425021,
+  "runtime_seconds": 1,
   "credits": 0.75,
-  "credits_basis": "0.75 a started second, measured at step zero"
+  "credits_basis": "billed, read from the IQM dashboard 2026-12-21"
  },
  {
   "machine": "IQM Emerald",
@@ -1080,9 +1083,9 @@
   "job_id": "01a298e1-de0c-7263-b67f-476f07e3891f",
   "submitted": "2026-12-21T13:54:35Z",
   "status": "DONE",
-  "runtime_seconds": 0.42032,
+  "runtime_seconds": 1,
   "credits": 0.75,
-  "credits_basis": "0.75 a started second, measured at step zero"
+  "credits_basis": "billed, read from the IQM dashboard 2026-12-21"
  },
  {
   "machine": "IQM Emerald",
@@ -1117,9 +1120,9 @@
   "job_id": "01a298e2-a1f3-7638-875f-d2d35b80a92e",
   "submitted": "2026-12-21T13:55:26Z",
   "status": "DONE",
-  "runtime_seconds": 1.037638,
+  "runtime_seconds": 2,
   "credits": 1.5,
-  "credits_basis": "0.75 a started second, measured at step zero"
+  "credits_basis": "billed, read from the IQM dashboard 2026-12-21"
  },
  {
   "machine": "IQM Emerald",
@@ -1154,9 +1157,9 @@
   "job_id": "01a298e3-83e2-706f-a2f8-ff0effe51ba8",
   "submitted": "2026-12-21T13:56:23Z",
   "status": "DONE",
-  "runtime_seconds": 0.42123,
+  "runtime_seconds": 1,
   "credits": 0.75,
-  "credits_basis": "0.75 a started second, measured at step zero"
+  "credits_basis": "billed, read from the IQM dashboard 2026-12-21"
  },
  {
   "machine": "IQM Emerald",
@@ -1191,8 +1194,8 @@
   "job_id": "01a298e4-23cd-7640-86b9-20b719aaf44f",
   "submitted": "2026-12-21T13:57:04Z",
   "status": "DONE",
-  "runtime_seconds": 88.460411,
-  "credits": 66.75,
-  "credits_basis": "0.75 a started second, measured at step zero"
+  "runtime_seconds": 90,
+  "credits": 67.5,
+  "credits_basis": "billed, read from the IQM dashboard 2026-12-21"
  }
 ]

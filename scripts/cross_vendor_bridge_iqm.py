@@ -15,6 +15,8 @@ from pathlib import Path
 
 URL = "https://resonance.meetiqm.com"
 CREDENTIALS = Path.home() / ".iqm.env"
+#: While this is not None, nothing is sent to IQM on any path. Only the account owner lifts it.
+IQM_BLOCK = "IQM submissions are blocked by the account owner: balance -53.25 credits, a charge in question"
 CZ_METRIC, READOUT_METRIC = "fidelity:par=d2", "assignment_error"
 
 
@@ -84,6 +86,8 @@ def calibration(backend) -> dict:
 
 
 def handle(request: dict) -> dict:
+    if request["action"] == "submit" and IQM_BLOCK:
+        raise SystemExit(IQM_BLOCK)
     backend = backend_for(request["alias"])
     action = request["action"]
     if action == "status":
