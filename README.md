@@ -7,6 +7,8 @@ A home battery in Golden, Colorado saves $438 a year under Xcel's Colorado RE-TO
 effect through December 2026, and that number has a closed form: 8 kWh of peak-hour
 discharge, times each season's peak/off-peak price spread, summed over the year's 251
 non-holiday weekdays. I built an exact classical optimizer to confirm it on all 365 days.
+Why this problem: it is small enough to solve exactly, so every quantum result is graded
+against an answer already known to be correct.
 The quantum half asked two questions: is the QUBO encoding of this problem
 correct (proved sound, and checked against exhaustive enumeration at 2 to 4
 slots and the exact DP at every size), and can the circuit run on today's
@@ -75,14 +77,16 @@ not a claim of quantum advantage: `dp_solve` returns the exact optimum for these
 instances in microseconds.
 
 **On hardware.** On July 11, 2026 the four smallest tuned circuits ran on `ibm_fez`. The
-total-variation distance from the ideal simulation rose from 0.12 to 0.46 as the
-transpiled two-qubit gate count grew from 37 to 290, and only the smallest circuit kept
-a signal clearly above random guessing. Gate count, not qubit count, is the binding
-resource ([`docs/LESSONS.md`](docs/LESSONS.md) §2). Later pre-registered runs covered
-the slack-free encoding, its replication, a 10-replicate spread, depth, and native RZZ
-gates, each written up in `docs/results/`. **In total: 9 jobs, 173 circuits, 1,138,688
-shots, 323 seconds of QPU time**, every one listed in
-[`docs/results/hardware-jobs.md`](docs/results/hardware-jobs.md).
+total-variation distance from the ideal simulation rose from 0.12 to 0.46 as the transpiled
+two-qubit gate count grew from 37 to 290, and only the smallest circuit kept a signal clearly
+above random guessing. Gate count, not qubit count, is the binding resource
+([`docs/LESSONS.md`](docs/LESSONS.md) §2). Later pre-registered runs each answered one question:
+does the slack-free encoding degrade less than the exact one (yes, and it replicated); how much
+does one circuit vary from run to run (a 10-replicate spread); does a second QAOA layer help net
+of noise (yes, replicated); does compiling to native RZZ gates beat `cz` (yes on the registered
+measure, replicated; at two layers other measures disagree). Each is written up in
+`docs/results/`. **In total: 9 jobs, 173 circuits, 1,138,688 shots, 323 seconds of QPU time**,
+every one listed in [`docs/results/hardware-jobs.md`](docs/results/hardware-jobs.md).
 
 ## Installation
 
