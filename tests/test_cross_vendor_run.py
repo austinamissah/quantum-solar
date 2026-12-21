@@ -32,7 +32,11 @@ class Fake:
         return NS(spark_credits=self.balance, full_credits=0)
 
     def get_backend_class(self, code):
-        return {"accepting_jobs": self.accepting}
+        return {"short_code": code}          # as on the platform: no availability here
+
+    def list_backend_classes(self):
+        return [NS(short_code=code, accepting_jobs=self.accepting, status="Online")
+                for code in (*run.SHORT_CODE.values(), *run.FALLBACK.values())]
 
     def list_jobs(self, organization_id=None, status=None, limit=20, cursor=None):
         return NS(jobs=[NS()] * (self.active if status == "Running" else 0))
@@ -169,9 +173,10 @@ def test_the_saved_targets_and_the_local_compile_agree():
 def test_the_ionq_machine_is_decided_once_and_never_mixed(tmp_path):
     """Availability flips mid-stage, and again after a restart: the arm keeps its machine."""
     class Flipping(Fake):
-        def get_backend_class(self, code):
+        def list_backend_classes(self):
             self.checks = getattr(self, "checks", 0) + 1
-            return {"accepting_jobs": self.checks > 1}      # not accepting on the first look only
+            self.accepting = self.checks > 1                # not accepting on the first look only
+            return super().list_backend_classes()
 
     fake, ledger = Flipping(balance=10 ** 6), tmp_path / "l.json"
     options = dict(management=fake, scheduler=fake, ledger_path=ledger,
@@ -205,3 +210,101 @@ def test_one_circuit_file_for_all_four_machines_in_gates_each_supports():
     probabilities = Statevector(circuit.remove_final_measurements(inplace=False)).probabilities()
     assert np.abs(probabilities - plan.IDEAL).sum() < 1e-9
 
+
+def test_the_platforms_queue_name_is_matched_and_a_refusal_says_what_was_offered():
+    queue = [NS(name="Standard Queue", price_increase=0, queue_priority_id="std"),
+             NS(name="Priority Queue", price_increase=2, queue_priority_id="pri")]
+    quote = [NS(name="Public Plan", price=1, execution_plan_id="pub", queue_priorities=queue)]
+    assert run.public_standard(quote) == ("pub", "std", 1)
+    with pytest.raises(run.Refused, match="offered: Private Plan 1 \\[Standard Queue \\+0"):
+        run.public_standard([NS(name="Private Plan", price=1, execution_plan_id="x",
+                                queue_priorities=queue)])
+
+
+def test_collect_saves_no_download_link(tmp_path):
+    link = "https://example.invalid/file?X-Amz-Signature=abc"
+    assert run.scrub({"output_data_url": link, "a": [link, {"b_url": link, "c": 1}]}) == {
+        "a": ["<link removed>", {"c": 1}]}
+
+    class Done(Fake):
+        def get_job(self, job_id):
+            return NS(status="Completed", message=None, submitted_at="t", transaction_id="tx",
+                      output_data_url=link, calibration_data_url=link, extra={},
+                      proof=NS(statement="s", signature="sig", certificate_serial="1",
+                               execution_certificate_serial="2", extra={"see": link}))
+
+        def download_job_output(self, job):
+            return {"counts": {"000101": 20}, "source": link}
+
+        def download_job_calibration(self, job):
+            return {"t1": 1.0}
+
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text(json.dumps([{"machine": "AQT IBEX Q1", "stage": "step-zero",
+                                   "short_code": "aqt:ibex-q1", "job_id": "j"}]))
+    fake = Done()
+    jobs = run.run_collect("step-zero", management=fake, scheduler=fake, ledger_path=ledger,
+                           results_dir=tmp_path)
+    assert jobs[0]["output"]["counts"] == {"000101": 20} and fake.created == []
+    saved = "".join(f.read_text() for f in tmp_path.glob("cross_vendor_step_zero*.json"))
+    assert "X-Amz" not in saved and "example.invalid" not in saved and '"t1": 1.0' in saved
+    assert run.step_zero_qasm().count(b"id q[") == 4
+
+
+def test_availability_is_read_from_the_backend_list_and_silence_is_a_refusal():
+    assert run.accepting_jobs(Fake(accepting=False), "ionq:forte-1") is False
+
+    class Silent(Fake):
+        def list_backend_classes(self):
+            return [{"short_code": "ionq:forte-1", "status": "Maintenance"}]
+
+    with pytest.raises(run.Refused, match="does not say whether"):
+        run.decide_backend("IonQ Forte-1", "main", [], Silent())
+    with pytest.raises(run.Refused, match="not in the platform's backend list"):
+        run.accepting_jobs(Silent(), "ionq:forte-ent")
+
+
+def test_the_queue_is_matched_by_exact_name_at_no_surcharge():
+    def quote(queue_name, increase=0, plan_name="Public Plan"):
+        return [NS(name=plan_name, price=1, execution_plan_id="pub", queue_priorities=[
+            NS(name=queue_name, price_increase=increase, queue_priority_id="q")])]
+
+    for name in run.STANDARD_QUEUE_NAMES:
+        assert run.public_standard(quote(name)) == ("pub", "q", 1)
+    for refused in (quote("Standard Plus"), quote("Standard Queue", increase=1),
+                    quote("standard queue"), quote("Standard", plan_name="Public Premium")):
+        with pytest.raises(run.Refused):
+            run.public_standard(refused)
+
+
+def test_a_withdrawn_task_frees_the_arm_and_stays_in_the_ledger(tmp_path):
+    class Cancelable(Fake):
+        canceled = []
+
+        def get_job(self, job_id):
+            return NS(status="Queued", cancel_requested=job_id in self.canceled)
+
+        def cancel_job(self, job_id):
+            self.canceled.append(job_id)
+            raise ValueError("empty body")       # as the platform answers
+
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text(json.dumps([{"machine": "IonQ Forte-1", "stage": "step-zero",
+                                   "short_code": "ionq:forte-1", "job_id": "j", "list_price": 4.98}]))
+    fake = Cancelable(accepting=False)
+    run.run_withdraw("step-zero", "IonQ Forte-1", cancel=True, management=fake, scheduler=fake,
+                     ledger_path=ledger)
+    kept = json.loads(ledger.read_text())
+    assert fake.canceled == ["j"] and kept[0]["withdrawn"]["cancel_requested"] is True
+    assert run.spent_so_far(kept) == 4.98                    # still counts toward the cap
+    assert run.decide_backend("IonQ Forte-1", "step-zero", kept, fake) == "ionq:forte-ent"
+
+
+def test_the_control_stage_is_two_small_rigetti_tasks():
+    tasks = run.planned_tasks("control")
+    assert [(t["machine"], t["circuit"], t["shots"]) for t in tasks] == [
+        ("Rigetti Cepheus-1-108Q", "bell", 20), ("Rigetti Cepheus-1-108Q", "chain", 20)]
+    chain = run.CONTROL_QASM["chain"]
+    assert b"id q" not in chain and chain.count(b"cx ") == 4 and b"x q[0];" in chain
+    assert all(f"q[{k}]".encode() in chain for k in range(6))          # no idle qubit
+    assert run.CONTROL_QASM["bell"].count(b"cx ") == 1

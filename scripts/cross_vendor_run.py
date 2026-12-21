@@ -36,6 +36,9 @@ LEDGER = RESULTS / "cross_vendor_ledger.json"
 CREDENTIALS = Path.home() / ".openquantum.env"
 MAX_ACTIVE_PUBLIC_JOBS = 10
 ACTIVE_STATUSES = ("Created", "Pending", "Queued", "Running")
+#: Exact names, so a renamed or dearer option is refused and never guessed at.
+PUBLIC_PLAN_NAMES = ("Public", "Public Plan")
+STANDARD_QUEUE_NAMES = ("Standard", "Standard Queue")
 PROVENANCE = "run through Open Quantum Public Compute"
 
 #: Open Quantum short codes. IonQ falls back to Forte Enterprise, same list price,
@@ -58,7 +61,8 @@ COMMON_BASIS = ["cx", "rz", "rx", "h"]
 MAIN_QASM = RESULTS / "cross_vendor_circuit.qasm"
 COMPILE_SEEDS = range(20)
 STAGE_MACHINES = {"step-zero": list(SHORT_CODE), "main": list(SHORT_CODE),
-                  "second-day": [m for m in plan.SECOND_DAY if m in SHORT_CODE]}
+                  "second-day": [m for m in plan.SECOND_DAY if m in SHORT_CODE],
+                  "control": ["Rigetti Cepheus-1-108Q"]}
 
 
 class Refused(SystemExit):
@@ -124,12 +128,15 @@ def refusals(*, price: float, spent: float, quote_credits, balance_credits: floa
 def public_standard(quote) -> tuple[str, str, int]:
     """(plan id, priority id, credits) for Public + Standard, or refuse: never upgrade."""
     for option in quote:
-        if option.name.strip().lower().startswith("public"):
+        if option.name.strip() in PUBLIC_PLAN_NAMES:
             for priority in option.queue_priorities:
-                if priority.name.strip().lower() == "standard":
+                if priority.name.strip() in STANDARD_QUEUE_NAMES and priority.price_increase == 0:
                     return (option.execution_plan_id, priority.queue_priority_id,
                             option.price + priority.price_increase)
-    raise Refused("the quote offers no Public + Standard option; not choosing a dearer one")
+    offered = "; ".join(f"{o.name} {o.price} [" + ", ".join(
+        f"{q.name} +{q.price_increase}" for q in o.queue_priorities) + "]" for o in quote)
+    raise Refused("the quote offers no Public + Standard option; not choosing a dearer one "
+                  f"(offered: {offered or 'nothing'})")
 
 
 def read_ledger(path: Path = LEDGER) -> list[dict]:
@@ -143,7 +150,10 @@ def spent_so_far(ledger: list[dict]) -> float:
 def planned_tasks(stage: str, machines=None) -> list[dict]:
     tasks = []
     for machine in machines or STAGE_MACHINES[stage]:
-        if stage == "step-zero":
+        if stage == "control":
+            tasks += [{"machine": machine, "stage": stage, "replicate": k, "circuit": name,
+                       "shots": STEP_ZERO_SHOTS} for k, name in enumerate(CONTROL_QASM, 1)]
+        elif stage == "step-zero":
             tasks.append({"machine": machine, "stage": stage, "replicate": 1, "shots": STEP_ZERO_SHOTS})
         else:
             parts = plan.TASKS_PER_REPLICATE.get(machine, 1)
@@ -154,17 +164,32 @@ def planned_tasks(stage: str, machines=None) -> list[dict]:
     return tasks
 
 
-def decide_backend(machine: str, stage: str, ledger: list[dict], scheduler) -> str:
+def accepting_jobs(management, code: str) -> bool:
+    """Whether a machine is accepting jobs, from the backend list, which is where the
+    platform reports it. A machine the list does not describe is a refusal, never a yes:
+    reading this from the backend's detail record, which lacks the field, once sent a
+    step-zero task to a machine in maintenance."""
+    listed = management.list_backend_classes()
+    for item in getattr(listed, "backend_classes", listed):
+        item = item if isinstance(item, dict) else vars(item)
+        if item.get("short_code") == code:
+            if "accepting_jobs" not in item:
+                raise Refused(f"the platform does not say whether {code} is accepting jobs")
+            return bool(item["accepting_jobs"])
+    raise Refused(f"{code} is not in the platform's backend list")
+
+
+def decide_backend(machine: str, stage: str, ledger: list[dict], management) -> str:
     """The short code every task of this machine and stage uses. Decided once.
 
     If the ledger already holds a task of this arm, that machine stands, so a
     restarted stage cannot mix Forte-1 and Forte Enterprise in one arm.
     """
     for entry in ledger:
-        if (entry.get("machine"), entry.get("stage")) == (machine, stage):
+        if (entry.get("machine"), entry.get("stage")) == (machine, stage) and not entry.get("withdrawn"):
             return entry["short_code"]
     code = SHORT_CODE[machine]
-    if machine in FALLBACK and not scheduler.get_backend_class(code).get("accepting_jobs", True):
+    if machine in FALLBACK and not accepting_jobs(management, code):
         return FALLBACK[machine]
     return code
 
@@ -189,9 +214,28 @@ def main_qasm() -> bytes:
 
 
 def step_zero_qasm() -> bytes:
-    """X on qubits 0 and 2 of six: the one outcome is 000101 if bit 0 is written last."""
+    """X on qubits 0 and 2 of six: the one outcome is 000101 if bit 0 is written last.
+
+    The idle qubits carry an identity: the platform's precompiler rejects a circuit
+    whose used qubits are not contiguous.
+    """
     return (b'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[6];\ncreg c[6];\n'
-            b"x q[0];\nx q[2];\nmeasure q -> c;\n")
+            b"x q[0];\nid q[1];\nx q[2];\nid q[3];\nid q[4];\nid q[5];\nmeasure q -> c;\n")
+
+
+def chain_qasm() -> bytes:
+    """A known answer with no idle qubit and no identity: 000111 if bit 0 is written last."""
+    return (b'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[6];\ncreg c[6];\n'
+            b"x q[0];\ncx q[0],q[1];\ncx q[1],q[2];\ncx q[3],q[4];\ncx q[4],q[5];\nmeasure q -> c;\n")
+
+
+#: The control stage: a Bell pair as the platform's own documentation writes it, and the
+#: chain above. Sent to one machine to tell a platform fault from a fault in our circuit.
+CONTROL_QASM = {
+    "bell": (b'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\ncreg c[2];\n'
+             b"h q[0];\ncx q[0],q[1];\nmeasure q -> c;\n"),
+    "chain": chain_qasm(),
+}
 
 
 # --- targets and the local compile ------------------------------------------------
@@ -281,7 +325,7 @@ def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circu
     backend = {}
     for task in tasks:
         if task["machine"] not in backend:
-            backend[task["machine"]] = decide_backend(task["machine"], stage, ledger, scheduler)
+            backend[task["machine"]] = decide_backend(task["machine"], stage, ledger, management)
         code = backend[task["machine"]]
         balance = management.get_credit_balance(organization)
         credits = balance.spark_credits + balance.full_credits
@@ -303,7 +347,7 @@ def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circu
         if reasons:
             raise Refused(f"REFUSING {task['machine']} r{task['replicate']}: " + "; ".join(reasons))
         print(f"  {task['machine']:<24} r{task['replicate']:<2} quote {quoted} credits, "
-              f"balance {credits}, list ${task['list_price']:.2f}")
+              f"balance {credits}, list ${task['list_price']:.2f}, to {code}")
         if not yes_spend_money:
             continue
         job = scheduler.create_job(JobCreate(job_preparation_id=preparation.id,
@@ -318,17 +362,120 @@ def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circu
     return tasks
 
 
+def run_withdraw(stage: str, machine: str, *, cancel: bool, management=None, scheduler=None,
+                 ledger_path: Path = LEDGER) -> dict:
+    """Take a stage's live task for one machine out of its arm, canceling it if asked.
+
+    A withdrawn entry stays in the ledger and still counts toward the cap, but no longer
+    fixes which machine the arm uses. Returns the balance before and after and the status.
+    """
+    if management is None:
+        management, scheduler = clients()
+    organization = management.list_user_organizations()
+    organization = getattr(organization, "organizations", organization)[0].id
+    total = lambda: (lambda b: b.spark_credits + b.full_credits)(management.get_credit_balance(organization))
+    ledger = read_ledger(ledger_path)
+    entry = next(e for e in ledger if (e.get("machine"), e.get("stage")) == (machine, stage)
+                 and not e.get("withdrawn"))
+    before = total()
+    if cancel and not scheduler.get_job(entry["job_id"]).cancel_requested:
+        try:
+            scheduler.cancel_job(entry["job_id"])
+        except ValueError:
+            pass    # the platform answers a cancel with an empty body, which the SDK cannot parse
+    job = scheduler.get_job(entry["job_id"])
+    entry["withdrawn"] = {"status": job.status, "cancel_requested": bool(cancel),
+                          "balance_before": before, "balance_after": total(),
+                          "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
+    print(f"  {machine}: {job.status}, cancel requested: {bool(cancel)}, "
+          f"balance {before} -> {entry['withdrawn']['balance_after']}")
+    return entry["withdrawn"]
+
+
+def scrub(value):
+    """A job record with every download link removed: they are pre-signed, so never saved."""
+    if isinstance(value, dict):
+        return {k: scrub(v) for k, v in value.items() if not k.endswith("_url")}
+    if isinstance(value, (list, tuple)):
+        return [scrub(v) for v in value]
+    if isinstance(value, str) and value.startswith(("http://", "https://")):
+        return "<link removed>"
+    return value
+
+
+def as_dict(record) -> dict:
+    if record is None or isinstance(record, dict):
+        return record or {}
+    if hasattr(record, "model_dump"):
+        return record.model_dump()
+    return dict(vars(record))
+
+
+def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Path = LEDGER,
+                results_dir: Path = RESULTS) -> list[dict]:
+    """Read back every job of a stage: status, results, calibration, proof. Spends nothing.
+
+    Results go beside the ledger; the calibration file is saved whole, one per machine.
+    A job that has not finished is reported as it stands and left for a later call.
+    """
+    if management is None:
+        management, scheduler = clients()
+    organization = management.list_user_organizations()
+    organization = getattr(organization, "organizations", organization)[0].id
+    balance = management.get_credit_balance(organization)
+    collected = []
+    for entry in (e for e in read_ledger(ledger_path) if e.get("stage") == stage):
+        job = scheduler.get_job(entry["job_id"])
+        record = {**entry, "status": job.status, "message": job.message,
+                  "submitted_at": str(job.submitted_at), "transaction_id": job.transaction_id,
+                  "has_output": bool(job.output_data_url),
+                  "has_calibration": bool(job.calibration_data_url),
+                  "proof": scrub(as_dict(job.proof)), "extra": scrub(as_dict(job.extra)),
+                  "read": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+        if job.output_data_url:
+            record["output"] = scrub(scheduler.download_job_output(job))
+        if job.calibration_data_url:
+            name = f"cross_vendor_{stage.replace('-', '_')}_calibration_{entry['short_code'].replace(':', '_')}.json"
+            (results_dir / name).write_text(json.dumps(
+                scrub(scheduler.download_job_calibration(job)), indent=1) + "\n")
+            record["calibration_file"] = name
+        collected.append(record)
+        print(f"  {entry['machine']:<24} {job.status}  output: {record['has_output']}  "
+              f"calibration: {record['has_calibration']}  proof: {bool(record['proof'])}")
+    out = results_dir / f"cross_vendor_{stage.replace('-', '_')}.json"
+    out.write_text(json.dumps({"balance_credits": balance.spark_credits + balance.full_credits,
+                               "jobs": collected}, indent=1) + "\n")
+    print(f"balance {balance.spark_credits + balance.full_credits} credits; wrote {out.name}")
+    return collected
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=["targets", "compile", *STAGE_MACHINES])
     parser.add_argument("--machine", action="append", choices=list(SHORT_CODE))
     parser.add_argument("--quote", action="store_true")
     parser.add_argument("--yes-spend-money", action="store_true")
+    parser.add_argument("--collect", action="store_true", help="read back the stage's jobs; spends nothing")
+    parser.add_argument("--withdraw", choices=["failed", "cancel"],
+                        help="retire the --machine task of this stage; 'cancel' also cancels it")
     args = parser.parse_args()
     if args.stage == "targets":
         return run_targets()
     if args.stage == "compile":
         return run_compile()
+    if args.withdraw:
+        if not args.machine or len(args.machine) != 1:
+            raise SystemExit("--withdraw needs exactly one --machine")
+        run_withdraw(args.stage, args.machine[0], cancel=args.withdraw == "cancel")
+        return
+    if args.collect:
+        run_collect(args.stage)
+        return
+    if args.stage == "control":
+        run_stage(args.stage, args.machine, quote=args.quote, yes_spend_money=args.yes_spend_money,
+                  circuit_for=lambda task, code: CONTROL_QASM[task["circuit"]])
+        return
     if args.stage != "step-zero" and (args.quote or args.yes_spend_money):
         raise SystemExit("main-run circuits are fixed by the plan's amendment after step zero; "
                          "this stage is not open yet")

@@ -1,0 +1,122 @@
+[
+ {
+  "machine": "IQM Emerald",
+  "stage": "step-zero",
+  "replicate": 1,
+  "shots": 20,
+  "list_price": 0.1992,
+  "short_code": "iqm:emerald",
+  "quote_credits": 1,
+  "balance_before": 25,
+  "job_id": "71c13967-2076-4051-8843-64fa14a4daf2",
+  "submitted": "2026-12-20T20:14:42Z",
+  "provenance": "run through Open Quantum Public Compute"
+ },
+ {
+  "machine": "Rigetti Cepheus-1-108Q",
+  "stage": "step-zero",
+  "replicate": 1,
+  "shots": 20,
+  "list_price": 0.1851,
+  "short_code": "rigetti:cepheus-1-108q",
+  "quote_credits": 1,
+  "balance_before": 25,
+  "job_id": "a1ec41ee-3432-46ca-b226-f7c9fbbfb8e1",
+  "submitted": "2026-12-20T20:14:44Z",
+  "provenance": "run through Open Quantum Public Compute",
+  "withdrawn": {
+   "status": "Failed",
+   "cancel_requested": false,
+   "balance_before": 18,
+   "balance_after": 18,
+   "at": "2026-12-20T22:28:06Z"
+  }
+ },
+ {
+  "machine": "AQT IBEX Q1",
+  "stage": "step-zero",
+  "replicate": 1,
+  "shots": 20,
+  "list_price": 0.462,
+  "short_code": "aqt:ibex-q1",
+  "quote_credits": 1,
+  "balance_before": 24,
+  "job_id": "10581009-676a-4af7-8886-6481b54bf123",
+  "submitted": "2026-12-20T20:14:47Z",
+  "provenance": "run through Open Quantum Public Compute"
+ },
+ {
+  "machine": "IonQ Forte-1",
+  "stage": "step-zero",
+  "replicate": 1,
+  "shots": 100,
+  "list_price": 4.98,
+  "short_code": "ionq:forte-1",
+  "quote_credits": 5,
+  "balance_before": 22,
+  "job_id": "0925587f-5455-47ea-a5ec-f84700a65746",
+  "submitted": "2026-12-20T20:14:49Z",
+  "provenance": "run through Open Quantum Public Compute",
+  "withdrawn": {
+   "status": "Queued",
+   "cancel_requested": true,
+   "balance_before": 18,
+   "balance_after": 18,
+   "at": "2026-12-20T22:28:39Z"
+  }
+ },
+ {
+  "machine": "Rigetti Cepheus-1-108Q",
+  "stage": "step-zero",
+  "replicate": 1,
+  "shots": 20,
+  "list_price": 0.1851,
+  "short_code": "rigetti:cepheus-1-108q",
+  "quote_credits": 1,
+  "balance_before": 18,
+  "job_id": "98913ba4-203d-48c4-a9b6-c2242b3afcfc",
+  "submitted": "2026-12-20T22:28:58Z",
+  "provenance": "run through Open Quantum Public Compute"
+ },
+ {
+  "machine": "IonQ Forte-1",
+  "stage": "step-zero",
+  "replicate": 1,
+  "shots": 100,
+  "list_price": 4.98,
+  "short_code": "ionq:forte-ent",
+  "quote_credits": 5,
+  "balance_before": 17,
+  "job_id": "80c3d876-1472-4814-848c-f2ff0cb630ab",
+  "submitted": "2026-12-20T22:29:00Z",
+  "provenance": "run through Open Quantum Public Compute"
+ },
+ {
+  "machine": "Rigetti Cepheus-1-108Q",
+  "stage": "control",
+  "replicate": 1,
+  "circuit": "bell",
+  "shots": 20,
+  "list_price": 0.1851,
+  "short_code": "rigetti:cepheus-1-108q",
+  "quote_credits": 1,
+  "balance_before": 23,
+  "job_id": "94745399-a938-4e59-8bc9-8c55bc149f93",
+  "submitted": "2026-12-20T22:43:58Z",
+  "provenance": "run through Open Quantum Public Compute"
+ },
+ {
+  "machine": "Rigetti Cepheus-1-108Q",
+  "stage": "control",
+  "replicate": 2,
+  "circuit": "chain",
+  "shots": 20,
+  "list_price": 0.1851,
+  "short_code": "rigetti:cepheus-1-108q",
+  "quote_credits": 1,
+  "balance_before": 23,
+  "job_id": "bb2fb548-f436-42be-9fac-70322e30c404",
+  "submitted": "2026-12-20T22:44:00Z",
+  "provenance": "run through Open Quantum Public Compute"
+ }
+]
