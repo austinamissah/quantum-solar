@@ -69,7 +69,8 @@ def test_the_draft_is_short_and_says_what_it_is():
     registered, _, notes = PLAN.read_text().partition("\n**Note, 2026-12-20, step zero")
     notes, _, amendment = notes.partition("\n**Amendment, 2026-12-20, before any main-arm data.**")
     assert len(registered.splitlines()) <= 50 and len(notes.splitlines()) <= 9
-    assert 0 < len(amendment.splitlines()) <= 27
+    amendment, _, second = amendment.partition("\n**Amendment, 2026-12-20, after Tuna-9's step zero")
+    assert 0 < len(amendment.splitlines()) <= 27 and 0 < len(second.splitlines()) <= 15
     for deviation in ("sent IonQ's step-zero task to Forte-1 while it was in maintenance",
                       "canceled and refunded", "identity gate on the four idle ones",
                       'only that or "Standard", at a price increase of zero',
@@ -207,4 +208,79 @@ def test_the_amendment_says_what_was_decided():
         "`ibm_kingston` and IQM run a second day, credits permitting",
     ):
         assert sentence in FLAT, sentence
+
+
+# --- the amendment after Tuna-9's step zero ---------------------------------------------
+
+def test_the_pinned_circuits_and_estimates_are_the_ones_the_plan_states():
+    import hashlib
+    import json
+    import cross_vendor_run as run
+
+    pinned = json.loads(run.PINNED.read_text())
+    ibm, iqm, tuna = pinned["ibm"], pinned["iqm"], pinned["tuna9"]
+    # IBM: the saved file, and the estimate from the saved figures over the saved circuit's gates
+    circuit, index, saved = run.ibm_registered_circuit()
+    assert (index, saved.name) == (51, "hardware_fractional_circuits.qpy") == (ibm["circuit_index"], ibm["file"])
+    assert hashlib.sha256(saved.read_bytes()).hexdigest() == ibm["sha256"]
+    assert f"IBM registered (saved file, circuit 51): `{ibm['sha256']}`" in FLAT
+    uses = {}
+    for inst in circuit.data:
+        if inst.operation.num_qubits == 2 or inst.operation.name == "measure":
+            key = ",".join(str(circuit.find_bit(q).index) for q in inst.qubits)
+            uses[inst.operation.name, key] = uses.get((inst.operation.name, key), 0) + 1
+    assert uses == {(kind, key): n for kind, rows in ibm["figures"].items() for key, (_, n) in rows.items()}
+    assert sum(n for (kind, _), n in uses.items() if kind != "measure") == 35
+    assert run.estimate_from(ibm["figures"]) == pytest.approx(ibm["estimate"])
+    # IQM: the saved operation list hashes as stated and its estimate is the lowest of 200
+    assert run.wire_sha256(iqm["circuit"]) == iqm["sha256"] and len(run.IQM_SEEDS) == 200
+    assert run.iqm_figures(iqm["circuit"], {
+        "cz_error": {k: e for k, (e, _) in iqm["figures"]["cz"].items()},
+        "readout_error": {k: e for k, (e, _) in iqm["figures"]["measure"].items()}}) == iqm["figures"]
+    assert run.estimate_from(iqm["figures"]) == pytest.approx(iqm["estimate"])
+    assert len(iqm["estimates_by_seed"]) == 200
+    assert iqm["estimate"] == pytest.approx(min(iqm["estimates_by_seed"].values()))
+    assert iqm["estimates_by_seed"][str(iqm["seed"])] == pytest.approx(iqm["estimate"])
+    assert (iqm["seed"], iqm["cz"], iqm["gates"]["cz"]) == (41, 42, 42)
+    assert iqm["qubits"] == ["QB43", "QB48", "QB49", "QB52", "QB53", "QB54"]
+    assert iqm["calibration_set_id"].startswith("c888a132")
+    assert max(e for e, _ in iqm["figures"]["measure"].values()) < 0.03
+    probabilities = run.outcome_probabilities(run.from_wire(iqm["circuit"]))
+    assert np.abs(probabilities - power.IDEAL).sum() < 1e-9
+    assert f"IQM (operation list, seed 41, 42 `cz`): `{iqm['sha256']}`, on QB43, QB48, QB49 and QB52–54" in FLAT
+    # Tuna-9: the saved cQASM hashes as stated and is the on-grid circuit
+    assert hashlib.sha256(tuna["cqasm"].encode()).hexdigest() == tuna["sha256"]
+    assert tuna["gates"] == run.tuna9_native(run.tuna9_circuit()[0])["counts"] and tuna["gates"]["cz"] == 43
+    assert tuna["qubits"] == run.TUNA9_QUBITS
+    assert f"Tuna-9 (cQASM, 43 `cz`): `{tuna['sha256']}`" in FLAT
+    # the prediction is the direction the two estimates give
+    assert iqm["estimate"] > ibm["estimate"]
+    assert "**Prediction, direction only: IQM Emerald WORSE THAN IBM.**" in FLAT
+    assert f"IQM {iqm['estimate']:.3f}, from interleaved-benchmarking `cz` error and assignment readout error" in FLAT
+    assert f"`ibm_kingston` {ibm['estimate']:.3f} for its saved circuit" in FLAT
+    assert "(calibration of 2026-12-20 23:05 -05:00)" in FLAT and ibm["calibration"] == "2026-12-20 23:05:27-05:00"
+    ledger = (PLAN.parent.parent / "PREDICTIONS.md").read_text()
+    assert f"IQM Emerald WORSE THAN IBM (estimates {iqm['estimate']:.3f} against {ibm['estimate']:.3f})" in ledger
+
+
+def test_the_second_amendment_says_what_was_decided():
+    import json
+    import cross_vendor_run as run
+
+    for sentence in (
+        "**IQM's candidates are 200 seeds, not 20,** by the same rule",
+        "IBM's compile searches its whole device for good qubits, and 20 seeds left IQM a qubit at 9.3% readout error",
+        "If that set has changed when IQM's main arm is sent, the selection is repeated by the same rule "
+        "and recorded in a dated note first, and the prediction stands",
+        "None for Tuna-9.",
+        "Tuna-9 gave 000111 on 20 of 20 shots (job 1889719)",
+        "its main arm stays locked until that job reads back with the right bit order and the credit cost is known",
+        "**Tuna-9 main arm:** ten replicates of 998 shots, in two batches of five",
+    ):
+        assert sentence in FLAT, sentence
+    jobs = json.loads((run.RESULTS / "cross_vendor_direct_step_zero.json").read_text())["jobs"]
+    tuna = next(j for j in jobs if j["machine"] == "QI Tuna-9")
+    assert (str(tuna["job_id"]), tuna["counts"]) == ("1889719", {"000111": 20})
+    assert run.DIRECT_STAGES["direct-main"] == {"replicates": 10, "shots": 998}
+    assert run.QI_LIMITS["max_jobs_per_batch_job"] == 5
 

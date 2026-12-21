@@ -170,7 +170,7 @@ def test_the_selection_takes_the_lowest_estimate_then_the_fewest_gates():
 
 def test_the_selection_avoids_a_bad_coupler_on_a_real_compile():
     calibration = grid_calibration(bad=("QB1__QB2", "QB2__QB3", "QB1__QB5"))
-    chosen = run.iqm_select(calibration)
+    chosen = run.iqm_select(calibration, seeds=range(20))
     assert chosen["candidates"] == 20 and len(chosen["qubits"]) == 6
     assert chosen["estimate"] == pytest.approx(run.iqm_estimate(chosen["circuit"], calibration))
     assert chosen["estimate"] == min(chosen["estimates"].values())

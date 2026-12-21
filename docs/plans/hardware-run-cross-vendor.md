@@ -85,3 +85,19 @@ the chain circuit (expecting 000111), smallest allowed shots; bit order, what re
 ID. (8) **Mitigation:** IBM none; IQM set explicitly to heralding none, dynamical decoupling off, no
 active reset; Quantum Inspire has no option. (9) **Prediction**, in that amendment: IQM against IBM; none
 for Tuna-9. **Day yardstick:** `ibm_kingston` and IQM run a second day, credits permitting.
+
+**Amendment, 2026-12-20, after Tuna-9's step zero, before main-arm data.** Circuits by SHA-256, IBM rounded
+as above. IBM registered (saved file, circuit 51): `90e77ef86f1b855378b42fc056cbceeda96b5bf0a218d424f5cea7e91de8444b`.
+Tuna-9 (cQASM, 43 `cz`): `a683be02932576cb88089763567f64bfc93be72d455a4010334ed7a7b26d6d6b`. IQM (operation
+list, seed 41, 42 `cz`): `188f2764e40e2e460f1dbe3d74ddad8d140faaa5cf907d7b71d2ba51d2467b07`, on QB43, QB48,
+QB49 and QB52–54 under calibration set `c888a132`. **IQM's candidates are 200 seeds, not 20,** by the same
+rule: IBM's compile searches its whole device for good qubits, and 20 seeds left IQM a qubit at 9.3%
+readout error. If that set has changed when IQM's main arm is sent, the selection is repeated by the same
+rule and recorded in a dated note first, and the prediction stands. **Prediction, direction only: IQM
+Emerald WORSE THAN IBM.** Registered formula over each used coupler and qubit: IQM 0.152, from
+interleaved-benchmarking `cz` error and assignment readout error; `ibm_kingston` 0.110 for its saved
+circuit, from reported `rzz`, `cz` and readout errors (calibration of 2026-12-20 23:05 -05:00); the
+figures are in `docs/results/cross_vendor_pinned.json`. None for Tuna-9. **Step zero:** Tuna-9 gave 000111
+on 20 of 20 shots (job 1889719). IQM's is pending; its main arm stays locked until that job reads back
+with the right bit order and the credit cost is known. **Tuna-9 main arm:** ten replicates of 998 shots,
+in two batches of five.

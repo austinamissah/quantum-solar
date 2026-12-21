@@ -571,6 +571,9 @@ DIRECT = {
 #: One known-answer job each at step zero; at most the registered replicates after it.
 DIRECT_STAGES = {"direct-step-zero": {"replicates": 1, "shots": STEP_ZERO_SHOTS},
                  "direct-main": {"replicates": 10, "shots": plan.SHOTS}}
+#: IQM's candidates: 200 seeds, so its search is nearer the whole-device one IBM's compile makes.
+IQM_SEEDS = range(200)
+PINNED = RESULTS / "cross_vendor_pinned.json"
 #: IQM's options as registered, set explicitly and saved with each job.
 IQM_OPTIONS = {"heralding_mode": "none", "dd_mode": "disabled", "active_reset_cycles": None}
 #: Quantum Inspire's limits, used when the platform does not state them.
@@ -687,17 +690,103 @@ def iqm_compile(circuit, calibration: dict, seed: int, only=None) -> dict:
     return to_wire(compiled, calibration["qubits"])
 
 
-def iqm_select(calibration: dict, candidates=None) -> dict:
-    """Of the plan's 20 candidates, the lowest estimate; ties to fewer ``cz``, then seed."""
+def iqm_select(calibration: dict, candidates=None, seeds=IQM_SEEDS) -> dict:
+    """Of the candidates, the lowest estimate; ties to fewer ``cz``, then seed."""
     if candidates is None:
         registered = logical_circuit()
-        candidates = {seed: iqm_compile(registered, calibration, seed) for seed in COMPILE_SEEDS}
+        candidates = {seed: iqm_compile(registered, calibration, seed) for seed in seeds}
     rows = [(round(iqm_estimate(wire, calibration), 12), wire["counts"].get("cz", 0), seed)
             for seed, wire in candidates.items()]
     estimate, cz, seed = min(rows)
     return {"seed": seed, "estimate": estimate, "cz": cz, "candidates": len(rows),
             "qubits": candidates[seed]["qubits_used"], "circuit": candidates[seed],
             "estimates": {str(s): e for e, _, s in sorted(rows, key=lambda r: r[2])}}
+
+
+def wire_sha256(wire: dict) -> str:
+    return hashlib.sha256(json.dumps(wire["ops"], sort_keys=True).encode()).hexdigest()
+
+
+def estimate_from(figures: dict) -> float:
+    """The registered estimate from saved figures: one entry per gate and per measured qubit."""
+    survive = 1.0
+    for kind in figures.values():
+        for error, uses in kind.values():
+            survive *= (1.0 - error) ** uses
+    return 1.0 - survive
+
+
+def iqm_figures(wire: dict, calibration: dict) -> dict:
+    """Each used coupler's and qubit's figure, with how many times the circuit uses it."""
+    figures = {"cz": {}, "measure": {}}
+    for op in wire["ops"]:
+        if op["name"] == "cz":
+            key = coupler(*op["qubits"])
+            figures["cz"][key] = [calibration["cz_error"][key], figures["cz"].get(key, [0, 0])[1] + 1]
+        elif op["name"] == "measure":
+            figures["measure"][op["qubits"][0]] = [calibration["readout_error"][op["qubits"][0]], 1]
+    return figures
+
+
+def ibm_figures(circuit, target) -> dict:
+    """The same for an IBM circuit, from the device's reported gate and readout errors."""
+    figures = {}
+    for inst in circuit.data:
+        name = inst.operation.name
+        if inst.operation.num_qubits == 2 or name == "measure":
+            qubits = tuple(circuit.find_bit(q).index for q in inst.qubits)
+            kind = figures.setdefault(name, {})
+            key = ",".join(map(str, qubits))
+            kind[key] = [target[name][qubits].error, kind.get(key, [0, 0])[1] + 1]
+    return figures
+
+
+def ibm_registered_circuit():
+    """The saved registered circuit for ``ibm_kingston`` at one layer, and where it sits."""
+    cfg = eh.PLANS["fractional"]
+    records = eh.expand_fractional(json.loads(cfg["params"].read_text()))
+    index = next(i for i, r in enumerate(records) if (r["reps"], r["basis"]) == (1, "cz+rzz"))
+    return eh.load_circuits(cfg["circuits"])[index], index, cfg["circuits"]
+
+
+def run_pin(call=bridge) -> None:
+    """Read both calibration records, choose IQM's circuit, and save what the plan pins.
+
+    Reads only: nothing is submitted and no QPU time is used.
+    """
+    from qiskit_ibm_runtime import QiskitRuntimeService
+
+    now = lambda: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())  # noqa: E731
+    circuit, index, saved = ibm_registered_circuit()
+    backend = QiskitRuntimeService().backend("ibm_kingston", use_fractional_gates=True)
+    figures = ibm_figures(circuit, backend.target)
+    ibm = {"machine": "ibm_kingston", "read": now(),
+           "calibration": str(backend.properties().last_update_date),
+           "file": saved.name, "circuit_index": index,
+           "sha256": hashlib.sha256(saved.read_bytes()).hexdigest(),
+           "source": "reported rzz and cz gate errors and readout errors of the device target",
+           "figures": figures, "estimate": estimate_from(figures)}
+    calibration = call("IQM Emerald", {"action": "calibration"})
+    chosen = iqm_select(calibration)
+    figures = iqm_figures(chosen["circuit"], calibration)
+    iqm = {"machine": "IQM Emerald", "read": now(),
+           "calibration_set_id": calibration["calibration_set_id"],
+           "metrics_from": calibration["metrics_from"], "source": calibration["source"],
+           "seed": chosen["seed"], "candidates": chosen["candidates"], "cz": chosen["cz"],
+           "qubits": chosen["qubits"], "gates": chosen["circuit"]["counts"],
+           "sha256": wire_sha256(chosen["circuit"]), "figures": figures,
+           "estimate": estimate_from(figures), "estimates_by_seed": chosen["estimates"],
+           "circuit": chosen["circuit"]}
+    wire, seed = tuna9_native(tuna9_circuit()[0]), tuna9_circuit()[1]
+    checked = call("QI Tuna-9", {"action": "validate", "circuit": wire, "shots": plan.SHOTS})
+    tuna = {"machine": "QI Tuna-9", "seed": seed, "qubits": wire["qubits_used"],
+            "gates": wire["counts"], "sha256": checked["cqasm_sha256"], "cqasm": checked["cqasm"]}
+    PINNED.write_text(json.dumps({"ibm": ibm, "iqm": iqm, "tuna9": tuna}, indent=1) + "\n")
+    print(f"IBM  estimate {ibm['estimate']:.4f}  file sha256 {ibm['sha256']}")
+    print(f"IQM  estimate {iqm['estimate']:.4f}  seed {iqm['seed']}, {iqm['cz']} cz on {iqm['qubits']}, "
+          f"set {iqm['calibration_set_id']}  sha256 {iqm['sha256']}")
+    print(f"Tuna-9 cQASM sha256 {tuna['sha256']}")
+    print(f"wrote {PINNED.name}")
 
 
 def iqm_chain(calibration: dict, qubits: list) -> dict:
@@ -830,8 +919,7 @@ def run_direct(stage: str, machines=None, *, yes_submit: bool = False, call=brid
         entry = {"machine": machine, "route": where["route"], "stage": stage, "replicate": 1,
                  "shots": found["shots"], "list_price": 0.0, "expected": CHAIN_EXPECTED,
                  "qubits": wire["qubits_used"], "gates": wire["counts"],
-                 "circuit_sha256": hashlib.sha256(
-                     json.dumps(wire["ops"], sort_keys=True).encode()).hexdigest(),
+                 "circuit_sha256": wire_sha256(wire),
                  "provenance": f"run through {where['route']}"}
         if where["platform"] == "iqm":
             entry.update(options=IQM_OPTIONS, calibration_set_id=found["calibration_set_id"],
@@ -968,7 +1056,7 @@ def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Pat
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["targets", "compile", "ibm-rounded", *STAGE_MACHINES,
+    parser.add_argument("stage", choices=["targets", "compile", "ibm-rounded", "pin", *STAGE_MACHINES,
                                           *DIRECT_STAGES])
     parser.add_argument("--machine", action="append", choices=[*SHORT_CODE, *DIRECT])
     parser.add_argument("--yes-submit", action="store_true",
@@ -985,6 +1073,8 @@ def main() -> None:
         return run_compile()
     if args.stage == "ibm-rounded":
         return run_ibm_rounded()
+    if args.stage == "pin":
+        return run_pin()
     if args.stage in DIRECT_STAGES:
         if args.collect:
             run_direct_collect(args.stage)

@@ -48,7 +48,7 @@
    "job_id": "01a296c1-78c4-72bc-80dd-925701bfabbb",
    "status": "QUEUED",
    "queue_position": null,
-   "read": "2026-12-21T04:18:46Z"
+   "read": "2026-12-21T04:26:01Z"
   },
   {
    "machine": "QI Tuna-9",
@@ -105,7 +105,7 @@
     "shots_done",
     "shots_requested"
    ],
-   "read": "2026-12-21T04:18:48Z",
+   "read": "2026-12-21T04:26:02Z",
    "bit_order": {
     "verdict": "as expected",
     "top": "000111",

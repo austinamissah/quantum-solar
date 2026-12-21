@@ -104,7 +104,7 @@ def handle(request: dict) -> dict:
     if action in ("validate", "submit"):
         circuit = build(request["circuit"])
         text = cqasm_of(circuit)
-        answer = {"cqasm_sha256": hashlib.sha256(text.encode()).hexdigest(),
+        answer = {"cqasm_sha256": hashlib.sha256(text.encode()).hexdigest(), "cqasm": text,
                   "cqasm_lines": len(text.splitlines()), "shots": request["shots"],
                   "status": kind.status.value, "limits": limits}
         if action == "submit":
