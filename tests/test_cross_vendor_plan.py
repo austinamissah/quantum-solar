@@ -68,7 +68,7 @@ def test_the_draft_is_short_and_says_what_it_is():
 
     registered, _, notes = PLAN.read_text().partition("\n**Note, 2026-12-20, step zero")
     notes, _, amendment = notes.partition("\n**Amendment, 2026-12-20, before any main-arm data.**")
-    assert len(registered.splitlines()) <= 50 and len(notes.splitlines()) <= 12
+    assert len(registered.splitlines()) <= 50 and len(notes.splitlines()) <= 14
     amendment, _, second = amendment.partition("\n**Amendment, 2026-12-20, after Tuna-9's step zero")
     second, _, correction = second.partition("\n**Correction, ")
     correction, _, post_hoc = correction.partition("\n**Post hoc note, 2026-12-21")
@@ -82,7 +82,8 @@ def test_the_draft_is_short_and_says_what_it_is():
                       "canceled and refunded", "identity gate on the four idle ones",
                       'only that or "Standard", at a price increase of zero',
                       'Six tasks then failed with "Edge component failed" on three machines',
-                      "step zero is paused pending their reply"):
+                      "step zero is paused pending their reply",
+                      "was an outage at one of their providers", "no mitigation by default"):
         assert deviation in FLAT, deviation
     assert ("**Status: REGISTERED 2026-12-20. Step-zero test tasks were sent and step zero is paused "
             "(see the dated note); the `ibm_kingston`, Tuna-9 and IQM Emerald main arms ran 2026-12-21, no other.**") in FLAT

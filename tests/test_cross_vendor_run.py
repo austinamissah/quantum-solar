@@ -251,6 +251,18 @@ def test_collect_saves_no_download_link(tmp_path):
     jobs = run.run_collect("step-zero", management=fake, scheduler=fake, ledger_path=ledger,
                            results_dir=tmp_path)
     assert jobs[0]["output"]["counts"] == {"000101": 20} and fake.created == []
+    assert "device_short_code" not in json.loads(ledger.read_text())[0]      # the job list was silent
+
+    class Listed(Done):
+        def list_backend_classes(self):
+            return [NS(id="class-aqt", short_code="aqt:ibex-q1"), NS(id="other", short_code="iqm:emerald")]
+
+        def list_jobs(self, organization_id=None, status=None, limit=20, cursor=None):
+            return NS(jobs=[NS(id="j", backend_class_id="class-aqt")] if status == "Completed" else [])
+
+    jobs = run.run_collect("step-zero", management=Listed(), scheduler=Listed(), ledger_path=ledger,
+                           results_dir=tmp_path)
+    assert json.loads(ledger.read_text())[0]["device_short_code"] == "aqt:ibex-q1" == jobs[0]["device_short_code"]
     saved = "".join(f.read_text() for f in tmp_path.glob("cross_vendor_step_zero*.json"))
     assert "X-Amz" not in saved and "example.invalid" not in saved and '"t1": 1.0' in saved
     assert run.step_zero_qasm().count(b"id q[") == 4
@@ -313,3 +325,30 @@ def test_the_control_stage_is_two_small_rigetti_tasks():
     assert b"id q" not in chain and chain.count(b"cx ") == 4 and b"x q[0];" in chain
     assert all(f"q[{k}]".encode() in chain for k in range(6))          # no idle qubit
     assert run.CONTROL_QASM["bell"].count(b"cx ") == 1
+    assert [(t["circuit"], t["replicate"]) for t in run.planned_tasks("control", circuits=["bell"])] == [("bell", 1)]
+
+
+def test_the_circuit_option_sends_only_the_bell_job_of_the_control_stage(tmp_path, monkeypatch):
+    import functools
+    import sys
+
+    class Uploads(Fake):
+        sent = []
+
+        def upload_job_input(self, file_content=None, file_path=None):
+            self.sent.append(file_content)
+            return "upload"
+
+    fake, ledger = Uploads(), tmp_path / "ledger.json"
+    monkeypatch.setattr(run, "clients", lambda: (fake, fake))
+    monkeypatch.setattr(run, "run_stage", functools.partial(run.run_stage, ledger_path=ledger))
+    monkeypatch.setattr(sys, "argv", ["cross_vendor_run.py", "control", "--circuit", "bell"])
+    run.main()
+    assert fake.sent == [] and not ledger.exists()                    # plan only without the flag
+    monkeypatch.setattr(sys, "argv", [*sys.argv, "--yes-spend-money"])
+    run.main()
+    assert fake.sent == [run.CONTROL_QASM["bell"]] and len(fake.created) == 1
+    assert [(e["circuit"], e["replicate"]) for e in json.loads(ledger.read_text())] == [("bell", 1)]
+    monkeypatch.setattr(sys, "argv", ["cross_vendor_run.py", "control", "--circuit", "ghz"])
+    with pytest.raises(SystemExit):
+        run.main()

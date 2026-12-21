@@ -225,3 +225,6 @@ data/cache/
 
 # Regenerable from basin_study.csv params (bit-exact); a 568K binary in git buys nothing.
 docs/results/basin_distributions*.npz
+
+# Saved whole at read-back (877K each); kept locally.
+docs/results/cross_vendor_control_calibration_*.json

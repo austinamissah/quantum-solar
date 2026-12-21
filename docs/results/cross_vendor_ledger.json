@@ -10,7 +10,8 @@
   "balance_before": 25,
   "job_id": "71c13967-2076-4051-8843-64fa14a4daf2",
   "submitted": "2026-12-20T20:14:42Z",
-  "provenance": "run through Open Quantum Public Compute"
+  "provenance": "run through Open Quantum Public Compute",
+  "device_short_code": "iqm:emerald"
  },
  {
   "machine": "Rigetti Cepheus-1-108Q",
@@ -30,7 +31,8 @@
    "balance_before": 18,
    "balance_after": 18,
    "at": "2026-12-20T22:28:06Z"
-  }
+  },
+  "device_short_code": "rigetti:cepheus-1-108q"
  },
  {
   "machine": "AQT IBEX Q1",
@@ -43,7 +45,8 @@
   "balance_before": 24,
   "job_id": "10581009-676a-4af7-8886-6481b54bf123",
   "submitted": "2026-12-20T20:14:47Z",
-  "provenance": "run through Open Quantum Public Compute"
+  "provenance": "run through Open Quantum Public Compute",
+  "device_short_code": "aqt:ibex-q1"
  },
  {
   "machine": "IonQ Forte-1",
@@ -63,7 +66,8 @@
    "balance_before": 18,
    "balance_after": 18,
    "at": "2026-12-20T22:28:39Z"
-  }
+  },
+  "device_short_code": "ionq:forte-1"
  },
  {
   "machine": "Rigetti Cepheus-1-108Q",
@@ -76,7 +80,8 @@
   "balance_before": 18,
   "job_id": "98913ba4-203d-48c4-a9b6-c2242b3afcfc",
   "submitted": "2026-12-20T22:28:58Z",
-  "provenance": "run through Open Quantum Public Compute"
+  "provenance": "run through Open Quantum Public Compute",
+  "device_short_code": "rigetti:cepheus-1-108q"
  },
  {
   "machine": "IonQ Forte-1",
@@ -89,7 +94,8 @@
   "balance_before": 17,
   "job_id": "80c3d876-1472-4814-848c-f2ff0cb630ab",
   "submitted": "2026-12-20T22:29:00Z",
-  "provenance": "run through Open Quantum Public Compute"
+  "provenance": "run through Open Quantum Public Compute",
+  "device_short_code": "ionq:forte-ent"
  },
  {
   "machine": "Rigetti Cepheus-1-108Q",
@@ -103,7 +109,8 @@
   "balance_before": 23,
   "job_id": "94745399-a938-4e59-8bc9-8c55bc149f93",
   "submitted": "2026-12-20T22:43:58Z",
-  "provenance": "run through Open Quantum Public Compute"
+  "provenance": "run through Open Quantum Public Compute",
+  "device_short_code": "rigetti:cepheus-1-108q"
  },
  {
   "machine": "Rigetti Cepheus-1-108Q",
@@ -117,7 +124,8 @@
   "balance_before": 23,
   "job_id": "bb2fb548-f436-42be-9fac-70322e30c404",
   "submitted": "2026-12-20T22:44:00Z",
-  "provenance": "run through Open Quantum Public Compute"
+  "provenance": "run through Open Quantum Public Compute",
+  "device_short_code": "rigetti:cepheus-1-108q"
  },
  {
   "machine": "IQM Emerald",
@@ -1197,5 +1205,20 @@
   "runtime_seconds": 90,
   "credits": 67.5,
   "credits_basis": "billed, read from the IQM dashboard 2026-12-21"
+ },
+ {
+  "machine": "Rigetti Cepheus-1-108Q",
+  "stage": "control",
+  "replicate": 1,
+  "circuit": "bell",
+  "shots": 20,
+  "list_price": 0.1851,
+  "short_code": "rigetti:cepheus-1-108q",
+  "quote_credits": 1,
+  "balance_before": 25,
+  "job_id": "5debac24-9d04-439a-b4d4-19596d0f046a",
+  "submitted": "2026-12-21T21:22:21Z",
+  "provenance": "run through Open Quantum Public Compute",
+  "device_short_code": "rigetti:cepheus-1-108q"
  }
 ]
