@@ -66,14 +66,15 @@ def test_the_draft_is_short_and_says_what_it_is():
     import cross_vendor_run as run
 
     registered, _, notes = PLAN.read_text().partition("\n**Note, 2026-12-20, step zero")
-    assert len(registered.splitlines()) <= 49 and len(notes.splitlines()) <= 9
+    assert len(registered.splitlines()) <= 50 and len(notes.splitlines()) <= 9
     for deviation in ("sent IonQ's step-zero task to Forte-1 while it was in maintenance",
                       "canceled and refunded", "identity gate on the four idle ones",
                       'only that or "Standard", at a price increase of zero',
                       'Six tasks then failed with "Edge component failed" on three machines',
                       "step zero is paused pending their reply"):
         assert deviation in FLAT, deviation
-    assert "**Status: REGISTERED 2026-12-20; nothing submitted.**" in FLAT
+    assert ("**Status: REGISTERED 2026-12-20. Step-zero test tasks were sent and step zero is paused "
+            "(see the dated note); the main run has not started.**") in FLAT
     for sentence in (
         "It ranks no vendor in general.", "deciding no verdict",
         "no prediction where it is within 0.05 of IBM's, in that unit",
