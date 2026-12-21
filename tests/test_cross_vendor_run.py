@@ -358,3 +358,47 @@ def test_the_circuit_option_sends_only_the_bell_job_of_the_control_stage(tmp_pat
     monkeypatch.setattr(sys, "argv", ["cross_vendor_run.py", "control", "--circuit", "ghz"])
     with pytest.raises(SystemExit):
         run.main()
+
+
+def test_open_quantum_counts_are_read_with_bit_0_last_and_rigettis_step_zero_is_the_known_answer(tmp_path):
+    recorded = json.loads((run.RESULTS / "cross_vendor_step_zero.json").read_text())["jobs"]
+    job = next(j for j in recorded if j["job_id"].startswith("2e0c1f51"))
+    assert job["output"] == {"111000": 16, "111010": 3, "011000": 1}          # as the platform returned it
+    assert run.bit_order(job["output"])["verdict"] == "reversed"
+    counts = run.open_quantum_counts(job["output"], job["device_short_code"])
+    assert counts == {"000111": 16, "010111": 3, "000110": 1} == job["counts"]
+    assert run.bit_order(counts) == {"verdict": "as expected", "top": "000111", "share": 0.8}
+    assert run.open_quantum_counts({"10": 3, "1 0": 2, "01": 1}, "rigetti:cepheus-1-108q") == {"01": 5, "10": 1}
+    for unshown in ("aqt:ibex-q1", "ionq:forte-1", "ionq:forte-ent", "iqm:emerald"):
+        with pytest.raises(ValueError, match="no step zero has shown the bit order"):
+            run.open_quantum_counts({"111000": 20}, unshown)
+
+    # Both scoring paths go through it: the read-back record, and the replicates the analysis loads.
+    class Done(Fake):
+        def get_job(self, job_id):
+            return NS(status="Completed", message=None, submitted_at="t", transaction_id=None, proof=None,
+                      output_data_url="https://example.invalid/x", calibration_data_url=None, extra={})
+
+        def download_job_output(self, job):
+            return {"111000": 20}
+
+    ledger = tmp_path / "ledger.json"
+    ledger.write_text(json.dumps([
+        {"machine": "Rigetti Cepheus-1-108Q", "stage": "step-zero", "circuit": "chain",
+         "short_code": "rigetti:cepheus-1-108q", "job_id": "a"},
+        {"machine": "AQT IBEX Q1", "stage": "step-zero", "circuit": "chain",
+         "short_code": "aqt:ibex-q1", "job_id": "b"}]))
+    rigetti, aqt = run.run_collect("step-zero", management=Done(), scheduler=Done(), ledger_path=ledger,
+                                   results_dir=tmp_path)
+    assert rigetti["counts"] == {"000111": 20} and rigetti["bit_order_as_returned"]["verdict"] == "reversed"
+    assert "counts" not in aqt and aqt["bit_order_as_returned"]["verdict"] == "reversed"   # shown, not yet scored
+    part = {"machine": "Rigetti Cepheus-1-108Q", "short_code": "rigetti:cepheus-1-108q"}
+    jobs = [{**part, "replicate": 2, "output": {"110000": 5}},
+            {**part, "replicate": 1, "part": 2, "output": {"100000": 2, "000001": 1}},
+            {**part, "replicate": 1, "part": 1, "output": {"100000": 4}},
+            {**part, "replicate": 3}]                                           # not finished: no output
+    assert run.open_quantum_replicates(jobs) == {
+        "Rigetti Cepheus-1-108Q": [{"000001": 6, "100000": 1}, {"000011": 5}]}
+    with pytest.raises(ValueError, match="ionq:forte-1"):
+        run.open_quantum_replicates([{"machine": "IonQ Forte-1", "short_code": "ionq:forte-1",
+                                      "replicate": 1, "output": {"000111": 499}}])

@@ -1,5 +1,5 @@
 {
- "balance_credits": 24,
+ "balance_credits": 23,
  "jobs": [
   {
    "machine": "Rigetti Cepheus-1-108Q",
@@ -23,7 +23,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T21:24:24Z"
+   "read": "2026-12-21T23:46:11Z"
   },
   {
    "machine": "Rigetti Cepheus-1-108Q",
@@ -47,7 +47,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T21:24:24Z"
+   "read": "2026-12-21T23:46:11Z"
   },
   {
    "machine": "Rigetti Cepheus-1-108Q",
@@ -77,9 +77,14 @@
     "extra": {}
    },
    "extra": {},
-   "read": "2026-12-21T21:24:24Z",
+   "read": "2026-12-21T23:46:11Z",
    "output": {
     "01": 2,
+    "00": 9,
+    "11": 9
+   },
+   "counts": {
+    "10": 2,
     "00": 9,
     "11": 9
    },

@@ -141,6 +141,10 @@ def load() -> dict:
         for job in sorted(json.loads(direct.read_text())["jobs"], key=lambda j: j["replicate"]):
             if job.get("counts"):
                 replicates.setdefault(job["machine"], []).append(job["counts"])
+    through = run.RESULTS / "cross_vendor_main.json"
+    if through.exists():
+        for machine, tables in run.open_quantum_replicates(json.loads(through.read_text())["jobs"]).items():
+            replicates[f"{machine} through Open Quantum"] = tables
     return replicates
 
 

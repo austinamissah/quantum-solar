@@ -144,3 +144,18 @@ def test_the_write_up_states_the_recorded_results():
     billed = [e["credits"] for e in run.read_ledger() if e.get("route") == "IQM Resonance"]
     assert f"IQM billed {sum(billed):.2f} credits against 30, of which {max(billed):.2f} for one replicate" in text
     assert "None of these arms carried a prediction" in text and "ranks no vendor in general" in text
+
+
+def test_open_quantum_main_counts_are_loaded_through_the_one_bit_order_function(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setattr(analysis.run, "RESULTS", tmp_path)
+    monkeypatch.setattr(analysis.run, "IBM_COUNTS", tmp_path / "none.json")
+    (tmp_path / "cross_vendor_main.json").write_text(json.dumps({"jobs": [
+        {"machine": "Rigetti Cepheus-1-108Q", "short_code": "rigetti:cepheus-1-108q", "replicate": 1,
+         "output": {"111000": 16, "111010": 3, "011000": 1}}]}))
+    loaded = analysis.load()
+    assert loaded == {"Rigetti Cepheus-1-108Q through Open Quantum": [{"000111": 16, "010111": 3, "000110": 1}]}
+    assert analysis.probabilities(loaded["Rigetti Cepheus-1-108Q through Open Quantum"][0])[0b000111] == 0.8
+    monkeypatch.setattr(analysis.run, "open_quantum_counts", lambda counts, code: {"000000": 20})
+    assert analysis.load()["Rigetti Cepheus-1-108Q through Open Quantum"] == [{"000000": 20}]

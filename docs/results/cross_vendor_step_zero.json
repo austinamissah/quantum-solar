@@ -22,7 +22,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T22:03:14Z"
+   "read": "2026-12-21T23:46:13Z"
   },
   {
    "machine": "Rigetti Cepheus-1-108Q",
@@ -52,7 +52,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T22:03:14Z"
+   "read": "2026-12-21T23:46:13Z"
   },
   {
    "machine": "AQT IBEX Q1",
@@ -75,7 +75,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T22:03:14Z"
+   "read": "2026-12-21T23:46:13Z"
   },
   {
    "machine": "IonQ Forte-1",
@@ -105,7 +105,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T22:03:14Z"
+   "read": "2026-12-21T23:46:13Z"
   },
   {
    "machine": "Rigetti Cepheus-1-108Q",
@@ -128,7 +128,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T22:03:14Z"
+   "read": "2026-12-21T23:46:13Z"
   },
   {
    "machine": "IonQ Forte-1",
@@ -151,7 +151,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T22:03:14Z"
+   "read": "2026-12-21T23:46:13Z"
   },
   {
    "machine": "Rigetti Cepheus-1-108Q",
@@ -181,11 +181,21 @@
     "extra": {}
    },
    "extra": {},
-   "read": "2026-12-21T22:03:14Z",
+   "read": "2026-12-21T23:46:14Z",
    "output": {
     "111000": 16,
     "111010": 3,
     "011000": 1
+   },
+   "bit_order_as_returned": {
+    "verdict": "reversed",
+    "top": "111000",
+    "share": 0.8
+   },
+   "counts": {
+    "000111": 16,
+    "010111": 3,
+    "000110": 1
    },
    "calibration_file": "cross_vendor_step_zero_calibration_rigetti_cepheus-1-108q.json"
   }
