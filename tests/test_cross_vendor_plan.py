@@ -71,6 +71,8 @@ def test_the_draft_is_short_and_says_what_it_is():
     assert len(registered.splitlines()) <= 50 and len(notes.splitlines()) <= 9
     amendment, _, second = amendment.partition("\n**Amendment, 2026-12-20, after Tuna-9's step zero")
     second, _, correction = second.partition("\n**Correction, ")
+    correction, _, post_hoc = correction.partition("\n**Post hoc note, 2026-12-21")
+    assert 0 < len(post_hoc.splitlines()) <= 11
     assert 0 < len(amendment.splitlines()) <= 27 and 0 < len(second.splitlines()) <= 15
     assert 0 < len(correction.splitlines()) <= 4
     for deviation in ("sent IonQ's step-zero task to Forte-1 while it was in maintenance",
@@ -80,7 +82,7 @@ def test_the_draft_is_short_and_says_what_it_is():
                       "step zero is paused pending their reply"):
         assert deviation in FLAT, deviation
     assert ("**Status: REGISTERED 2026-12-20. Step-zero test tasks were sent and step zero is paused "
-            "(see the dated note); the main run has not started.**") in FLAT
+            "(see the dated note); the `ibm_kingston` and Tuna-9 main arms ran 2026-12-21, no other.**") in FLAT
     for sentence in (
         "It ranks no vendor in general.", "deciding no verdict",
         "no prediction where it is within 0.05 of IBM's, in that unit",
@@ -291,4 +293,58 @@ def test_the_second_amendment_says_what_was_decided():
     assert (str(tuna["job_id"]), tuna["counts"]) == ("1889719", {"000111": 20})
     assert run.DIRECT_STAGES["direct-main"] == {"replicates": 10, "shots": 998}
     assert run.QI_LIMITS["max_jobs_per_batch_job"] == 5
+
+
+# --- the post hoc note on Tuna-9 -----------------------------------------------------------
+
+def test_the_post_hoc_note_states_what_the_checks_found():
+    import json
+    import cross_vendor_analysis as analysis
+    import cross_vendor_run as run
+    import cross_vendor_tuna9_posthoc as posthoc
+
+    checks = json.loads(posthoc.OUT.read_text())
+    arm = json.loads(analysis.OUT.read_text())["arms"]["QI Tuna-9"]
+    assert f"Its normalized TVD, {arm['mean']:.2f}, is above the 1.0 of uniform noise" in FLAT
+    assert f"stably across ten replicates ({min(arm['tvd']):.2f} to {max(arm['tvd']):.2f})" in FLAT
+    assert arm["low"] > 1.0 and arm["verdict"] == "ABOVE FLOOR" and "the registered verdict is unchanged" in FLAT
+    # (a) recomputed here: the text sent is the rounded circuit under standard definitions
+    sent = posthoc.simulate(posthoc.parse(json.loads(run.PINNED.read_text())["tuna9"]["cqasm"]))
+    rounded = run.outcome_probabilities(run.rounded_circuit())
+    assert 0.5 * np.abs(sent - rounded).sum() == pytest.approx(checks["a_cqasm_against_rounded_ideal_raw_tvd"])
+    assert 5e-8 < checks["a_cqasm_against_rounded_ideal_raw_tvd"] < 2e-7 and "(TVD 1e-7)" in FLAT
+    b, c = checks["b"], checks["c"]
+    assert (f"no bit order (best {b['best_bit_order']:.2f} against {checks['as_sent']:.2f} as sent), rotation "
+            f"sign ({b['best_sign']:.2f}) or angle scale ({b['best_scale']:.2f}) explains the counts, which "
+            f"uniform noise describes at {checks['uniform']:.2f}") in FLAT
+    assert (b["bit_orders_tried"], b["sign_patterns_tried"], b["scale_patterns_tried"]) == (720, 8, 27)
+    assert (f"12 phases, fits at {c['tvd']:.2f}, but 12 phases at the same places grouped at random fit as well "
+            f"({c['control']['median']:.2f}), and 12 at single random places fit at "
+            f"{c['control_single_places']['median']:.2f}") in FLAT
+    assert c["phases"] == 12 and abs(c["tvd"] - c["control"]["median"]) < 0.05
+    # the exploratory circuits
+    jobs = {j["replicate"]: j["counts"] for j in json.loads(
+        (run.RESULTS / "cross_vendor_direct_diagnostic.json").read_text())["jobs"]}
+    ones = [sum(n for key, n in jobs[k].items() if key[-1] == "1") / sum(jobs[k].values()) for k in range(1, 17)]
+    expected = [c_["expected_share_of_ones"] for c_ in json.loads(run.DIAGNOSTICS.read_text())["circuits"]]
+    assert f"(at most {max(ones[:12]):.1%} wrong on 12 tests)" in FLAT
+    assert (f"({ones[12]:.2f} and {ones[13]:.2f} where {expected[12]:.2f} and {abs(expected[13]):.2f} were "
+            "expected)") in FLAT
+    assert "a reversed sign alone is check (b)'s 0.97" in FLAT and "the cause is not established" in FLAT
+
+
+def test_the_post_hoc_simulator_is_the_standard_one():
+    import cross_vendor_tuna9_posthoc as posthoc
+
+    ops = posthoc.parse("version 3.0\nqubit[9] q\nbit[2] b\nRy(1.5707963) q[4]\nCZ q[4], q[6]\n"
+                        "Rx(3.1415927) q[6]\nb[0] = measure q[6]\nb[1] = measure q[4]")
+    p = posthoc.simulate(ops)                                # q6 flipped to 1 -> bit 0; q4 in superposition
+    assert p == pytest.approx([0, 0.5, 0, 0.5], abs=1e-6)
+    assert posthoc.simulate(ops, scale={"Rx": 0.0}) == pytest.approx([0.5, 0, 0.5, 0], abs=1e-6)
+    assert posthoc.reorder(np.array([0.1, 0.2, 0.3, 0.4]), (1, 0)) == pytest.approx([0.1, 0.3, 0.2, 0.4])
+    with pytest.raises(ValueError):
+        posthoc.parse("H q[0]")
+    stray = posthoc.simulate(posthoc.parse("Ry(1.5707963) q[0]\nCZ q[0], q[1]\nRy(-1.5707963) q[0]\n"
+                                           "b[0] = measure q[0]"), stray=lambda k, q: [np.pi, 0.0])
+    assert stray == pytest.approx([0, 1], abs=1e-6)          # a stray phase of 180 degrees gives all 1s
 

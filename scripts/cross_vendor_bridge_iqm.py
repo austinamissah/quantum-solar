@@ -117,7 +117,7 @@ def handle(request: dict) -> dict:
             answer["queue_position"] = job.queue_position(refresh=True)
         except Exception:                                    # not every state has one
             answer["queue_position"] = None
-        if status == "DONE":
+        if status == "DONE" and request.get("counts", True):
             result = job.result()
             answer["counts"] = dict(result.get_counts())
             answer["returned"] = sorted(result.to_dict())

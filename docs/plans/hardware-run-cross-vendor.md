@@ -1,7 +1,7 @@
 # Pre-registration: one circuit on five machines from five vendors (T3/cp3, reps=1)
 
 **Status: REGISTERED 2026-12-20. Step-zero test tasks were sent and step zero is paused (see the dated
-note); the main run has not started.** Prices: Open Quantum Public list, 2026-12-20. **Circuit:**
+note); the `ibm_kingston` and Tuna-9 main arms ran 2026-12-21, no other.** Prices: Open Quantum Public list, 2026-12-20. **Circuit:**
 `T3/cp3`, seed 0, α = 0.021, reps=1, registered angles, six qubits. The IBM arm re-sends the saved reps=1
 `cz` + `rzz` circuit of the fractional run.
 
@@ -106,3 +106,15 @@ in two batches of five.
 registered rule is no prediction where the estimate is within 0.05 of IBM's, and IQM's 0.152 is 0.042 from
 IBM's 0.110. "WORSE THAN IBM" in the amendment above was stated against that rule and is withdrawn; the
 estimates, the selection and the pinned circuits stand.
+
+**Post hoc note, 2026-12-21: Tuna-9 scored worse than uniform noise, and the cause is not established.**
+Its normalized TVD, 1.30, is above the 1.0 of uniform noise, stably across ten replicates (1.22 to 1.38);
+the registered verdict is unchanged. Checks on the pooled counts, none registered
+(`scripts/cross_vendor_tuna9_posthoc.py`): (a) the cQASM sent, simulated with standard gate definitions,
+is the rounded circuit (TVD 1e-7); (b) no bit order (best 0.91 against 1.29 as sent), rotation sign (0.97)
+or angle scale (0.84) explains the counts, which uniform noise describes at 0.63; (c) a model with one
+stray `Rz` phase per coupler and qubit after each `CZ`, 12 phases, fits at 0.40, but 12 phases at the same
+places grouped at random fit as well (0.41), and 12 at single random places fit at 0.55. Exploratory
+known-answer circuits then found no stray phase after any `CZ` (at most 6.5% wrong on 12 tests) and a
+reversed rotation sign in two `Rz` tests (0.81 and 0.96 where 0.25 and 0.00 were expected); a reversed
+sign alone is check (b)'s 0.97.

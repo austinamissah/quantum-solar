@@ -360,14 +360,18 @@ def test_the_falsified_rows_land_where_their_writeups_report_them():
 def test_not_run_is_the_one_registered_run_awaiting_submission():
     """Sixteen of seventeen ran; the declined experiment never reached a plan file.
 
-    The *not run* row is tied to the spending ledger holding no main-run job, so the row
-    cannot outlive the run: once one is recorded this fails until the row is revisited.
+    The *not run* row is tied to the spending ledger holding no main-run job on an arm
+    that carries a prediction, so the row cannot outlive such a run: once one is recorded
+    this fails until the row is revisited.
     """
     pending = [r for r in ROWS if r["verdict"] == "not run"]
     assert [Path(r["plan"]).name for r in pending] == ["hardware-run-cross-vendor.md"]
     spending = RESULTS / "cross_vendor_ledger.json"
-    stages = {e["stage"] for e in json.loads(spending.read_text())} if spending.exists() else set()
-    assert stages <= {"step-zero", "control", "direct-step-zero"}, "a main-run job is recorded: revisit the row"
+    entries = json.loads(spending.read_text()) if spending.exists() else []
+    main = {e["machine"] for e in entries
+            if e["stage"] not in {"step-zero", "control", "direct-step-zero"}}
+    assert main <= {"ibm_kingston", "QI Tuna-9"}, "a main-run job with a prediction is recorded: revisit the row"
+    assert "`ibm_kingston` and Tuna-9 main arms ran 2026-12-21 and carry no prediction" in flatten(PRED_TEXT)
     assert "REGISTERED 2026-12-20. Step-zero test tasks were sent and step zero is paused" in flatten(
         (DOCS / pending[0]["plan"]).read_text())
     assert "*not run* is one row: sixteen of the seventeen pre-registrations ran" in flatten(PRED_TEXT)

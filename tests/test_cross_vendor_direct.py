@@ -216,12 +216,14 @@ def test_the_read_back_reports_bit_order_and_saves_no_link(tmp_path):
 def test_the_bridges_send_only_on_request_and_never_show_the_token():
     for name in ("cross_vendor_bridge_iqm.py", "cross_vendor_bridge_qi.py"):
         source = (ROOT / "scripts" / name).read_text()
-        assert source.index('request.get("send") is not True') < source.index(".run(circuit")
+        checks, sends = source.split('request.get("send") is not True'), source.count(".run(")
+        assert len(checks) - 1 == sends >= 1 and ".run(" not in checks[0]
+        assert all(part.count(".run(") == 1 for part in checks[1:])           # a check before every send
     iqm = (ROOT / "scripts" / "cross_vendor_bridge_iqm.py").read_text()
     assert '.replace(secret, "<token>")' in iqm and "print(token" not in iqm and "os.environ" not in iqm
     assert "create_circuit_job_definition(" in iqm           # validation builds, and sends nothing
     main = (ROOT / "scripts" / "cross_vendor_run.py").read_text()
-    assert main.count('"send": True') == 1 and "IQM_TOKEN" not in main
+    assert main.count('"send": True') == 3 and "IQM_TOKEN" not in main
 
 
 def test_a_crash_mid_submit_leaves_a_line_and_the_read_back_finds_the_stray_job(tmp_path, capsys):
@@ -256,3 +258,214 @@ def test_the_record_is_written_before_the_job_is_sent(tmp_path):
     assert len(seen) == 2 and all("about_to_submit" in e and "job_id" not in e for e in seen)
     assert all("job_id" in e for e in json.loads(ledger.read_text()))
 
+
+
+# --- the main arms: Tuna-9 in two batches, ibm_kingston in one job ------------------------
+
+class MainBridge(Bridge):
+    """Returns the pinned cQASM hash on validation and one job ID a copy on submit."""
+
+    def __init__(self, sha=None, **kwargs):
+        super().__init__(**kwargs)
+        self.sha = sha or json.loads(run.PINNED.read_text())["tuna9"]["sha256"]
+
+    def __call__(self, machine, request):
+        if request["action"] == "validate":
+            self.requests.append((machine, request))
+            return {"cqasm_sha256": self.sha}
+        if request["action"] == "submit":
+            self.requests.append((machine, request))
+            assert request["send"] is True
+            start = 1000 * len(self.sent())
+            return {"batch_job_id": 50 + len(self.sent()),
+                    "job_ids": [start + k for k in range(request["copies"])]}
+        return super().__call__(machine, request)
+
+
+def test_tuna_9s_main_arm_is_ten_replicates_in_two_batches_of_five(tmp_path, capsys):
+    fake, ledger = MainBridge(), tmp_path / "l.json"
+    assert run.run_tuna9_main(call=fake, ledger_path=ledger) == []           # the dry run
+    assert fake.sent() == [] and not ledger.exists()
+    run.run_tuna9_main(yes_submit=True, call=fake, ledger_path=ledger)
+    entries = json.loads(ledger.read_text())
+    assert [r["copies"] for r in fake.sent()] == [5, 5] and all(r["shots"] == 998 for r in fake.sent())
+    assert [e["replicate"] for e in entries] == list(range(1, 11))
+    assert [e["batch"] for e in entries] == [1] * 5 + [2] * 5
+    assert len({e["job_id"] for e in entries}) == 10 and {e["batch_job_id"] for e in entries} == {51, 52}
+    assert all(e["stage"] == "direct-main" and e["list_price"] == 0.0 and "about_to_submit" in e
+               for e in entries)
+    with pytest.raises(run.Refused, match="would pass the 10 allowed"):       # never an eleventh
+        run.run_tuna9_main(yes_submit=True, call=fake, ledger_path=ledger)
+    assert len(fake.sent()) == 2
+
+
+def test_tuna_9s_main_arm_is_refused_off_the_pin_or_when_the_machine_is_busy(tmp_path):
+    for fake, word in ((MainBridge(sha="0" * 64), "not the pinned one"),
+                       (MainBridge(qi_status="calibrating"), "QI Tuna-9 is calibrating"),
+                       (MainBridge(qi_status="offline"), "QI Tuna-9 is offline")):
+        with pytest.raises(run.Refused, match=word):
+            run.run_tuna9_main(yes_submit=True, call=fake, ledger_path=tmp_path / "l.json")
+        assert fake.sent() == [] and not (tmp_path / "l.json").exists()
+    assert MainBridge(qi_status="executing") and run.direct_refusals(
+        "QI Tuna-9", "direct-main", [], sending=5, status="executing") == []
+
+
+class Ibm:
+    """A stand-in for IBM's service, backend and sampler."""
+
+    def __init__(self, operational=True, remaining=442, status="QUEUED"):
+        self.operational, self.remaining, self.job_status = operational, remaining, status
+        self.name, self.submitted, self.options_seen = "ibm_kingston", [], None
+        self.options = type("O", (), {})()
+        self.options.dynamical_decoupling = type("D", (), {"enable": None})()
+        self.options.twirling = type("T", (), {"enable_gates": None, "enable_measure": None})()
+
+    def connect(self):
+        return self, self, lambda mode: self
+
+    def usage(self):
+        return {"usage_remaining_seconds": self.remaining}
+
+    def status(self):
+        return self.job_status if self.submitted and self._as_job else type(
+            "S", (), {"operational": self.operational})()
+
+    _as_job = False
+
+    def properties(self):
+        return None
+
+    def run(self, pubs):
+        self.submitted.append(pubs)
+        self.options_seen = (self.options.dynamical_decoupling.enable,
+                             self.options.twirling.enable_gates, self.options.twirling.enable_measure)
+        return self
+
+    def job_id(self):
+        return "ibm-job-1"
+
+    def job(self, job_id):
+        assert job_id == "ibm-job-1"
+        self._as_job = True
+        return self
+
+    def result(self):
+        raise AssertionError("counts were read")
+
+
+def test_ibms_two_arms_go_as_one_job_alternating_only_with_the_flag(tmp_path):
+    fake, ledger = Ibm(), tmp_path / "l.json"
+    run.run_ibm_main(connect=fake.connect, ledger_path=ledger)
+    assert fake.submitted == [] and not ledger.exists()
+    run.run_ibm_main(yes_submit=True, connect=fake.connect, ledger_path=ledger)
+    (pubs,), (entry,) = fake.submitted, json.loads(ledger.read_text())
+    circuits, order, hashes, problems = run.ibm_main_circuits()
+    assert problems == [] and len(pubs) == 20 and all(shots == 998 for _, _, shots in pubs)
+    assert order[:4] == [("registered", 1), ("rounded", 1), ("registered", 2), ("rounded", 2)]
+    assert all(pub[0] == circuits[arm] for pub, (arm, _) in zip(pubs, order))
+    assert circuits["registered"] != circuits["rounded"]
+    assert fake.options_seen == (False, False, False)                         # no mitigation, set explicitly
+    assert (entry["job_id"], entry["stage"], entry["sha256"]) == ("ibm-job-1", "ibm-main", hashes)
+    assert hashes["rounded"] == run.IBM_ROUNDED_SHA256 and "about_to_submit" in entry
+    with pytest.raises(run.Refused, match="already recorded"):
+        run.run_ibm_main(yes_submit=True, connect=fake.connect, ledger_path=ledger)
+    assert len(fake.submitted) == 1
+
+
+def test_ibms_job_is_refused_on_a_hash_mismatch_a_down_machine_or_too_little_time(tmp_path, monkeypatch):
+    ledger = tmp_path / "l.json"
+    for fake, word in ((Ibm(operational=False), "not operational"), (Ibm(remaining=10), "QPU s needed"),
+                       (Ibm(remaining=None), "QPU s needed")):
+        with pytest.raises(run.Refused, match=word):
+            run.run_ibm_main(yes_submit=True, connect=fake.connect, ledger_path=ledger)
+        assert fake.submitted == [] and not ledger.exists()
+    monkeypatch.setattr(run, "IBM_ROUNDED_SHA256", "0" * 64)
+    fake = Ibm()
+    with pytest.raises(run.Refused, match="the rounded circuit file is not the registered one"):
+        run.run_ibm_main(yes_submit=True, connect=fake.connect, ledger_path=ledger)
+    assert fake.submitted == [] and not ledger.exists()
+
+
+def test_a_status_read_touches_no_counts(tmp_path):
+    fake, ledger = Ibm(status="DONE"), tmp_path / "l.json"
+    run.run_ibm_main(yes_submit=True, connect=fake.connect, ledger_path=ledger)
+    assert run.run_ibm_collect(counts=False, connect=fake.connect, ledger_path=ledger,
+                               out=tmp_path / "c.json") == {"status": "DONE"}
+    assert not (tmp_path / "c.json").exists()
+    bridge, direct = MainBridge(), tmp_path / "d.json"
+    run.run_tuna9_main(yes_submit=True, call=bridge, ledger_path=direct)
+    run.run_direct_collect("direct-main", call=bridge, ledger_path=direct, results_dir=tmp_path, counts=False)
+    asked = [r for _, r in bridge.requests if r["action"] == "collect"]
+    assert len(asked) == 10 and all(r["counts"] is False for r in asked)
+    assert not (tmp_path / "cross_vendor_direct_main.json").exists()
+    for name in ("cross_vendor_bridge_iqm.py", "cross_vendor_bridge_qi.py"):
+        assert 'request.get("counts", True)' in (ROOT / "scripts" / name).read_text()
+
+
+# --- exploratory diagnostics on Tuna-9 ---------------------------------------------------
+
+class DiagnosticBridge(Bridge):
+    def __call__(self, machine, request):
+        if request["action"] == "submit":
+            self.requests.append((machine, request))
+            assert request["send"] is True
+            start = 100 * len(self.sent())
+            return {"batch_job_id": 70 + len(self.sent()),
+                    "job_ids": [start + k for k in range(len(request["circuits"]))]}
+        return super().__call__(machine, request)
+
+
+def test_the_diagnostics_are_sixteen_small_circuits_on_the_grid_with_known_answers():
+    circuits = run.tuna9_diagnostics()
+    assert len(circuits) == 16 == run.DIRECT_STAGES["direct-diagnostic"]["replicates"]
+    assert run.DIRECT_STAGES["direct-diagnostic"]["shots"] == 200
+    stray, convention = circuits[:12], circuits[12:]
+    assert {(tuple(c["coupler"]), c["tested"]) for c in stray} == {
+        (pair, q) for pair in run.TUNA9_USED_COUPLERS for q in pair}
+    used = {tuple(sorted(op["qubits"])) for op in run.tuna9_native(run.tuna9_circuit()[0])["ops"]
+            if op["name"] == "cz"}
+    assert used == set(run.TUNA9_USED_COUPLERS)
+    for c in stray:
+        names = [op["name"] for op in c["wire"]["ops"]]
+        assert names == ["ry", "cz", "ry", "measure", "measure"] and c["expected_outcome"] == "00"
+        assert c["expected_share_of_ones"] == pytest.approx(0.0, abs=1e-12)
+    assert [round(c["expected_share_of_ones"], 3) for c in convention] == [0.25, 0.0, 0.5, 1.0]
+    once = convention[0]["share_of_ones_if"]
+    assert round(once["sign reversed"], 2) == 0.75 and round(once["rotation ignored"], 2) == 0.5
+    assert len({round(v, 3) for v in once.values()} | {0.25}) == 5          # every reading is distinguishable
+    assert all(abs(p / run.ANGLE_STEP - round(p / run.ANGLE_STEP)) < 1e-9
+               for c in circuits for op in c["wire"]["ops"] for p in op.get("params", []))
+    assert not {3, 7} & {q for c in circuits for op in c["wire"]["ops"] for q in op["qubits"]}
+
+
+def test_the_diagnostics_write_expectations_first_and_send_only_with_the_flag(tmp_path):
+    fake, ledger, out = DiagnosticBridge(), tmp_path / "l.json", tmp_path / "d.json"
+    assert run.run_tuna9_diagnostic(call=fake, ledger_path=ledger, out=out) == []
+    assert fake.sent() == [] and not ledger.exists()
+    assert len(json.loads(out.read_text())["circuits"]) == 16                # expectations exist unsent
+    run.run_tuna9_diagnostic(yes_submit=True, call=fake, ledger_path=ledger, out=out)
+    entries = json.loads(ledger.read_text())
+    assert [len(r["circuits"]) for r in fake.sent()] == [5, 5, 5, 1]
+    assert all(r["shots"] == 200 for r in fake.sent()) and len(entries) == 16
+    assert [e["replicate"] for e in entries] == list(range(1, 17))
+    assert all(e["stage"] == "direct-diagnostic" and "exploratory" in e["provenance"] for e in entries)
+    with pytest.raises(run.Refused):                                          # never a second set
+        run.run_tuna9_diagnostic(yes_submit=True, call=fake, ledger_path=ledger, out=out)
+    assert len(fake.sent()) == 4
+    busy = DiagnosticBridge(qi_status="calibrating")
+    with pytest.raises(run.Refused, match="calibrating"):
+        run.run_tuna9_diagnostic(yes_submit=True, call=busy, ledger_path=tmp_path / "m.json", out=out)
+    assert busy.sent() == []
+
+
+def test_the_diagnostic_report_reads_the_tested_bit(tmp_path):
+    out = tmp_path / "d.json"
+    run.run_tuna9_diagnostic(call=DiagnosticBridge(), ledger_path=tmp_path / "l.json", out=out)
+    jobs = [{"replicate": 1, "job_id": "a", "counts": {"00": 150, "01": 40, "10": 10}},
+            {"replicate": 13, "job_id": "b", "counts": {"0": 150, "1": 50}}]
+    (tmp_path / "c.json").write_text(json.dumps({"jobs": jobs}))
+    (tmp_path / "p.json").write_text(json.dumps({"c": {"phases_degrees": {"(0, 1):0": 90.0}}}))
+    rows = run.tuna9_diagnostic_report(expectations=out, posthoc=tmp_path / "p.json", collected=tmp_path / "c.json")
+    assert rows[0]["observed"] == 0.2 and rows[0]["partner_ones"] == 0.05
+    assert rows[0]["fit_implies"] == pytest.approx(0.5) and rows[12]["observed"] == 0.25
+    assert "observed" not in rows[1]

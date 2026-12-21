@@ -45,7 +45,7 @@ def cqasm_of(circuit) -> str:
     return text
 
 
-async def read_job(job_id: int) -> dict:
+async def read_job(job_id: int, counts: bool = True) -> dict:
     from compute_api_client import ApiClient, BatchJobsApi, JobsApi, ResultsApi
     from qi2_shared.client import config
     async with ApiClient(config()) as client:
@@ -59,7 +59,7 @@ async def read_job(job_id: int) -> dict:
             batch = page.items[0]
             answer.update(batch_status=batch.status.value, backend_id=batch.backend_id,
                           reserved_at=batch.reserved_at)
-        if job.status.value == "completed":
+        if counts and job.status.value == "completed":
             results = await ResultsApi(client).read_results_by_job_id_results_job_job_id_get(job_id=job_id)
             if results.items:
                 found = results.items[0]
@@ -89,7 +89,7 @@ def handle(request: dict) -> dict:
     from qi2_shared.utils import run_async
     action = request["action"]
     if action == "collect":
-        return run_async(read_job(int(request["job_id"])))
+        return run_async(read_job(int(request["job_id"]), request.get("counts", True)))
     if action == "list":
         return {"batches": run_async(list_batches())}
     provider, kind = backend_type(request["backend"])
@@ -101,6 +101,18 @@ def handle(request: dict) -> dict:
         return {"status": kind.status.value, "qubits": kind.nqubits, "limits": limits,
                 "messages": {k: v.content for k, v in kind.messages.items()},
                 "topology": kind.topology}
+    if action in ("validate", "submit") and "circuits" in request:
+        # several different circuits as one batch job, one job each
+        circuits = [build(wire) for wire in request["circuits"]]
+        texts = [cqasm_of(circuit) for circuit in circuits]
+        answer = {"cqasm": texts, "shots": request["shots"], "status": kind.status.value, "limits": limits}
+        if action == "submit":
+            if request.get("send") is not True:
+                raise SystemExit("submit without send: nothing sent")
+            job = provider.get_backend(request["backend"]).run(circuits, shots=request["shots"], memory=False)
+            answer.update(batch_job_id=job.batch_job_id,
+                          job_ids=[data.job_id for data in job.circuits_run_data])
+        return answer
     if action in ("validate", "submit"):
         circuit = build(request["circuit"])
         text = cqasm_of(circuit)
@@ -110,8 +122,9 @@ def handle(request: dict) -> dict:
         if action == "submit":
             if request.get("send") is not True:
                 raise SystemExit("submit without send: nothing sent")
-            job = provider.get_backend(request["backend"]).run(circuit, shots=request["shots"],
-                                                               memory=False)
+            copies = int(request.get("copies", 1))             # one batch job, one job a copy
+            job = provider.get_backend(request["backend"]).run(
+                circuit if copies == 1 else [circuit] * copies, shots=request["shots"], memory=False)
             answer.update(batch_job_id=job.batch_job_id,
                           job_ids=[data.job_id for data in job.circuits_run_data])
         return answer
