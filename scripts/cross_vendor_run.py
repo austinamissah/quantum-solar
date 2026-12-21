@@ -955,6 +955,188 @@ def run_direct(stage: str, machines=None, *, yes_submit: bool = False, call=brid
     return planned
 
 
+#: Tuna-9's main arm: ten replicates as two batch jobs of five, the platform's batch limit.
+TUNA9_BATCHES = (5, 5)
+IQM_LOCK = ("IQM Emerald's main arm is locked until its step zero reads back with the right "
+            "bit order and the credit cost is known")
+
+
+def run_tuna9_main(*, yes_submit: bool = False, call=bridge, ledger_path: Path = LEDGER) -> list:
+    """Show, and only with ``yes_submit`` send, Tuna-9's pinned circuit as two batches of five."""
+    machine, stage, where = "QI Tuna-9", "direct-main", DIRECT["QI Tuna-9"]
+    shots = DIRECT_STAGES[stage]["shots"]
+    pinned = json.loads(PINNED.read_text())["tuna9"]
+    wire = tuna9_native(tuna9_circuit()[0])
+    request = {"circuit": wire, "shots": shots}
+    checked = call(machine, {"action": "validate", **request})
+    seconds = qi_seconds(wire, shots)
+
+    def refusals() -> list:
+        health = call(machine, {"action": "status"})
+        reasons = direct_refusals(machine, stage, read_ledger(ledger_path), sending=TUNA9_BATCHES[0],
+                                  seconds=seconds, limits=health["limits"], status=health["status"])
+        if checked["cqasm_sha256"] != pinned["sha256"]:
+            reasons.append("the circuit is not the pinned one: cQASM SHA-256 differs")
+        return reasons
+
+    reasons = refusals()
+    template = {"machine": machine, "route": where["route"], "stage": stage, "shots": shots,
+                "list_price": 0.0, "qubits": wire["qubits_used"], "gates": wire["counts"],
+                "circuit_sha256": wire_sha256(wire), "cqasm_sha256": checked["cqasm_sha256"],
+                "provenance": f"run through {where['route']}"}
+    print(f"  {machine}: {sum(TUNA9_BATCHES)} replicates of {shots} shots in batches of {TUNA9_BATCHES}; "
+          f"gates {wire['counts']}; cQASM {checked['cqasm_sha256'][:12]} "
+          f"({'matches' if checked['cqasm_sha256'] == pinned['sha256'] else 'DOES NOT MATCH'} the pin); "
+          f"about {seconds:.2f} s a job")
+    if reasons:
+        print(f"    WOULD REFUSE: {'; '.join(reasons)}")
+    if not yes_submit:
+        print("DRY RUN: nothing sent. --yes-submit sends.")
+        return reasons
+    sent_entries, replicate = [], 0
+    for number, size in enumerate(TUNA9_BATCHES, start=1):
+        reasons = refusals()
+        if reasons:
+            raise Refused(f"REFUSING {machine}, batch {number}: " + "; ".join(reasons))
+        ledger = read_ledger(ledger_path)
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        entries = [{**template, "replicate": replicate + k, "batch": number, "about_to_submit": stamp}
+                   for k in range(1, size + 1)]
+        replicate += size
+        ledger += entries
+        ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")       # before anything is sent
+        sent = call(machine, {"action": "submit", "send": True, "copies": size, **request})
+        if len(sent["job_ids"]) != size:
+            raise Refused(f"batch {number}: {len(sent['job_ids'])} job IDs for {size} jobs")
+        for entry, job in zip(entries, sent["job_ids"]):
+            entry.update(job_id=str(job), batch_job_id=sent["batch_job_id"],
+                         submitted=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+        ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
+        print(f"    batch {number} sent: batch job {sent['batch_job_id']}, jobs {sent['job_ids']}")
+        sent_entries += entries
+    return sent_entries
+
+
+# --- ibm_kingston: the registered and the rounded circuit in one job ------------------
+
+IBM_STAGE = "ibm-main"
+IBM_REPLICATES = 10
+IBM_ROUNDED_SHA256 = "560827214bf4b9d086217f77ad560245588c054995d3d9954a616ba86b554193"
+IBM_COUNTS = RESULTS / "cross_vendor_ibm_main.json"
+IBM_ARMS = ("registered", "rounded")
+
+
+def ibm_main_circuits() -> tuple:
+    """Both saved circuits, the order they are sent in, their hashes, and any mismatch."""
+    registered, _, saved = ibm_registered_circuit()
+    (rounded,) = eh.load_circuits(IBM_ROUNDED)
+    hashes = {"registered": hashlib.sha256(saved.read_bytes()).hexdigest(),
+              "rounded": hashlib.sha256(IBM_ROUNDED.read_bytes()).hexdigest()}
+    expected = {"registered": json.loads(PINNED.read_text())["ibm"]["sha256"],
+                "rounded": IBM_ROUNDED_SHA256}
+    problems = [f"the {arm} circuit file is not the registered one: SHA-256 {hashes[arm][:12]}, "
+                f"registered {expected[arm][:12]}" for arm in IBM_ARMS if hashes[arm] != expected[arm]]
+    order = [(arm, replicate) for replicate in range(1, IBM_REPLICATES + 1) for arm in IBM_ARMS]
+    return {"registered": registered, "rounded": rounded}, order, hashes, problems
+
+
+def ibm_connect():
+    from qiskit_ibm_runtime import QiskitRuntimeService, SamplerV2
+
+    service = QiskitRuntimeService()
+    return service, service.backend("ibm_kingston", use_fractional_gates=True), SamplerV2
+
+
+def run_ibm_main(*, yes_submit: bool = False, connect=ibm_connect, ledger_path: Path = LEDGER):
+    """Show, and only with ``yes_submit`` send, IBM's two arms as one job. Does not wait."""
+    circuits, order, hashes, problems = ibm_main_circuits()
+    service, backend, sampler_class = connect()
+    shots = plan.SHOTS
+    pubs = [(circuits[arm], None, shots) for arm, _ in order]
+    estimate = eh._coarse_qpu_seconds(len(pubs), shots, [c.depth() for c, _, _ in pubs])
+    remaining = service.usage().get("usage_remaining_seconds")
+    ledger = read_ledger(ledger_path)
+    reasons = list(problems)
+    if not backend.status().operational:
+        reasons.append(f"{backend.name} is not operational")
+    if any(e.get("stage") == IBM_STAGE and not e.get("withdrawn") for e in ledger):
+        reasons.append(f"an {IBM_STAGE} job is already recorded")
+    if remaining is None or remaining < estimate:
+        reasons.append(f"about {estimate:.0f} QPU s needed; {remaining} stated as remaining")
+    entry = {"machine": backend.name, "route": "IBM Open Plan", "stage": IBM_STAGE, "shots": shots,
+             "replicates": IBM_REPLICATES, "circuits": len(pubs),
+             "order": "registered then rounded, alternating, ten times", "list_price": 0.0,
+             "sha256": hashes,
+             "two_qubit_gates": {arm: circuits[arm].num_nonlocal_gates() for arm in IBM_ARMS},
+             "estimated_qpu_seconds": round(estimate, 1), "qpu_seconds_remaining": remaining,
+             "options": {"dynamical_decoupling": False, "twirling_gates": False,
+                         "twirling_measure": False},
+             "calibration": eh._calibration_snapshot(backend), "provenance": "run on IBM Open Plan"}
+    print(f"  {backend.name}: one job, {len(pubs)} circuits of {shots} shots, "
+          f"{' / '.join(IBM_ARMS)} alternating; two-qubit gates {entry['two_qubit_gates']}")
+    for arm in IBM_ARMS:
+        print(f"    {arm:<10} SHA-256 {hashes[arm]}  "
+              + ("matches" if not any(arm in p for p in problems) else "DOES NOT MATCH"))
+    print(f"    about {estimate:.0f} QPU s (coarse); {remaining} remaining")
+    if reasons:
+        print(f"    WOULD REFUSE: {'; '.join(reasons)}")
+    if not yes_submit:
+        print("DRY RUN: nothing sent. --yes-submit sends.")
+        return entry
+    if reasons:
+        raise Refused(f"REFUSING {backend.name}: " + "; ".join(reasons))
+    sampler = sampler_class(mode=backend)
+    sampler.options.dynamical_decoupling.enable = False
+    sampler.options.twirling.enable_gates = False
+    sampler.options.twirling.enable_measure = False
+    entry["about_to_submit"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    ledger.append(entry)
+    ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")           # before anything is sent
+    job = sampler.run(pubs)
+    entry.update(job_id=job.job_id(), submitted=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
+    print(f"    sent: job {entry['job_id']}")
+    return entry
+
+
+def run_ibm_collect(*, counts: bool = True, connect=ibm_connect, ledger_path: Path = LEDGER,
+                    out: Path = IBM_COUNTS):
+    """IBM's job: its status, and with ``counts`` its twenty count tables. Sends nothing."""
+    ledger = read_ledger(ledger_path)
+    entry = next((e for e in ledger if e.get("stage") == IBM_STAGE and not e.get("withdrawn")), None)
+    if entry is None or "job_id" not in entry:
+        print(f"  no {IBM_STAGE} job with an ID in the record")
+        return None
+    service, _, _ = connect()
+    job = service.job(entry["job_id"])
+    status = str(getattr(job.status(), "name", job.status()))
+    entry["status"] = status
+    ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
+    print(f"  {entry['machine']:<12} job {entry['job_id']}: {status}")
+    if not counts or status != "DONE":
+        return {"status": status}
+    result = job.result()
+    _, order, _, _ = ibm_main_circuits()
+    if len(result) != len(order):
+        raise Refused(f"{len(result)} results for {len(order)} circuits")
+    try:
+        metrics = job.metrics()
+        timestamps = metrics.get("timestamps", {})
+    except Exception:                                        # never lose counts to a diagnostic
+        timestamps = {}
+    record = {"backend": entry["machine"], "job_id": entry["job_id"], "status": status,
+              "submitted": entry.get("submitted"), "timestamps": timestamps,
+              "actual_qpu_seconds": eh.settled_qpu_seconds(job),
+              "calibration_at_submission": entry.get("calibration"), "sha256": entry["sha256"],
+              "two_qubit_gates": entry["two_qubit_gates"], "options": entry["options"],
+              "results": [{"arm": arm, "replicate": replicate, "position": position,
+                           "shots": entry["shots"], "counts": result[position].join_data().get_counts()}
+                          for position, (arm, replicate) in enumerate(order)]}
+    out.write_text(json.dumps(record, indent=1) + "\n")
+    print(f"wrote {out.name}")
+    return record
+
+
 def unrecorded_jobs(ledger: list, call=bridge) -> list:
     """Quantum Inspire jobs on the account that the record does not hold."""
     known = {str(e["job_id"]) for e in ledger if "job_id" in e}
@@ -964,7 +1146,7 @@ def unrecorded_jobs(ledger: list, call=bridge) -> list:
 
 
 def run_direct_collect(stage: str, *, call=bridge, ledger_path: Path = LEDGER,
-                       results_dir: Path = RESULTS) -> list:
+                       results_dir: Path = RESULTS, counts: bool = True) -> list:
     """Read back a direct stage: status, counts, bit order, what returned. Sends nothing."""
     ledger = read_ledger(ledger_path)
     collected = []
@@ -976,15 +1158,18 @@ def run_direct_collect(stage: str, *, call=bridge, ledger_path: Path = LEDGER,
             print(f"  {entry['machine']:<12} about to submit at {entry.get('about_to_submit')}, "
                   "and no vendor job ID was recorded: check the account")
             continue
-        back = scrub(call(entry["machine"], {"action": "collect", "job_id": entry["job_id"]}))
+        back = scrub(call(entry["machine"], {"action": "collect", "job_id": entry["job_id"],
+                                             "counts": counts}))
         entry["status"] = back["status"]
         record = {**entry, **back, "read": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
-        if back.get("counts"):
+        if back.get("counts") and "expected" in entry:
             record["bit_order"] = bit_order(back["counts"], entry.get("expected", CHAIN_EXPECTED))
         collected.append(record)
         print(f"  {entry['machine']:<12} vendor job {entry['job_id']}: {back['status']}"
               + (f"; bit order {record['bit_order']['verdict']}" if "bit_order" in record else ""))
     ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
+    if not counts:                                           # statuses only: no counts are read or saved
+        return collected
     unrecorded = unrecorded_jobs(ledger, call)
     for job in unrecorded:
         print(f"  NOT IN THE RECORD: Quantum Inspire job {job['job_id']} "
@@ -1056,11 +1241,13 @@ def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Pat
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["targets", "compile", "ibm-rounded", "pin", *STAGE_MACHINES,
+    parser.add_argument("stage", choices=["targets", "compile", "ibm-rounded", "pin", IBM_STAGE, *STAGE_MACHINES,
                                           *DIRECT_STAGES])
     parser.add_argument("--machine", action="append", choices=[*SHORT_CODE, *DIRECT])
     parser.add_argument("--yes-submit", action="store_true",
                         help="send a direct stage to IQM Resonance or Quantum Inspire")
+    parser.add_argument("--status", action="store_true",
+                        help="statuses only for a direct or IBM stage: no counts are read")
     parser.add_argument("--quote", action="store_true")
     parser.add_argument("--yes-spend-money", action="store_true")
     parser.add_argument("--collect", action="store_true", help="read back the stage's jobs; spends nothing")
@@ -1075,9 +1262,20 @@ def main() -> None:
         return run_ibm_rounded()
     if args.stage == "pin":
         return run_pin()
+    if args.stage == IBM_STAGE:
+        if args.collect or args.status:
+            run_ibm_collect(counts=not args.status)
+        else:
+            run_ibm_main(yes_submit=args.yes_submit)
+        return
     if args.stage in DIRECT_STAGES:
-        if args.collect:
-            run_direct_collect(args.stage)
+        if args.collect or args.status:
+            run_direct_collect(args.stage, counts=not args.status)
+        elif args.stage == "direct-main":
+            if args.machine != ["QI Tuna-9"]:
+                print(f"  {IQM_LOCK}")
+            if args.machine in (None, ["QI Tuna-9"]):
+                run_tuna9_main(yes_submit=args.yes_submit)
         else:
             run_direct(args.stage, args.machine, yes_submit=args.yes_submit)
         return
