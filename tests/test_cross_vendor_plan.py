@@ -3,6 +3,7 @@ import re
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -66,7 +67,9 @@ def test_the_draft_is_short_and_says_what_it_is():
     import cross_vendor_run as run
 
     registered, _, notes = PLAN.read_text().partition("\n**Note, 2026-12-20, step zero")
+    notes, _, amendment = notes.partition("\n**Amendment, 2026-12-20, before any main-arm data.**")
     assert len(registered.splitlines()) <= 50 and len(notes.splitlines()) <= 9
+    assert 0 < len(amendment.splitlines()) <= 27
     for deviation in ("sent IonQ's step-zero task to Forte-1 while it was in maintenance",
                       "canceled and refunded", "identity gate on the four idle ones",
                       'only that or "Standard", at a price increase of zero',
@@ -113,4 +116,95 @@ def test_the_pinned_estimate_is_the_stated_formula():
         1 - 0.995 ** 43 * 0.98 ** 6)
     # with no readout term it is the fractional plan's product over two-qubit gates
     assert power.reported_error_estimate(0.002, 35, 0.0) == pytest.approx(1 - 0.998 ** 35)
+
+
+# --- the amendment of 2026-12-20 -----------------------------------------------------
+
+def tvd(p, q):
+    return 0.5 * np.abs(np.asarray(p) - np.asarray(q)).sum()
+
+
+@pytest.fixture(scope="module")
+def rounded():
+    import cross_vendor_run as run
+    return run, run.outcome_probabilities(run.rounded_circuit())
+
+
+def test_the_rounded_circuit_is_the_registered_one_on_the_five_degree_grid(rounded):
+    run, ideal = rounded
+    logical = run.logical_circuit()
+    assert tvd(run.outcome_probabilities(logical), power.IDEAL) < 1e-12
+    assert run.off_grid(logical) == 27 == sum(1 for i in logical.data if i.operation.params)
+    assert run.off_grid(run.rounded_circuit()) == 0
+    assert "All 27 rotation angles of the registered circuit are off that grid" in FLAT
+    uniform = np.full(64, 1 / 64)
+    assert f"its ideal lies {tvd(ideal, power.IDEAL) / tvd(power.IDEAL, uniform):.4f} in normalized TVD" in FLAT
+    assert f"and its floor is {power.floor(ideal=ideal)[0]:.4f}." in FLAT
+    assert "Each machine is scored against the ideal of the circuit it was asked to run." in FLAT
+
+
+def test_the_tuna_9_circuit_stays_on_the_grid_and_is_the_rounded_circuit(rounded):
+    run, ideal = rounded
+    circuit, seed = run.tuna9_circuit()
+    counts = [run.tuna9_compile(s).num_nonlocal_gates() for s in run.COMPILE_SEEDS]
+    assert run.off_grid(circuit) == 0 and tvd(run.outcome_probabilities(circuit), ideal) < 1e-12
+    assert set(circuit.count_ops()) <= {"cz", "h", "rz", "rx", "measure", "barrier"}
+    assert (f"{min(counts)} `cz` (fewest of 20 seeds; median {np.median(counts):g})" in FLAT
+            and circuit.num_nonlocal_gates() == min(counts) and len(counts) == 20)
+    assert "Tuna-9: Q0, Q1, Q2, Q4, Q6, Q8, not Q3 or Q7" in FLAT
+    assert run.TUNA9_QUBITS == [0, 1, 2, 4, 6, 8]
+    pairs = {tuple(sorted(run.TUNA9_QUBITS[circuit.find_bit(q).index] for q in i.qubits))
+             for i in circuit.data if i.operation.name == "cz"}
+    assert pairs <= {tuple(sorted(e)) for e in run.TUNA9_EDGES}       # no routing is left to do
+
+
+def test_ibms_rounded_arm_is_the_saved_file_the_plan_pins(rounded):
+    import hashlib
+    import json
+    import experiment_hardware as eh
+
+    run, ideal = rounded
+    digest = hashlib.sha256(run.IBM_ROUNDED.read_bytes()).hexdigest()
+    assert f"SHA-256 `{digest}`" in FLAT
+    (circuit,) = eh.load_circuits(run.IBM_ROUNDED)
+    got = eh.circuit_summary(circuit)
+    registered = json.loads(eh.PLANS["fractional"]["dryrun"].read_text())
+    saved = next(a for a in registered["arms"] if (a["reps"], a["basis"]) == (1, "cz+rzz"))
+    assert got["qubits"] == sorted(registered["layout"]) and circuit.num_parameters == 0
+    assert tvd(run.outcome_probabilities(circuit), ideal) < 1e-12
+    assert (f"IBM registered: the saved circuit, {saved['two_qubit_gates']} two-qubit gates "
+            f"({saved['rzz']} `rzz`, {saved['cz']} `cz`)") in FLAT
+    assert (f"on the same qubits with the same settings, {got['two_qubit_gates']} "
+            f"({got['rzz']} `rzz`, {got['cz']} `cz`)") in FLAT
+    assert "in one job with its registered arm, the circuits alternating" in FLAT
+
+
+def test_the_amended_level_and_power():
+    level = power.AMENDED_PAIR_LEVEL
+    assert level == 0.99 and "Five comparisons, so the level is 99%" in FLAT
+    ten, five = (power.power_pair(0.10, n, 0.20, 10, level=level) for n in (10, 5))
+    assert f"in {ten:.0%} of runs at ten replicates, {five:.0%} at five" in FLAT
+    assert power.power_pair(0.20, 10, 0.20, 10, level=level) < 0.015
+
+
+def test_the_amendment_says_what_was_decided():
+    for sentence in (
+        "**Amendment, 2026-12-20, before any main-arm data.**",
+        "IQM Emerald through IQM Resonance (replacing its Open Quantum route) and Quantum Inspire Tuna-9",
+        "each runs only if a control job succeeds there by 2027-01-15; otherwise not run",
+        "Tuna-9 is compared with that arm, IQM with IBM's registered-circuit arm",
+        "each pinned by SHA-256 in the amendment after step zero",
+        "the platform does no routing, so 43 is what runs",
+        "the candidate sent is the one with the lowest estimate by the registered formula, taken over "
+        "each used coupler's and qubit's own figures (ties: fewest `cz`)",
+        "that estimate is IQM's in the prediction",
+        "Its client sends a circuit as given, with no routing",
+        "Tuna-9 is INCOMPLETE without ten replicates by 2027-01-15",
+        "as free credits cover; under five is INCOMPLETE",
+        "the chain circuit (expecting 000111), smallest allowed shots",
+        "IQM set explicitly to heralding none, dynamical decoupling off, no active reset",
+        "IQM against IBM; none for Tuna-9",
+        "`ibm_kingston` and IQM run a second day, credits permitting",
+    ):
+        assert sentence in FLAT, sentence
 

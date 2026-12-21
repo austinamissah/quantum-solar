@@ -32,7 +32,9 @@ PER_SHOT = {"ibm_kingston": 0.0, "IQM Emerald": 0.00096, "Rigetti Cepheus-1-108Q
             "AQT IBEX Q1": 0.0141, "IonQ Forte-1": 0.048}
 SECOND_DAY = ("ibm_kingston", "IQM Emerald", "Rigetti Cepheus-1-108Q")
 CAP = 500.0
-PAIR_LEVEL = 1 - 0.05 / 4      # four comparisons against ibm_kingston
+PAIR_LEVEL = 1 - 0.05 / 4
+#: The amendment of 2026-12-20 adds a fifth comparison against IBM.
+AMENDED_PAIR_LEVEL = 1 - 0.05 / 5      # four comparisons against ibm_kingston
 DEVICE_SD = fractional.DEVICE_SD
 IDEAL = fractional.ideal(1)
 UNIFORM = np.full(IDEAL.size, 1.0 / IDEAL.size)
@@ -46,11 +48,16 @@ def replicates(rng, eps, n, shots=SHOTS, trials=TRIALS):
     return 0.5 * np.abs(counts / shots - IDEAL).sum(-1) / eh.tv_distance(IDEAL, UNIFORM)
 
 
-def floor(shots=SHOTS, seed=SEED) -> tuple[float, float]:
-    """(mean, sd per replicate) of normalized TVD for a perfect machine."""
+def floor(shots=SHOTS, seed=SEED, ideal=None) -> tuple[float, float]:
+    """(mean, sd per replicate) of normalized TVD for a perfect machine.
+
+    ``ideal`` is the registered circuit's distribution unless another is given: the
+    amendment's rounded circuit has its own.
+    """
+    ideal = IDEAL if ideal is None else np.asarray(ideal)
     rng = np.random.default_rng(seed)
-    p = np.broadcast_to(IDEAL, (200000, IDEAL.size))
-    x = 0.5 * np.abs(rng.multinomial(shots, p) / shots - IDEAL).sum(-1) / eh.tv_distance(IDEAL, UNIFORM)
+    p = np.broadcast_to(ideal, (200000, ideal.size))
+    x = 0.5 * np.abs(rng.multinomial(shots, p) / shots - ideal).sum(-1) / eh.tv_distance(ideal, UNIFORM)
     return float(x.mean()), float(x.std(ddof=1))
 
 
