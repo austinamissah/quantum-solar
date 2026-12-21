@@ -861,5 +861,302 @@
   "runtime_seconds": 1.028279,
   "credits": 1.5,
   "credits_basis": "0.75 a started second, measured at step zero"
+ },
+ {
+  "machine": "IQM Emerald",
+  "route": "IQM Resonance",
+  "stage": "direct-main",
+  "replicate": 2,
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   "QB43",
+   "QB48",
+   "QB49",
+   "QB52",
+   "QB53",
+   "QB54"
+  ],
+  "gates": {
+   "r": 141,
+   "cz": 42,
+   "measure": 6
+  },
+  "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+  "options": {
+   "heralding_mode": "none",
+   "dd_mode": "disabled",
+   "active_reset_cycles": null
+  },
+  "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+  "provenance": "run through IQM Resonance",
+  "about_to_submit": "2026-12-21T13:48:33Z",
+  "projected_credits": 1.5,
+  "job_id": "01a298dd-3432-7442-b9a3-8aa070ceab19",
+  "submitted": "2026-12-21T13:49:32Z"
+ },
+ {
+  "machine": "IQM Emerald",
+  "route": "IQM Resonance",
+  "stage": "direct-main",
+  "replicate": 3,
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   "QB43",
+   "QB48",
+   "QB49",
+   "QB52",
+   "QB53",
+   "QB54"
+  ],
+  "gates": {
+   "r": 141,
+   "cz": 42,
+   "measure": 6
+  },
+  "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+  "options": {
+   "heralding_mode": "none",
+   "dd_mode": "disabled",
+   "active_reset_cycles": null
+  },
+  "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+  "provenance": "run through IQM Resonance",
+  "about_to_submit": "2026-12-21T13:49:32Z",
+  "projected_credits": 1.5,
+  "job_id": "01a298de-1914-7039-b23a-8e546ce35b0f",
+  "submitted": "2026-12-21T13:50:29Z"
+ },
+ {
+  "machine": "IQM Emerald",
+  "route": "IQM Resonance",
+  "stage": "direct-main",
+  "replicate": 4,
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   "QB43",
+   "QB48",
+   "QB49",
+   "QB52",
+   "QB53",
+   "QB54"
+  ],
+  "gates": {
+   "r": 141,
+   "cz": 42,
+   "measure": 6
+  },
+  "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+  "options": {
+   "heralding_mode": "none",
+   "dd_mode": "disabled",
+   "active_reset_cycles": null
+  },
+  "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+  "provenance": "run through IQM Resonance",
+  "about_to_submit": "2026-12-21T13:50:29Z",
+  "projected_credits": 1.5,
+  "job_id": "01a298df-0602-739b-a890-0e5c29b00ee8",
+  "submitted": "2026-12-21T13:51:31Z"
+ },
+ {
+  "machine": "IQM Emerald",
+  "route": "IQM Resonance",
+  "stage": "direct-main",
+  "replicate": 5,
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   "QB43",
+   "QB48",
+   "QB49",
+   "QB52",
+   "QB53",
+   "QB54"
+  ],
+  "gates": {
+   "r": 141,
+   "cz": 42,
+   "measure": 6
+  },
+  "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+  "options": {
+   "heralding_mode": "none",
+   "dd_mode": "disabled",
+   "active_reset_cycles": null
+  },
+  "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+  "provenance": "run through IQM Resonance",
+  "about_to_submit": "2026-12-21T13:51:31Z",
+  "projected_credits": 1.5,
+  "job_id": "01a298df-fbcb-720f-a11e-87ddb884b686",
+  "submitted": "2026-12-21T13:52:37Z"
+ },
+ {
+  "machine": "IQM Emerald",
+  "route": "IQM Resonance",
+  "stage": "direct-main",
+  "replicate": 6,
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   "QB43",
+   "QB48",
+   "QB49",
+   "QB52",
+   "QB53",
+   "QB54"
+  ],
+  "gates": {
+   "r": 141,
+   "cz": 42,
+   "measure": 6
+  },
+  "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+  "options": {
+   "heralding_mode": "none",
+   "dd_mode": "disabled",
+   "active_reset_cycles": null
+  },
+  "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+  "provenance": "run through IQM Resonance",
+  "about_to_submit": "2026-12-21T13:52:37Z",
+  "projected_credits": 1.5,
+  "job_id": "01a298e0-eda0-75ac-8445-c9f979631f79",
+  "submitted": "2026-12-21T13:53:36Z"
+ },
+ {
+  "machine": "IQM Emerald",
+  "route": "IQM Resonance",
+  "stage": "direct-main",
+  "replicate": 7,
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   "QB43",
+   "QB48",
+   "QB49",
+   "QB52",
+   "QB53",
+   "QB54"
+  ],
+  "gates": {
+   "r": 141,
+   "cz": 42,
+   "measure": 6
+  },
+  "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+  "options": {
+   "heralding_mode": "none",
+   "dd_mode": "disabled",
+   "active_reset_cycles": null
+  },
+  "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+  "provenance": "run through IQM Resonance",
+  "about_to_submit": "2026-12-21T13:53:36Z",
+  "projected_credits": 1.5,
+  "job_id": "01a298e1-de0c-7263-b67f-476f07e3891f",
+  "submitted": "2026-12-21T13:54:35Z"
+ },
+ {
+  "machine": "IQM Emerald",
+  "route": "IQM Resonance",
+  "stage": "direct-main",
+  "replicate": 8,
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   "QB43",
+   "QB48",
+   "QB49",
+   "QB52",
+   "QB53",
+   "QB54"
+  ],
+  "gates": {
+   "r": 141,
+   "cz": 42,
+   "measure": 6
+  },
+  "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+  "options": {
+   "heralding_mode": "none",
+   "dd_mode": "disabled",
+   "active_reset_cycles": null
+  },
+  "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+  "provenance": "run through IQM Resonance",
+  "about_to_submit": "2026-12-21T13:54:35Z",
+  "projected_credits": 1.5,
+  "job_id": "01a298e2-a1f3-7638-875f-d2d35b80a92e",
+  "submitted": "2026-12-21T13:55:26Z"
+ },
+ {
+  "machine": "IQM Emerald",
+  "route": "IQM Resonance",
+  "stage": "direct-main",
+  "replicate": 9,
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   "QB43",
+   "QB48",
+   "QB49",
+   "QB52",
+   "QB53",
+   "QB54"
+  ],
+  "gates": {
+   "r": 141,
+   "cz": 42,
+   "measure": 6
+  },
+  "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+  "options": {
+   "heralding_mode": "none",
+   "dd_mode": "disabled",
+   "active_reset_cycles": null
+  },
+  "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+  "provenance": "run through IQM Resonance",
+  "about_to_submit": "2026-12-21T13:55:26Z",
+  "projected_credits": 1.5,
+  "job_id": "01a298e3-83e2-706f-a2f8-ff0effe51ba8",
+  "submitted": "2026-12-21T13:56:23Z"
+ },
+ {
+  "machine": "IQM Emerald",
+  "route": "IQM Resonance",
+  "stage": "direct-main",
+  "replicate": 10,
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   "QB43",
+   "QB48",
+   "QB49",
+   "QB52",
+   "QB53",
+   "QB54"
+  ],
+  "gates": {
+   "r": 141,
+   "cz": 42,
+   "measure": 6
+  },
+  "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+  "options": {
+   "heralding_mode": "none",
+   "dd_mode": "disabled",
+   "active_reset_cycles": null
+  },
+  "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+  "provenance": "run through IQM Resonance",
+  "about_to_submit": "2026-12-21T13:56:23Z",
+  "projected_credits": 1.5,
+  "job_id": "01a298e4-23cd-7640-86b9-20b719aaf44f",
+  "submitted": "2026-12-21T13:57:04Z"
  }
 ]
