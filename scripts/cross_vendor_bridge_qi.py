@@ -4,7 +4,7 @@ One JSON request on stdin, one JSON answer on stdout, as for the IQM bridge. The
 is no token file: the platform's own ``qi login`` state is used and never read here.
 
 Requests: ``status``, ``validate`` (converts to cQASM and sends nothing), ``submit``
-(only with ``"send": true``), ``collect``.
+(only with ``"send": true``), ``collect``, ``list`` (every batch job on the account).
 """
 import hashlib
 import json
@@ -70,11 +70,28 @@ async def read_job(job_id: int) -> dict:
         return answer
 
 
+async def list_batches() -> list:
+    """Every batch job on the account, newest first, with the jobs in each."""
+    from compute_api_client import ApiClient, BatchJobsApi
+    from qi2_shared.client import config
+    found, page = [], 1
+    async with ApiClient(config()) as client:
+        while True:
+            got = await BatchJobsApi(client).read_batch_jobs_batch_jobs_get(page=page, size=100)
+            found += [{"batch_job_id": b.id, "status": b.status.value, "created_on": b.created_on,
+                       "job_ids": list(b.job_ids)} for b in got.items]
+            if not got.items or page >= (got.pages or 1):
+                return found
+            page += 1
+
+
 def handle(request: dict) -> dict:
     from qi2_shared.utils import run_async
     action = request["action"]
     if action == "collect":
         return run_async(read_job(int(request["job_id"])))
+    if action == "list":
+        return {"batches": run_async(list_batches())}
     provider, kind = backend_type(request["backend"])
     limits = {"max_jobs_per_batch_job": kind.max_jobs_per_batch_job,
               "batchjobs_per_queue_limit": kind.batchjobs_per_queue_limit,

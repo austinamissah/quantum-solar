@@ -764,7 +764,7 @@ def direct_refusals(machine: str, stage: str, ledger: list, *, sending: int = 1,
         limits = {**QI_LIMITS, **(limits or {})}
         if sending > limits["max_jobs_per_batch_job"]:
             reasons.append(f"{sending} jobs in one batch; the limit is {limits['max_jobs_per_batch_job']}")
-        queued = {e["batch_job_id"] for e in ledger if e.get("machine") == machine
+        queued = {e.get("batch_job_id", e.get("about_to_submit")) for e in ledger if e.get("machine") == machine
                   and not e.get("withdrawn") and e.get("status") not in FINAL}
         if len(queued) >= limits["batchjobs_per_queue_limit"]:
             reasons.append(f"{len(queued)} batches not yet finished; the limit is "
@@ -848,19 +848,31 @@ def run_direct(stage: str, machines=None, *, yes_submit: bool = False, call=brid
             continue
         if reasons:
             raise Refused(f"REFUSING {machine}: " + "; ".join(reasons))
+        # Written before anything is sent, so a crash mid-submit cannot leave a job that
+        # the record does not know to look for; the vendor's job ID is added the moment
+        # it exists.
+        entry["about_to_submit"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        ledger.append(entry)
+        ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
         sent = call(machine, {"action": "submit", "send": True, **request})
         entry["submitted"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         if where["platform"] == "iqm":
             entry["job_id"] = sent["job_id"]
         else:
             entry.update(job_id=str(sent["job_ids"][0]), batch_job_id=sent["batch_job_id"])
-        ledger.append(entry)
-        # Written the moment the vendor's job ID exists.
         ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
         print(f"    sent: vendor job {entry['job_id']}")
     if not yes_submit:
         print("DRY RUN: nothing sent. --yes-submit sends.")
     return planned
+
+
+def unrecorded_jobs(ledger: list, call=bridge) -> list:
+    """Quantum Inspire jobs on the account that the record does not hold."""
+    known = {str(e["job_id"]) for e in ledger if "job_id" in e}
+    return [{"job_id": str(job), **{k: batch[k] for k in ("batch_job_id", "status", "created_on")}}
+            for batch in call("QI Tuna-9", {"action": "list"})["batches"]
+            for job in batch["job_ids"] if str(job) not in known]
 
 
 def run_direct_collect(stage: str, *, call=bridge, ledger_path: Path = LEDGER,
@@ -871,6 +883,11 @@ def run_direct_collect(stage: str, *, call=bridge, ledger_path: Path = LEDGER,
     for entry in ledger:
         if entry.get("stage") != stage or entry.get("machine") not in DIRECT:
             continue
+        if "job_id" not in entry:
+            collected.append({**entry, "status": "no vendor job ID recorded"})
+            print(f"  {entry['machine']:<12} about to submit at {entry.get('about_to_submit')}, "
+                  "and no vendor job ID was recorded: check the account")
+            continue
         back = scrub(call(entry["machine"], {"action": "collect", "job_id": entry["job_id"]}))
         entry["status"] = back["status"]
         record = {**entry, **back, "read": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
@@ -880,8 +897,14 @@ def run_direct_collect(stage: str, *, call=bridge, ledger_path: Path = LEDGER,
         print(f"  {entry['machine']:<12} vendor job {entry['job_id']}: {back['status']}"
               + (f"; bit order {record['bit_order']['verdict']}" if "bit_order" in record else ""))
     ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
+    unrecorded = unrecorded_jobs(ledger, call)
+    for job in unrecorded:
+        print(f"  NOT IN THE RECORD: Quantum Inspire job {job['job_id']} "
+              f"(batch {job['batch_job_id']}, {job['status']}, created {job['created_on']})")
     out = results_dir / f"cross_vendor_{stage.replace('-', '_')}.json"
-    out.write_text(json.dumps({"jobs": collected}, indent=1) + "\n")
+    out.write_text(json.dumps({"jobs": collected, "unrecorded": unrecorded,
+                               "unrecorded_note": "Quantum Inspire only: IQM's client has no "
+                                                  "call that lists an account's jobs"}, indent=1) + "\n")
     print(f"wrote {out.name}")
     return collected
 

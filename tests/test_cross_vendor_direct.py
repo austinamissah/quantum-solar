@@ -34,7 +34,7 @@ class Bridge:
     def __init__(self, iqm_status="online", qi_status="idle", calibration=None):
         self.iqm_status, self.qi_status = iqm_status, qi_status
         self.calibration = calibration or grid_calibration()
-        self.requests, self.jobs = [], {}
+        self.requests, self.jobs, self.strays, self.crash = [], {}, [], False
 
     def __call__(self, machine, request):
         self.requests.append((machine, request))
@@ -48,12 +48,17 @@ class Bridge:
             return {"calibration_set_id": "set-1"} if iqm else {"cqasm_sha256": "abc"}
         if action == "submit":
             assert request["send"] is True
+            if self.crash:
+                raise RuntimeError("lost the connection mid-submit")
             number = len(self.jobs) + 1
             self.jobs[str(number)] = machine
             return {"job_id": f"iqm-{number}"} if iqm else {"job_ids": [100 + number], "batch_job_id": 7}
         if action == "collect":
             return {"status": "DONE" if iqm else "completed", "counts": {"000111": 19, "100000": 1},
                     "link": "https://example.invalid/x?sig=1"}
+        if action == "list":
+            return {"batches": [{"batch_job_id": 7, "status": "finished", "created_on": "t",
+                                 "job_ids": [102] + self.strays}]}
         raise AssertionError(action)
 
     def sent(self):
@@ -217,3 +222,37 @@ def test_the_bridges_send_only_on_request_and_never_show_the_token():
     assert "create_circuit_job_definition(" in iqm           # validation builds, and sends nothing
     main = (ROOT / "scripts" / "cross_vendor_run.py").read_text()
     assert main.count('"send": True') == 1 and "IQM_TOKEN" not in main
+
+
+def test_a_crash_mid_submit_leaves_a_line_and_the_read_back_finds_the_stray_job(tmp_path, capsys):
+    fake, ledger = Bridge(), tmp_path / "l.json"
+    fake.crash = True
+    with pytest.raises(RuntimeError):
+        run.run_direct(STAGE, ["QI Tuna-9"], yes_submit=True, call=fake, ledger_path=ledger)
+    (entry,) = json.loads(ledger.read_text())
+    assert "about_to_submit" in entry and "job_id" not in entry
+    fake.crash = False
+    with pytest.raises(run.Refused, match="1 already recorded"):          # no blind second send
+        run.run_direct(STAGE, ["QI Tuna-9"], yes_submit=True, call=fake, ledger_path=ledger)
+    fake.strays = [555]
+    jobs = run.run_direct_collect(STAGE, call=fake, ledger_path=ledger, results_dir=tmp_path)
+    assert jobs[0]["status"] == "no vendor job ID recorded"
+    saved = json.loads((tmp_path / "cross_vendor_direct_step_zero.json").read_text())
+    assert {j["job_id"] for j in saved["unrecorded"]} == {"102", "555"}
+    assert "NOT IN THE RECORD: Quantum Inspire job 555" in capsys.readouterr().out
+
+
+def test_the_record_is_written_before_the_job_is_sent(tmp_path):
+    fake, ledger = Bridge(), tmp_path / "l.json"
+    seen = []
+    original = fake.__call__
+
+    def watching(machine, request):
+        if request["action"] == "submit":
+            seen.append(json.loads(ledger.read_text())[-1])
+        return original(machine, request)
+
+    run.run_direct(STAGE, yes_submit=True, call=watching, ledger_path=ledger)
+    assert len(seen) == 2 and all("about_to_submit" in e and "job_id" not in e for e in seen)
+    assert all("job_id" in e for e in json.loads(ledger.read_text()))
+
