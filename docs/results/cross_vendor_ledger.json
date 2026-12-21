@@ -825,5 +825,37 @@
   "batch_job_id": 1011986,
   "submitted": "2026-12-21T06:18:31Z",
   "status": "completed"
+ },
+ {
+  "machine": "IQM Emerald",
+  "route": "IQM Resonance",
+  "stage": "direct-main",
+  "replicate": 1,
+  "shots": 998,
+  "list_price": 0.0,
+  "qubits": [
+   "QB43",
+   "QB48",
+   "QB49",
+   "QB52",
+   "QB53",
+   "QB54"
+  ],
+  "gates": {
+   "r": 141,
+   "cz": 42,
+   "measure": 6
+  },
+  "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+  "options": {
+   "heralding_mode": "none",
+   "dd_mode": "disabled",
+   "active_reset_cycles": null
+  },
+  "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+  "provenance": "run through IQM Resonance",
+  "about_to_submit": "2026-12-21T13:18:55Z",
+  "job_id": "01a298c1-65b0-74fa-aa60-bf4b28ce66d0",
+  "submitted": "2026-12-21T13:19:02Z"
  }
 ]
