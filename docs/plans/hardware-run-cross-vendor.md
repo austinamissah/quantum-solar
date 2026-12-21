@@ -101,3 +101,8 @@ figures are in `docs/results/cross_vendor_pinned.json`. None for Tuna-9. **Step 
 on 20 of 20 shots (job 1889719). IQM's is pending; its main arm stays locked until that job reads back
 with the right bit order and the credit cost is known. **Tuna-9 main arm:** ten replicates of 998 shots,
 in two batches of five.
+
+**Correction, 2026-12-21, before any main-arm data: IQM Emerald gets no direction prediction.** The
+registered rule is no prediction where the estimate is within 0.05 of IBM's, and IQM's 0.152 is 0.042 from
+IBM's 0.110. "WORSE THAN IBM" in the amendment above was stated against that rule and is withdrawn; the
+estimates, the selection and the pinned circuits stand.
