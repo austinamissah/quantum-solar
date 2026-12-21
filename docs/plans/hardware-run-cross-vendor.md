@@ -1,8 +1,9 @@
 # Pre-registration: one circuit on five machines from five vendors (T3/cp3, reps=1)
 
-**Status: REGISTERED 2026-12-20; nothing submitted.** Prices: Open Quantum Public list, 2026-12-20.
-**Circuit:** `T3/cp3`, seed 0, α = 0.021, reps=1, registered angles, six qubits. The IBM arm re-sends
-the saved reps=1 `cz` + `rzz` circuit of the fractional run.
+**Status: REGISTERED 2026-12-20. Step-zero test tasks were sent and step zero is paused (see the dated
+note); the main run has not started.** Prices: Open Quantum Public list, 2026-12-20. **Circuit:**
+`T3/cp3`, seed 0, α = 0.021, reps=1, registered angles, six qubits. The IBM arm re-sends the saved reps=1
+`cz` + `rzz` circuit of the fractional run.
 
 | order | machine | through | replicates × shots | price | above floor at ε 0.10 / 0.15 | separates from IBM (ε 0.20) at ε 0.10, four comparisons |
 |---:|---|---|---:|---:|---|---:|
