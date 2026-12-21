@@ -108,3 +108,39 @@ def test_bit_order_and_malformed_outcomes():
         analysis.probabilities({"000000111": 5})
     mean, low, high = analysis.t_interval([1.0, 2.0, 3.0])
     assert mean == 2 and high - mean == pytest.approx(4.302652729911275 / np.sqrt(3))
+
+
+def test_the_write_up_states_the_recorded_results():
+    import json
+    import cross_vendor_iqm_posthoc as posthoc
+    import cross_vendor_run as run
+
+    text = " ".join((run.RESULTS / "hardware-run-cross-vendor.md").read_text().split()).replace("\u2212", "-")
+    done = json.loads(analysis.OUT.read_text())
+    assert done == json.loads(json.dumps(analysis.analyze(analysis.load())))     # the saved analysis is current
+    pinned = json.loads(run.PINNED.read_text())
+    ibm_circuits = run.ibm_main_circuits()[0]
+    gates = {"IQM Emerald": run.iqm_pin()["cz"], "QI Tuna-9": pinned["tuna9"]["gates"]["cz"],
+             **{f"ibm_kingston {arm}": ibm_circuits[arm].num_nonlocal_gates() for arm in run.IBM_ARMS}}
+    for name, arm in done["arms"].items():
+        machine = f"`{name.split()[0]}`" if name.startswith("ibm") else name
+        row = (f"| {machine} | {arm['circuit']} ({gates[name]}) | {arm['mean']:.3f} [{arm['low']:.3f}, "
+               f"{arm['high']:.3f}] | {arm['floor']:.3f} |")
+        pair = done["against_ibm"].get(name)
+        row += (f" {pair['gap']:+.3f} [{pair['low']:+.3f}, {pair['high']:+.3f}] | {arm['verdict']}, "
+                f"{pair['verdict']} |" if pair else f" | {arm['verdict']} |")
+        assert row in text, row
+        assert arm["n"] == 10 and arm["shots"] == [998]
+    rounding = done["rounding_on_ibm"]
+    assert rounding["low"] < 0 < rounding["high"] and f"moved IBM by {rounding['gap']:+.3f}" in text
+    ibm, iqm, tuna = (done["arms"][n]["secondaries"] for n in ("ibm_kingston registered", "IQM Emerald", "QI Tuna-9"))
+    for words, key in (("linear cross-entropy", "cross_entropy"), ("Hellinger fidelity", "hellinger")):
+        assert ibm[key] > iqm[key] > tuna[key]
+        assert f"{words} {ibm[key]:.3f}, {iqm[key]:.3f} and {tuna[key]:.3f}" in text
+    assert f"{iqm['top8']:.3f} against {ibm['top8']:.3f}" in text
+    assert min(done["arms"]["QI Tuna-9"]["tvd"]) > 1
+    found = posthoc.check()
+    assert f"best-fitting order gives {found['tvd'][0]:.3f}, and both verdicts stand" in text
+    billed = [e["credits"] for e in run.read_ledger() if e.get("route") == "IQM Resonance"]
+    assert f"IQM billed {sum(billed):.2f} credits against 30, of which {max(billed):.2f} for one replicate" in text
+    assert "None of these arms carried a prediction" in text and "ranks no vendor in general" in text
