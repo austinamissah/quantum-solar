@@ -893,7 +893,11 @@
   "about_to_submit": "2026-12-21T13:48:33Z",
   "projected_credits": 1.5,
   "job_id": "01a298dd-3432-7442-b9a3-8aa070ceab19",
-  "submitted": "2026-12-21T13:49:32Z"
+  "submitted": "2026-12-21T13:49:32Z",
+  "status": "DONE",
+  "runtime_seconds": 8.18919,
+  "credits": 6.75,
+  "credits_basis": "0.75 a started second, measured at step zero"
  },
  {
   "machine": "IQM Emerald",
@@ -926,7 +930,11 @@
   "about_to_submit": "2026-12-21T13:49:32Z",
   "projected_credits": 1.5,
   "job_id": "01a298de-1914-7039-b23a-8e546ce35b0f",
-  "submitted": "2026-12-21T13:50:29Z"
+  "submitted": "2026-12-21T13:50:29Z",
+  "status": "DONE",
+  "runtime_seconds": 0.020322,
+  "credits": 0.75,
+  "credits_basis": "0.75 a started second, measured at step zero"
  },
  {
   "machine": "IQM Emerald",
@@ -959,7 +967,11 @@
   "about_to_submit": "2026-12-21T13:50:29Z",
   "projected_credits": 1.5,
   "job_id": "01a298df-0602-739b-a890-0e5c29b00ee8",
-  "submitted": "2026-12-21T13:51:31Z"
+  "submitted": "2026-12-21T13:51:31Z",
+  "status": "DONE",
+  "runtime_seconds": 0.019839,
+  "credits": 0.75,
+  "credits_basis": "0.75 a started second, measured at step zero"
  },
  {
   "machine": "IQM Emerald",
@@ -992,7 +1004,11 @@
   "about_to_submit": "2026-12-21T13:51:31Z",
   "projected_credits": 1.5,
   "job_id": "01a298df-fbcb-720f-a11e-87ddb884b686",
-  "submitted": "2026-12-21T13:52:37Z"
+  "submitted": "2026-12-21T13:52:37Z",
+  "status": "DONE",
+  "runtime_seconds": 1.045697,
+  "credits": 1.5,
+  "credits_basis": "0.75 a started second, measured at step zero"
  },
  {
   "machine": "IQM Emerald",
@@ -1025,7 +1041,11 @@
   "about_to_submit": "2026-12-21T13:52:37Z",
   "projected_credits": 1.5,
   "job_id": "01a298e0-eda0-75ac-8445-c9f979631f79",
-  "submitted": "2026-12-21T13:53:36Z"
+  "submitted": "2026-12-21T13:53:36Z",
+  "status": "DONE",
+  "runtime_seconds": 0.425021,
+  "credits": 0.75,
+  "credits_basis": "0.75 a started second, measured at step zero"
  },
  {
   "machine": "IQM Emerald",
@@ -1058,7 +1078,11 @@
   "about_to_submit": "2026-12-21T13:53:36Z",
   "projected_credits": 1.5,
   "job_id": "01a298e1-de0c-7263-b67f-476f07e3891f",
-  "submitted": "2026-12-21T13:54:35Z"
+  "submitted": "2026-12-21T13:54:35Z",
+  "status": "DONE",
+  "runtime_seconds": 0.42032,
+  "credits": 0.75,
+  "credits_basis": "0.75 a started second, measured at step zero"
  },
  {
   "machine": "IQM Emerald",
@@ -1091,7 +1115,11 @@
   "about_to_submit": "2026-12-21T13:54:35Z",
   "projected_credits": 1.5,
   "job_id": "01a298e2-a1f3-7638-875f-d2d35b80a92e",
-  "submitted": "2026-12-21T13:55:26Z"
+  "submitted": "2026-12-21T13:55:26Z",
+  "status": "DONE",
+  "runtime_seconds": 1.037638,
+  "credits": 1.5,
+  "credits_basis": "0.75 a started second, measured at step zero"
  },
  {
   "machine": "IQM Emerald",
@@ -1124,7 +1152,11 @@
   "about_to_submit": "2026-12-21T13:55:26Z",
   "projected_credits": 1.5,
   "job_id": "01a298e3-83e2-706f-a2f8-ff0effe51ba8",
-  "submitted": "2026-12-21T13:56:23Z"
+  "submitted": "2026-12-21T13:56:23Z",
+  "status": "DONE",
+  "runtime_seconds": 0.42123,
+  "credits": 0.75,
+  "credits_basis": "0.75 a started second, measured at step zero"
  },
  {
   "machine": "IQM Emerald",
@@ -1157,6 +1189,10 @@
   "about_to_submit": "2026-12-21T13:56:23Z",
   "projected_credits": 1.5,
   "job_id": "01a298e4-23cd-7640-86b9-20b719aaf44f",
-  "submitted": "2026-12-21T13:57:04Z"
+  "submitted": "2026-12-21T13:57:04Z",
+  "status": "DONE",
+  "runtime_seconds": 88.460411,
+  "credits": 66.75,
+  "credits_basis": "0.75 a started second, measured at step zero"
  }
 ]

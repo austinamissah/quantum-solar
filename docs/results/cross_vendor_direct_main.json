@@ -1194,6 +1194,1822 @@
     "shots_requested"
    ],
    "read": "2026-12-21T05:18:48Z"
+  },
+  {
+   "machine": "IQM Emerald",
+   "route": "IQM Resonance",
+   "stage": "direct-main",
+   "replicate": 1,
+   "shots": 998,
+   "list_price": 0.0,
+   "qubits": [
+    "QB43",
+    "QB48",
+    "QB49",
+    "QB52",
+    "QB53",
+    "QB54"
+   ],
+   "gates": {
+    "r": 141,
+    "cz": 42,
+    "measure": 6
+   },
+   "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+   "options": {
+    "heralding_mode": "none",
+    "dd_mode": "disabled",
+    "active_reset_cycles": null
+   },
+   "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+   "provenance": "run through IQM Resonance",
+   "about_to_submit": "2026-12-21T13:18:55Z",
+   "job_id": "01a298c1-65b0-74fa-aa60-bf4b28ce66d0",
+   "submitted": "2026-12-21T13:19:02Z",
+   "status": "DONE",
+   "runtime_seconds": 1.028279,
+   "credits": 1.5,
+   "credits_basis": "0.75 a started second, measured at step zero",
+   "queue_position": null,
+   "timeline": [
+    {
+     "source": "iqm-server",
+     "status": "created",
+     "timestamp": "2026-12-21 13:19:01.040596+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "received",
+     "timestamp": "2026-12-21 13:24:26.760062+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_started",
+     "timestamp": "2026-12-21 13:26:18.686599+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_ended",
+     "timestamp": "2026-12-21 13:26:18.688515+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_started",
+     "timestamp": "2026-12-21 13:26:18.772188+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_ended",
+     "timestamp": "2026-12-21 13:26:18.925181+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_started",
+     "timestamp": "2026-12-21 13:40:16.723893+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_ended",
+     "timestamp": "2026-12-21 13:40:17.752172+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_started",
+     "timestamp": "2026-12-21 13:40:17.766231+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_ended",
+     "timestamp": "2026-12-21 13:40:17.778357+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "ready",
+     "timestamp": "2026-12-21 13:40:17.781617+00:00"
+    },
+    {
+     "source": "iqm-server",
+     "status": "completed",
+     "timestamp": "2026-12-21 13:40:18.881698+00:00"
+    }
+   ],
+   "counts": {
+    "000000": 57,
+    "100000": 44,
+    "010000": 34,
+    "110000": 10,
+    "001000": 48,
+    "101000": 10,
+    "011000": 15,
+    "111000": 4,
+    "000100": 5,
+    "100100": 26,
+    "010100": 54,
+    "110100": 16,
+    "001100": 61,
+    "101100": 19,
+    "011100": 33,
+    "111100": 3,
+    "000010": 6,
+    "100010": 24,
+    "010010": 20,
+    "110010": 8,
+    "001010": 37,
+    "101010": 17,
+    "011010": 16,
+    "111010": 5,
+    "000110": 4,
+    "100110": 4,
+    "010110": 4,
+    "110110": 8,
+    "001110": 6,
+    "101110": 12,
+    "011110": 14,
+    "111110": 8,
+    "000001": 7,
+    "100001": 28,
+    "010001": 39,
+    "110001": 23,
+    "001001": 32,
+    "101001": 18,
+    "011001": 19,
+    "111001": 7,
+    "000101": 6,
+    "100101": 2,
+    "010101": 5,
+    "110101": 21,
+    "001101": 14,
+    "101101": 11,
+    "011101": 21,
+    "111101": 11,
+    "000011": 5,
+    "100011": 11,
+    "010011": 5,
+    "110011": 9,
+    "001011": 5,
+    "101011": 26,
+    "011011": 12,
+    "111011": 4,
+    "000111": 1,
+    "100111": 4,
+    "010111": 1,
+    "110111": 1,
+    "001111": 3,
+    "101111": 6,
+    "011111": 4,
+    "111111": 5
+   },
+   "returned": [
+    "backend_name",
+    "backend_version",
+    "circuits",
+    "date",
+    "header",
+    "job_id",
+    "parameters",
+    "qobj_id",
+    "results",
+    "status",
+    "success",
+    "timeline"
+   ],
+   "timestamps": {},
+   "read": "2026-12-21T15:40:35Z"
+  },
+  {
+   "machine": "IQM Emerald",
+   "route": "IQM Resonance",
+   "stage": "direct-main",
+   "replicate": 2,
+   "shots": 998,
+   "list_price": 0.0,
+   "qubits": [
+    "QB43",
+    "QB48",
+    "QB49",
+    "QB52",
+    "QB53",
+    "QB54"
+   ],
+   "gates": {
+    "r": 141,
+    "cz": 42,
+    "measure": 6
+   },
+   "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+   "options": {
+    "heralding_mode": "none",
+    "dd_mode": "disabled",
+    "active_reset_cycles": null
+   },
+   "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+   "provenance": "run through IQM Resonance",
+   "about_to_submit": "2026-12-21T13:48:33Z",
+   "projected_credits": 1.5,
+   "job_id": "01a298dd-3432-7442-b9a3-8aa070ceab19",
+   "submitted": "2026-12-21T13:49:32Z",
+   "status": "DONE",
+   "runtime_seconds": 8.18919,
+   "credits": 6.75,
+   "credits_basis": "0.75 a started second, measured at step zero",
+   "queue_position": null,
+   "timeline": [
+    {
+     "source": "iqm-server",
+     "status": "created",
+     "timestamp": "2026-12-21 13:49:23.378967+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "received",
+     "timestamp": "2026-12-21 14:20:23.457060+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_started",
+     "timestamp": "2026-12-21 14:21:55.702595+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_ended",
+     "timestamp": "2026-12-21 14:21:55.704899+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_started",
+     "timestamp": "2026-12-21 14:21:55.839366+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_ended",
+     "timestamp": "2026-12-21 14:21:55.996628+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_started",
+     "timestamp": "2026-12-21 14:32:42.528817+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_ended",
+     "timestamp": "2026-12-21 14:32:50.718007+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_started",
+     "timestamp": "2026-12-21 14:32:50.722375+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_ended",
+     "timestamp": "2026-12-21 14:32:50.732779+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "ready",
+     "timestamp": "2026-12-21 14:32:50.734619+00:00"
+    },
+    {
+     "source": "iqm-server",
+     "status": "completed",
+     "timestamp": "2026-12-21 14:32:50.960810+00:00"
+    }
+   ],
+   "counts": {
+    "000000": 38,
+    "100000": 37,
+    "010000": 40,
+    "110000": 5,
+    "001000": 55,
+    "101000": 5,
+    "011000": 13,
+    "111000": 10,
+    "000100": 7,
+    "100100": 24,
+    "010100": 52,
+    "110100": 18,
+    "001100": 40,
+    "101100": 18,
+    "011100": 48,
+    "111100": 10,
+    "000010": 8,
+    "100010": 20,
+    "010010": 22,
+    "110010": 8,
+    "001010": 39,
+    "101010": 25,
+    "011010": 20,
+    "111010": 5,
+    "000110": 6,
+    "100110": 4,
+    "010110": 7,
+    "110110": 11,
+    "001110": 11,
+    "101110": 9,
+    "011110": 15,
+    "111110": 9,
+    "000001": 7,
+    "100001": 28,
+    "010001": 43,
+    "110001": 21,
+    "001001": 35,
+    "101001": 21,
+    "011001": 16,
+    "111001": 4,
+    "000101": 3,
+    "100101": 6,
+    "010101": 15,
+    "110101": 22,
+    "001101": 7,
+    "101101": 8,
+    "011101": 23,
+    "111101": 7,
+    "000011": 3,
+    "100011": 4,
+    "010011": 7,
+    "110011": 17,
+    "001011": 3,
+    "101011": 15,
+    "011011": 14,
+    "111011": 6,
+    "000111": 2,
+    "010111": 6,
+    "110111": 1,
+    "001111": 2,
+    "101111": 6,
+    "011111": 2,
+    "111111": 5
+   },
+   "returned": [
+    "backend_name",
+    "backend_version",
+    "circuits",
+    "date",
+    "header",
+    "job_id",
+    "parameters",
+    "qobj_id",
+    "results",
+    "status",
+    "success",
+    "timeline"
+   ],
+   "timestamps": {},
+   "read": "2026-12-21T15:40:59Z"
+  },
+  {
+   "machine": "IQM Emerald",
+   "route": "IQM Resonance",
+   "stage": "direct-main",
+   "replicate": 3,
+   "shots": 998,
+   "list_price": 0.0,
+   "qubits": [
+    "QB43",
+    "QB48",
+    "QB49",
+    "QB52",
+    "QB53",
+    "QB54"
+   ],
+   "gates": {
+    "r": 141,
+    "cz": 42,
+    "measure": 6
+   },
+   "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+   "options": {
+    "heralding_mode": "none",
+    "dd_mode": "disabled",
+    "active_reset_cycles": null
+   },
+   "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+   "provenance": "run through IQM Resonance",
+   "about_to_submit": "2026-12-21T13:49:32Z",
+   "projected_credits": 1.5,
+   "job_id": "01a298de-1914-7039-b23a-8e546ce35b0f",
+   "submitted": "2026-12-21T13:50:29Z",
+   "status": "DONE",
+   "runtime_seconds": 0.020322,
+   "credits": 0.75,
+   "credits_basis": "0.75 a started second, measured at step zero",
+   "queue_position": null,
+   "timeline": [
+    {
+     "source": "iqm-server",
+     "status": "created",
+     "timestamp": "2026-12-21 13:50:21.972695+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "received",
+     "timestamp": "2026-12-21 14:24:43.119708+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_started",
+     "timestamp": "2026-12-21 14:26:05.538181+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_ended",
+     "timestamp": "2026-12-21 14:26:05.540795+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_started",
+     "timestamp": "2026-12-21 14:26:05.672536+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_ended",
+     "timestamp": "2026-12-21 14:26:06.522618+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_started",
+     "timestamp": "2026-12-21 14:35:38.595135+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_ended",
+     "timestamp": "2026-12-21 14:35:38.615457+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_started",
+     "timestamp": "2026-12-21 14:35:38.618884+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_ended",
+     "timestamp": "2026-12-21 14:35:38.628702+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "ready",
+     "timestamp": "2026-12-21 14:35:38.630702+00:00"
+    },
+    {
+     "source": "iqm-server",
+     "status": "completed",
+     "timestamp": "2026-12-21 14:35:39.101748+00:00"
+    }
+   ],
+   "counts": {
+    "000000": 54,
+    "100000": 24,
+    "010000": 45,
+    "110000": 6,
+    "001000": 52,
+    "101000": 7,
+    "011000": 13,
+    "000100": 13,
+    "100100": 16,
+    "010100": 38,
+    "110100": 9,
+    "001100": 49,
+    "101100": 21,
+    "011100": 41,
+    "111100": 3,
+    "000010": 7,
+    "100010": 22,
+    "010010": 41,
+    "110010": 14,
+    "001010": 52,
+    "101010": 29,
+    "011010": 14,
+    "111010": 3,
+    "000110": 2,
+    "100110": 4,
+    "010110": 5,
+    "110110": 11,
+    "001110": 7,
+    "101110": 14,
+    "011110": 18,
+    "111110": 4,
+    "000001": 13,
+    "100001": 34,
+    "010001": 32,
+    "110001": 19,
+    "001001": 32,
+    "101001": 15,
+    "011001": 24,
+    "111001": 3,
+    "000101": 6,
+    "100101": 10,
+    "010101": 9,
+    "110101": 11,
+    "001101": 8,
+    "101101": 24,
+    "011101": 31,
+    "111101": 6,
+    "000011": 2,
+    "100011": 4,
+    "010011": 6,
+    "110011": 17,
+    "001011": 4,
+    "101011": 14,
+    "011011": 10,
+    "111011": 7,
+    "000111": 2,
+    "100111": 2,
+    "010111": 5,
+    "110111": 2,
+    "001111": 2,
+    "101111": 1,
+    "011111": 2,
+    "111111": 3
+   },
+   "returned": [
+    "backend_name",
+    "backend_version",
+    "circuits",
+    "date",
+    "header",
+    "job_id",
+    "parameters",
+    "qobj_id",
+    "results",
+    "status",
+    "success",
+    "timeline"
+   ],
+   "timestamps": {},
+   "read": "2026-12-21T15:42:12Z"
+  },
+  {
+   "machine": "IQM Emerald",
+   "route": "IQM Resonance",
+   "stage": "direct-main",
+   "replicate": 4,
+   "shots": 998,
+   "list_price": 0.0,
+   "qubits": [
+    "QB43",
+    "QB48",
+    "QB49",
+    "QB52",
+    "QB53",
+    "QB54"
+   ],
+   "gates": {
+    "r": 141,
+    "cz": 42,
+    "measure": 6
+   },
+   "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+   "options": {
+    "heralding_mode": "none",
+    "dd_mode": "disabled",
+    "active_reset_cycles": null
+   },
+   "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+   "provenance": "run through IQM Resonance",
+   "about_to_submit": "2026-12-21T13:50:29Z",
+   "projected_credits": 1.5,
+   "job_id": "01a298df-0602-739b-a890-0e5c29b00ee8",
+   "submitted": "2026-12-21T13:51:31Z",
+   "status": "DONE",
+   "runtime_seconds": 0.019839,
+   "credits": 0.75,
+   "credits_basis": "0.75 a started second, measured at step zero",
+   "queue_position": null,
+   "timeline": [
+    {
+     "source": "iqm-server",
+     "status": "created",
+     "timestamp": "2026-12-21 13:51:22.626218+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "received",
+     "timestamp": "2026-12-21 14:37:04.755598+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_started",
+     "timestamp": "2026-12-21 14:38:27.091065+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_ended",
+     "timestamp": "2026-12-21 14:38:27.093566+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_started",
+     "timestamp": "2026-12-21 14:38:27.226072+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_ended",
+     "timestamp": "2026-12-21 14:38:27.349099+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_started",
+     "timestamp": "2026-12-21 14:49:22.900363+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_ended",
+     "timestamp": "2026-12-21 14:49:22.920202+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_started",
+     "timestamp": "2026-12-21 14:49:22.923023+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_ended",
+     "timestamp": "2026-12-21 14:49:22.932179+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "ready",
+     "timestamp": "2026-12-21 14:49:22.933836+00:00"
+    },
+    {
+     "source": "iqm-server",
+     "status": "completed",
+     "timestamp": "2026-12-21 14:49:23.261104+00:00"
+    }
+   ],
+   "counts": {
+    "000000": 50,
+    "100000": 29,
+    "010000": 31,
+    "110000": 10,
+    "001000": 53,
+    "101000": 11,
+    "011000": 10,
+    "111000": 7,
+    "000100": 12,
+    "100100": 22,
+    "010100": 30,
+    "110100": 19,
+    "001100": 52,
+    "101100": 26,
+    "011100": 38,
+    "111100": 7,
+    "000010": 6,
+    "100010": 51,
+    "010010": 21,
+    "110010": 21,
+    "001010": 37,
+    "101010": 36,
+    "011010": 17,
+    "111010": 4,
+    "000110": 6,
+    "100110": 6,
+    "010110": 3,
+    "110110": 16,
+    "001110": 9,
+    "101110": 21,
+    "011110": 14,
+    "111110": 2,
+    "000001": 7,
+    "100001": 28,
+    "010001": 23,
+    "110001": 20,
+    "001001": 34,
+    "101001": 7,
+    "011001": 11,
+    "111001": 2,
+    "000101": 4,
+    "100101": 2,
+    "010101": 4,
+    "110101": 19,
+    "001101": 10,
+    "101101": 13,
+    "011101": 24,
+    "111101": 11,
+    "000011": 8,
+    "100011": 11,
+    "010011": 3,
+    "110011": 11,
+    "001011": 9,
+    "101011": 20,
+    "011011": 6,
+    "111011": 5,
+    "000111": 3,
+    "100111": 3,
+    "010111": 5,
+    "110111": 3,
+    "001111": 3,
+    "101111": 2,
+    "011111": 4,
+    "111111": 6
+   },
+   "returned": [
+    "backend_name",
+    "backend_version",
+    "circuits",
+    "date",
+    "header",
+    "job_id",
+    "parameters",
+    "qobj_id",
+    "results",
+    "status",
+    "success",
+    "timeline"
+   ],
+   "timestamps": {},
+   "read": "2026-12-21T15:43:56Z"
+  },
+  {
+   "machine": "IQM Emerald",
+   "route": "IQM Resonance",
+   "stage": "direct-main",
+   "replicate": 5,
+   "shots": 998,
+   "list_price": 0.0,
+   "qubits": [
+    "QB43",
+    "QB48",
+    "QB49",
+    "QB52",
+    "QB53",
+    "QB54"
+   ],
+   "gates": {
+    "r": 141,
+    "cz": 42,
+    "measure": 6
+   },
+   "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+   "options": {
+    "heralding_mode": "none",
+    "dd_mode": "disabled",
+    "active_reset_cycles": null
+   },
+   "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+   "provenance": "run through IQM Resonance",
+   "about_to_submit": "2026-12-21T13:51:31Z",
+   "projected_credits": 1.5,
+   "job_id": "01a298df-fbcb-720f-a11e-87ddb884b686",
+   "submitted": "2026-12-21T13:52:37Z",
+   "status": "DONE",
+   "runtime_seconds": 1.045697,
+   "credits": 1.5,
+   "credits_basis": "0.75 a started second, measured at step zero",
+   "queue_position": null,
+   "timeline": [
+    {
+     "source": "iqm-server",
+     "status": "created",
+     "timestamp": "2026-12-21 13:52:25.547450+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "received",
+     "timestamp": "2026-12-21 15:18:08.743343+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_started",
+     "timestamp": "2026-12-21 15:19:31.132473+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_ended",
+     "timestamp": "2026-12-21 15:19:31.134888+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_started",
+     "timestamp": "2026-12-21 15:19:31.285671+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_ended",
+     "timestamp": "2026-12-21 15:19:31.418137+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_started",
+     "timestamp": "2026-12-21 15:31:11.499735+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_ended",
+     "timestamp": "2026-12-21 15:31:12.545432+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_started",
+     "timestamp": "2026-12-21 15:31:12.548410+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_ended",
+     "timestamp": "2026-12-21 15:31:12.559620+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "ready",
+     "timestamp": "2026-12-21 15:31:12.561192+00:00"
+    },
+    {
+     "source": "iqm-server",
+     "status": "completed",
+     "timestamp": "2026-12-21 15:31:13.084688+00:00"
+    }
+   ],
+   "counts": {
+    "000000": 58,
+    "100000": 39,
+    "010000": 43,
+    "110000": 8,
+    "001000": 45,
+    "101000": 7,
+    "011000": 7,
+    "111000": 7,
+    "000100": 11,
+    "100100": 19,
+    "010100": 31,
+    "110100": 15,
+    "001100": 42,
+    "101100": 18,
+    "011100": 41,
+    "111100": 7,
+    "000010": 9,
+    "100010": 36,
+    "010010": 20,
+    "110010": 18,
+    "001010": 47,
+    "101010": 19,
+    "011010": 14,
+    "111010": 4,
+    "000110": 6,
+    "100110": 2,
+    "010110": 6,
+    "110110": 7,
+    "001110": 12,
+    "101110": 18,
+    "011110": 21,
+    "111110": 6,
+    "000001": 7,
+    "100001": 28,
+    "010001": 35,
+    "110001": 18,
+    "001001": 33,
+    "101001": 16,
+    "011001": 17,
+    "111001": 4,
+    "000101": 5,
+    "100101": 4,
+    "010101": 9,
+    "110101": 16,
+    "001101": 4,
+    "101101": 14,
+    "011101": 20,
+    "111101": 11,
+    "000011": 6,
+    "100011": 5,
+    "010011": 6,
+    "110011": 11,
+    "001011": 5,
+    "101011": 30,
+    "011011": 8,
+    "111011": 9,
+    "000111": 4,
+    "100111": 4,
+    "010111": 1,
+    "110111": 5,
+    "001111": 8,
+    "101111": 4,
+    "011111": 2,
+    "111111": 6
+   },
+   "returned": [
+    "backend_name",
+    "backend_version",
+    "circuits",
+    "date",
+    "header",
+    "job_id",
+    "parameters",
+    "qobj_id",
+    "results",
+    "status",
+    "success",
+    "timeline"
+   ],
+   "timestamps": {},
+   "read": "2026-12-21T15:44:58Z"
+  },
+  {
+   "machine": "IQM Emerald",
+   "route": "IQM Resonance",
+   "stage": "direct-main",
+   "replicate": 6,
+   "shots": 998,
+   "list_price": 0.0,
+   "qubits": [
+    "QB43",
+    "QB48",
+    "QB49",
+    "QB52",
+    "QB53",
+    "QB54"
+   ],
+   "gates": {
+    "r": 141,
+    "cz": 42,
+    "measure": 6
+   },
+   "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+   "options": {
+    "heralding_mode": "none",
+    "dd_mode": "disabled",
+    "active_reset_cycles": null
+   },
+   "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+   "provenance": "run through IQM Resonance",
+   "about_to_submit": "2026-12-21T13:52:37Z",
+   "projected_credits": 1.5,
+   "job_id": "01a298e0-eda0-75ac-8445-c9f979631f79",
+   "submitted": "2026-12-21T13:53:36Z",
+   "status": "DONE",
+   "runtime_seconds": 0.425021,
+   "credits": 0.75,
+   "credits_basis": "0.75 a started second, measured at step zero",
+   "queue_position": null,
+   "timeline": [
+    {
+     "source": "iqm-server",
+     "status": "created",
+     "timestamp": "2026-12-21 13:53:27.456774+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "received",
+     "timestamp": "2026-12-21 15:19:32.965646+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_started",
+     "timestamp": "2026-12-21 15:20:54.435743+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_ended",
+     "timestamp": "2026-12-21 15:20:54.438849+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_started",
+     "timestamp": "2026-12-21 15:20:54.578358+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_ended",
+     "timestamp": "2026-12-21 15:20:54.730104+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_started",
+     "timestamp": "2026-12-21 15:31:12.539130+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_ended",
+     "timestamp": "2026-12-21 15:31:12.964151+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_started",
+     "timestamp": "2026-12-21 15:31:12.966735+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_ended",
+     "timestamp": "2026-12-21 15:31:12.975326+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "ready",
+     "timestamp": "2026-12-21 15:31:12.976646+00:00"
+    },
+    {
+     "source": "iqm-server",
+     "status": "completed",
+     "timestamp": "2026-12-21 15:31:13.695915+00:00"
+    }
+   ],
+   "counts": {
+    "000000": 47,
+    "100000": 28,
+    "010000": 25,
+    "110000": 4,
+    "001000": 45,
+    "101000": 6,
+    "011000": 8,
+    "111000": 8,
+    "000100": 12,
+    "100100": 25,
+    "010100": 35,
+    "110100": 22,
+    "001100": 51,
+    "101100": 16,
+    "011100": 21,
+    "111100": 3,
+    "000010": 6,
+    "100010": 47,
+    "010010": 27,
+    "110010": 19,
+    "001010": 40,
+    "101010": 31,
+    "011010": 16,
+    "111010": 10,
+    "000110": 2,
+    "100110": 5,
+    "010110": 4,
+    "110110": 15,
+    "001110": 8,
+    "101110": 14,
+    "011110": 20,
+    "111110": 7,
+    "000001": 11,
+    "100001": 32,
+    "010001": 41,
+    "110001": 19,
+    "001001": 39,
+    "101001": 13,
+    "011001": 21,
+    "111001": 4,
+    "000101": 6,
+    "100101": 10,
+    "010101": 8,
+    "110101": 20,
+    "001101": 7,
+    "101101": 18,
+    "011101": 18,
+    "111101": 9,
+    "000011": 4,
+    "100011": 4,
+    "010011": 6,
+    "110011": 13,
+    "001011": 4,
+    "101011": 14,
+    "011011": 12,
+    "111011": 9,
+    "000111": 3,
+    "100111": 1,
+    "010111": 7,
+    "110111": 1,
+    "001111": 3,
+    "101111": 4,
+    "011111": 2,
+    "111111": 8
+   },
+   "returned": [
+    "backend_name",
+    "backend_version",
+    "circuits",
+    "date",
+    "header",
+    "job_id",
+    "parameters",
+    "qobj_id",
+    "results",
+    "status",
+    "success",
+    "timeline"
+   ],
+   "timestamps": {},
+   "read": "2026-12-21T15:46:18Z"
+  },
+  {
+   "machine": "IQM Emerald",
+   "route": "IQM Resonance",
+   "stage": "direct-main",
+   "replicate": 7,
+   "shots": 998,
+   "list_price": 0.0,
+   "qubits": [
+    "QB43",
+    "QB48",
+    "QB49",
+    "QB52",
+    "QB53",
+    "QB54"
+   ],
+   "gates": {
+    "r": 141,
+    "cz": 42,
+    "measure": 6
+   },
+   "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+   "options": {
+    "heralding_mode": "none",
+    "dd_mode": "disabled",
+    "active_reset_cycles": null
+   },
+   "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+   "provenance": "run through IQM Resonance",
+   "about_to_submit": "2026-12-21T13:53:36Z",
+   "projected_credits": 1.5,
+   "job_id": "01a298e1-de0c-7263-b67f-476f07e3891f",
+   "submitted": "2026-12-21T13:54:35Z",
+   "status": "DONE",
+   "runtime_seconds": 0.42032,
+   "credits": 0.75,
+   "credits_basis": "0.75 a started second, measured at step zero",
+   "queue_position": null,
+   "timeline": [
+    {
+     "source": "iqm-server",
+     "status": "created",
+     "timestamp": "2026-12-21 13:54:29.004337+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "received",
+     "timestamp": "2026-12-21 15:20:55.075419+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_started",
+     "timestamp": "2026-12-21 15:22:17.697441+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_ended",
+     "timestamp": "2026-12-21 15:22:17.699654+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_started",
+     "timestamp": "2026-12-21 15:22:17.846542+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_ended",
+     "timestamp": "2026-12-21 15:22:17.997283+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_started",
+     "timestamp": "2026-12-21 15:31:12.956374+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_ended",
+     "timestamp": "2026-12-21 15:31:13.376694+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_started",
+     "timestamp": "2026-12-21 15:31:13.383524+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_ended",
+     "timestamp": "2026-12-21 15:31:13.388931+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "ready",
+     "timestamp": "2026-12-21 15:31:13.390158+00:00"
+    },
+    {
+     "source": "iqm-server",
+     "status": "completed",
+     "timestamp": "2026-12-21 15:31:13.692740+00:00"
+    }
+   ],
+   "counts": {
+    "000000": 36,
+    "100000": 31,
+    "010000": 35,
+    "110000": 13,
+    "001000": 60,
+    "101000": 8,
+    "011000": 15,
+    "111000": 4,
+    "000100": 11,
+    "100100": 19,
+    "010100": 20,
+    "110100": 17,
+    "001100": 56,
+    "101100": 12,
+    "011100": 33,
+    "111100": 3,
+    "000010": 11,
+    "100010": 41,
+    "010010": 21,
+    "110010": 24,
+    "001010": 49,
+    "101010": 26,
+    "011010": 21,
+    "111010": 5,
+    "000110": 4,
+    "100110": 5,
+    "010110": 6,
+    "110110": 8,
+    "001110": 10,
+    "101110": 10,
+    "011110": 15,
+    "111110": 7,
+    "000001": 9,
+    "100001": 38,
+    "010001": 33,
+    "110001": 22,
+    "001001": 35,
+    "101001": 14,
+    "011001": 14,
+    "111001": 7,
+    "000101": 6,
+    "100101": 3,
+    "010101": 6,
+    "110101": 11,
+    "001101": 6,
+    "101101": 24,
+    "011101": 24,
+    "111101": 5,
+    "000011": 7,
+    "100011": 5,
+    "010011": 6,
+    "110011": 17,
+    "001011": 6,
+    "101011": 18,
+    "011011": 12,
+    "111011": 7,
+    "000111": 1,
+    "100111": 3,
+    "010111": 7,
+    "110111": 2,
+    "001111": 3,
+    "101111": 5,
+    "111111": 6
+   },
+   "returned": [
+    "backend_name",
+    "backend_version",
+    "circuits",
+    "date",
+    "header",
+    "job_id",
+    "parameters",
+    "qobj_id",
+    "results",
+    "status",
+    "success",
+    "timeline"
+   ],
+   "timestamps": {},
+   "read": "2026-12-21T15:47:14Z"
+  },
+  {
+   "machine": "IQM Emerald",
+   "route": "IQM Resonance",
+   "stage": "direct-main",
+   "replicate": 8,
+   "shots": 998,
+   "list_price": 0.0,
+   "qubits": [
+    "QB43",
+    "QB48",
+    "QB49",
+    "QB52",
+    "QB53",
+    "QB54"
+   ],
+   "gates": {
+    "r": 141,
+    "cz": 42,
+    "measure": 6
+   },
+   "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+   "options": {
+    "heralding_mode": "none",
+    "dd_mode": "disabled",
+    "active_reset_cycles": null
+   },
+   "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+   "provenance": "run through IQM Resonance",
+   "about_to_submit": "2026-12-21T13:54:35Z",
+   "projected_credits": 1.5,
+   "job_id": "01a298e2-a1f3-7638-875f-d2d35b80a92e",
+   "submitted": "2026-12-21T13:55:26Z",
+   "status": "DONE",
+   "runtime_seconds": 1.037638,
+   "credits": 1.5,
+   "credits_basis": "0.75 a started second, measured at step zero",
+   "queue_position": null,
+   "timeline": [
+    {
+     "source": "iqm-server",
+     "status": "created",
+     "timestamp": "2026-12-21 13:55:19.155931+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "received",
+     "timestamp": "2026-12-21 15:23:42.208046+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_started",
+     "timestamp": "2026-12-21 15:26:02.939365+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_ended",
+     "timestamp": "2026-12-21 15:26:02.941211+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_started",
+     "timestamp": "2026-12-21 15:26:03.037877+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_ended",
+     "timestamp": "2026-12-21 15:26:03.203134+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_started",
+     "timestamp": "2026-12-21 15:33:35.295599+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_ended",
+     "timestamp": "2026-12-21 15:33:36.333237+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_started",
+     "timestamp": "2026-12-21 15:33:36.336719+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_ended",
+     "timestamp": "2026-12-21 15:33:36.342005+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "ready",
+     "timestamp": "2026-12-21 15:33:36.343209+00:00"
+    },
+    {
+     "source": "iqm-server",
+     "status": "completed",
+     "timestamp": "2026-12-21 15:33:36.976091+00:00"
+    }
+   ],
+   "counts": {
+    "000000": 45,
+    "100000": 32,
+    "010000": 33,
+    "110000": 8,
+    "001000": 58,
+    "101000": 10,
+    "011000": 10,
+    "111000": 5,
+    "000100": 10,
+    "100100": 28,
+    "010100": 35,
+    "110100": 21,
+    "001100": 47,
+    "101100": 23,
+    "011100": 30,
+    "111100": 4,
+    "000010": 10,
+    "100010": 31,
+    "010010": 28,
+    "110010": 15,
+    "001010": 49,
+    "101010": 31,
+    "011010": 27,
+    "111010": 4,
+    "000110": 1,
+    "100110": 3,
+    "010110": 3,
+    "110110": 19,
+    "001110": 12,
+    "101110": 22,
+    "011110": 13,
+    "111110": 4,
+    "000001": 6,
+    "100001": 30,
+    "010001": 25,
+    "110001": 16,
+    "001001": 37,
+    "101001": 11,
+    "011001": 19,
+    "111001": 4,
+    "000101": 3,
+    "100101": 7,
+    "010101": 6,
+    "110101": 16,
+    "001101": 6,
+    "101101": 10,
+    "011101": 16,
+    "111101": 5,
+    "000011": 6,
+    "100011": 6,
+    "010011": 4,
+    "110011": 11,
+    "001011": 9,
+    "101011": 26,
+    "011011": 11,
+    "111011": 3,
+    "000111": 4,
+    "100111": 5,
+    "010111": 3,
+    "110111": 2,
+    "001111": 4,
+    "101111": 10,
+    "011111": 3,
+    "111111": 3
+   },
+   "returned": [
+    "backend_name",
+    "backend_version",
+    "circuits",
+    "date",
+    "header",
+    "job_id",
+    "parameters",
+    "qobj_id",
+    "results",
+    "status",
+    "success",
+    "timeline"
+   ],
+   "timestamps": {},
+   "read": "2026-12-21T15:48:12Z"
+  },
+  {
+   "machine": "IQM Emerald",
+   "route": "IQM Resonance",
+   "stage": "direct-main",
+   "replicate": 9,
+   "shots": 998,
+   "list_price": 0.0,
+   "qubits": [
+    "QB43",
+    "QB48",
+    "QB49",
+    "QB52",
+    "QB53",
+    "QB54"
+   ],
+   "gates": {
+    "r": 141,
+    "cz": 42,
+    "measure": 6
+   },
+   "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+   "options": {
+    "heralding_mode": "none",
+    "dd_mode": "disabled",
+    "active_reset_cycles": null
+   },
+   "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+   "provenance": "run through IQM Resonance",
+   "about_to_submit": "2026-12-21T13:55:26Z",
+   "projected_credits": 1.5,
+   "job_id": "01a298e3-83e2-706f-a2f8-ff0effe51ba8",
+   "submitted": "2026-12-21T13:56:23Z",
+   "status": "DONE",
+   "runtime_seconds": 0.42123,
+   "credits": 0.75,
+   "credits_basis": "0.75 a started second, measured at step zero",
+   "queue_position": null,
+   "timeline": [
+    {
+     "source": "iqm-server",
+     "status": "created",
+     "timestamp": "2026-12-21 13:56:16.994057+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "received",
+     "timestamp": "2026-12-21 15:26:03.471549+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_started",
+     "timestamp": "2026-12-21 15:27:28.206429+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_ended",
+     "timestamp": "2026-12-21 15:27:28.209012+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_started",
+     "timestamp": "2026-12-21 15:27:28.355609+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_ended",
+     "timestamp": "2026-12-21 15:27:28.515228+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_started",
+     "timestamp": "2026-12-21 15:33:36.328516+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_ended",
+     "timestamp": "2026-12-21 15:33:36.749746+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_started",
+     "timestamp": "2026-12-21 15:33:36.752254+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_ended",
+     "timestamp": "2026-12-21 15:33:36.758200+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "ready",
+     "timestamp": "2026-12-21 15:33:36.759209+00:00"
+    },
+    {
+     "source": "iqm-server",
+     "status": "completed",
+     "timestamp": "2026-12-21 15:33:37.466558+00:00"
+    }
+   ],
+   "counts": {
+    "000000": 61,
+    "100000": 36,
+    "010000": 21,
+    "110000": 12,
+    "001000": 50,
+    "101000": 10,
+    "011000": 13,
+    "111000": 4,
+    "000100": 10,
+    "100100": 22,
+    "010100": 37,
+    "110100": 22,
+    "001100": 53,
+    "101100": 20,
+    "011100": 34,
+    "111100": 5,
+    "000010": 13,
+    "100010": 48,
+    "010010": 22,
+    "110010": 13,
+    "001010": 46,
+    "101010": 31,
+    "011010": 14,
+    "111010": 5,
+    "000110": 4,
+    "100110": 4,
+    "010110": 4,
+    "110110": 9,
+    "001110": 6,
+    "101110": 17,
+    "011110": 10,
+    "111110": 9,
+    "000001": 8,
+    "100001": 36,
+    "010001": 30,
+    "110001": 16,
+    "001001": 28,
+    "101001": 18,
+    "011001": 19,
+    "111001": 4,
+    "000101": 5,
+    "100101": 3,
+    "010101": 6,
+    "110101": 14,
+    "001101": 10,
+    "101101": 18,
+    "011101": 16,
+    "111101": 7,
+    "000011": 5,
+    "100011": 8,
+    "010011": 2,
+    "110011": 20,
+    "001011": 8,
+    "101011": 17,
+    "011011": 9,
+    "111011": 5,
+    "000111": 1,
+    "100111": 1,
+    "010111": 3,
+    "110111": 2,
+    "001111": 3,
+    "101111": 1,
+    "011111": 4,
+    "111111": 6
+   },
+   "returned": [
+    "backend_name",
+    "backend_version",
+    "circuits",
+    "date",
+    "header",
+    "job_id",
+    "parameters",
+    "qobj_id",
+    "results",
+    "status",
+    "success",
+    "timeline"
+   ],
+   "timestamps": {},
+   "read": "2026-12-21T15:48:55Z"
+  },
+  {
+   "machine": "IQM Emerald",
+   "route": "IQM Resonance",
+   "stage": "direct-main",
+   "replicate": 10,
+   "shots": 998,
+   "list_price": 0.0,
+   "qubits": [
+    "QB43",
+    "QB48",
+    "QB49",
+    "QB52",
+    "QB53",
+    "QB54"
+   ],
+   "gates": {
+    "r": 141,
+    "cz": 42,
+    "measure": 6
+   },
+   "circuit_sha256": "eb4b11c68b44cd1e076b33e58b08d34c2f03ea3577887eac942f90c4e8733d0d",
+   "options": {
+    "heralding_mode": "none",
+    "dd_mode": "disabled",
+    "active_reset_cycles": null
+   },
+   "calibration_set_id": "05f355b0-cb25-4b97-8f7e-8d92d7b7c61b",
+   "provenance": "run through IQM Resonance",
+   "about_to_submit": "2026-12-21T13:56:23Z",
+   "projected_credits": 1.5,
+   "job_id": "01a298e4-23cd-7640-86b9-20b719aaf44f",
+   "submitted": "2026-12-21T13:57:04Z",
+   "status": "DONE",
+   "runtime_seconds": 88.460411,
+   "credits": 66.75,
+   "credits_basis": "0.75 a started second, measured at step zero",
+   "queue_position": null,
+   "timeline": [
+    {
+     "source": "iqm-server",
+     "status": "created",
+     "timestamp": "2026-12-21 13:56:57.933841+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "received",
+     "timestamp": "2026-12-21 15:27:28.778559+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_started",
+     "timestamp": "2026-12-21 15:28:51.920398+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "validation_ended",
+     "timestamp": "2026-12-21 15:28:51.923940+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_started",
+     "timestamp": "2026-12-21 15:28:52.055719+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "compilation_ended",
+     "timestamp": "2026-12-21 15:28:52.936439+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_started",
+     "timestamp": "2026-12-21 15:33:36.864978+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "execution_ended",
+     "timestamp": "2026-12-21 15:35:05.325389+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_started",
+     "timestamp": "2026-12-21 15:35:05.332018+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "post_processing_ended",
+     "timestamp": "2026-12-21 15:35:05.345798+00:00"
+    },
+    {
+     "source": "iqm-station-control",
+     "status": "ready",
+     "timestamp": "2026-12-21 15:35:05.411323+00:00"
+    },
+    {
+     "source": "iqm-server",
+     "status": "completed",
+     "timestamp": "2026-12-21 15:35:05.623703+00:00"
+    }
+   ],
+   "counts": {
+    "000000": 53,
+    "100000": 36,
+    "010000": 27,
+    "110000": 6,
+    "001000": 47,
+    "101000": 4,
+    "011000": 17,
+    "111000": 7,
+    "000100": 17,
+    "100100": 23,
+    "010100": 27,
+    "110100": 12,
+    "001100": 44,
+    "101100": 23,
+    "011100": 28,
+    "111100": 6,
+    "000010": 10,
+    "100010": 39,
+    "010010": 21,
+    "110010": 16,
+    "001010": 50,
+    "101010": 31,
+    "011010": 16,
+    "111010": 3,
+    "000110": 7,
+    "100110": 8,
+    "010110": 5,
+    "110110": 14,
+    "001110": 6,
+    "101110": 19,
+    "011110": 15,
+    "111110": 10,
+    "000001": 15,
+    "100001": 25,
+    "010001": 38,
+    "110001": 16,
+    "001001": 26,
+    "101001": 15,
+    "011001": 16,
+    "111001": 8,
+    "000101": 7,
+    "100101": 9,
+    "010101": 4,
+    "110101": 11,
+    "001101": 5,
+    "101101": 14,
+    "011101": 21,
+    "111101": 7,
+    "000011": 9,
+    "100011": 17,
+    "010011": 1,
+    "110011": 13,
+    "001011": 10,
+    "101011": 16,
+    "011011": 13,
+    "111011": 4,
+    "000111": 5,
+    "100111": 6,
+    "010111": 3,
+    "110111": 2,
+    "001111": 1,
+    "101111": 6,
+    "011111": 2,
+    "111111": 6
+   },
+   "returned": [
+    "backend_name",
+    "backend_version",
+    "circuits",
+    "date",
+    "header",
+    "job_id",
+    "parameters",
+    "qobj_id",
+    "results",
+    "status",
+    "success",
+    "timeline"
+   ],
+   "timestamps": {},
+   "read": "2026-12-21T15:50:06Z"
   }
  ],
  "unrecorded": [],

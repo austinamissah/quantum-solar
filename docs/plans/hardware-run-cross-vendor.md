@@ -1,7 +1,7 @@
 # Pre-registration: one circuit on five machines from five vendors (T3/cp3, reps=1)
 
 **Status: REGISTERED 2026-12-20. Step-zero test tasks were sent and step zero is paused (see the dated
-note); the `ibm_kingston` and Tuna-9 main arms ran 2026-12-21, no other.** Prices: Open Quantum Public list, 2026-12-20. **Circuit:**
+note); the `ibm_kingston`, Tuna-9 and IQM Emerald main arms ran 2026-12-21, no other.** Prices: Open Quantum Public list, 2026-12-20. **Circuit:**
 `T3/cp3`, seed 0, α = 0.021, reps=1, registered angles, six qubits. The IBM arm re-sends the saved reps=1
 `cz` + `rzz` circuit of the fractional run.
 
