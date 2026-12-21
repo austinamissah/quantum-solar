@@ -118,5 +118,83 @@
   "job_id": "bb2fb548-f436-42be-9fac-70322e30c404",
   "submitted": "2026-12-20T22:44:00Z",
   "provenance": "run through Open Quantum Public Compute"
+ },
+ {
+  "machine": "IQM Emerald",
+  "route": "IQM Resonance",
+  "stage": "direct-step-zero",
+  "replicate": 1,
+  "shots": 20,
+  "list_price": 0.0,
+  "expected": "000111",
+  "qubits": [
+   "QB15",
+   "QB16",
+   "QB17",
+   "QB23",
+   "QB24",
+   "QB8"
+  ],
+  "gates": {
+   "r": 17,
+   "cz": 4,
+   "measure": 6
+  },
+  "circuit_sha256": "168d3cd7fed13c5e86d54c6b4928b1913d53e1a6ecb1c9c886af54e715a2134e",
+  "provenance": "run through IQM Resonance",
+  "options": {
+   "heralding_mode": "none",
+   "dd_mode": "disabled",
+   "active_reset_cycles": null
+  },
+  "calibration_set_id": "c888a132-d244-4916-a3e5-9035e515b736",
+  "selection": {
+   "seed": 19,
+   "estimate": 0.348018207141,
+   "cz": 41,
+   "qubits": [
+    "QB15",
+    "QB16",
+    "QB17",
+    "QB23",
+    "QB24",
+    "QB8"
+   ],
+   "candidates": 20
+  },
+  "about_to_submit": "2026-12-21T03:59:47Z",
+  "submitted": "2026-12-21T03:59:52Z",
+  "job_id": "01a296c1-78c4-72bc-80dd-925701bfabbb"
+ },
+ {
+  "machine": "QI Tuna-9",
+  "route": "Quantum Inspire",
+  "stage": "direct-step-zero",
+  "replicate": 1,
+  "shots": 20,
+  "list_price": 0.0,
+  "expected": "000111",
+  "qubits": [
+   0,
+   1,
+   2,
+   4,
+   6,
+   8
+  ],
+  "gates": {
+   "x": 1,
+   "rz": 8,
+   "ry": 8,
+   "cz": 4,
+   "measure": 6
+  },
+  "circuit_sha256": "447ff9e741f35b45c460fda12f5e2aa61d12ab71e8b10ed3512f7353cda67fb8",
+  "provenance": "run through Quantum Inspire",
+  "cqasm_sha256": "476662b9cb3712615175570eb44eb0af5887436338dae4df956ac8b8c125e7f4",
+  "about_to_submit": "2026-12-21T03:59:55Z",
+  "submitted": "2026-12-21T03:59:59Z",
+  "job_id": "1889719",
+  "batch_job_id": 1011390
  }
 ]
