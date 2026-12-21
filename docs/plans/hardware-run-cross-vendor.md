@@ -60,6 +60,8 @@ example sent as a control; step zero is paused pending their reply.
 Added 2026-12-21, IQM's main arm: replicates 2 to 10 were sent together on replicate 1's cost alone. The
 day cost 83.25 credits against 30, 67.50 of them for replicate 10's 90 seconds, and the balance is -53.25.
 Whether that charge is correct is a question now with IQM.
+Added 2026-12-21, Open Quantum's reply: "Edge component failed" was an outage at one of their providers, now
+fixed, so the same jobs are resent; a completed job records its device's short code; no mitigation by default.
 
 **Amendment, 2026-12-20, before any main-arm data.** (1) **Main run, free and direct:** `ibm_kingston`,
 IQM Emerald through IQM Resonance (replacing its Open Quantum route) and Quantum Inspire Tuna-9, ten

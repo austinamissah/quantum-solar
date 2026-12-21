@@ -150,12 +150,13 @@ def spent_so_far(ledger: list[dict]) -> float:
     return round(sum(entry["list_price"] for entry in ledger), 4)
 
 
-def planned_tasks(stage: str, machines=None) -> list[dict]:
+def planned_tasks(stage: str, machines=None, circuits=None) -> list[dict]:
     tasks = []
     for machine in machines or STAGE_MACHINES[stage]:
         if stage == "control":
             tasks += [{"machine": machine, "stage": stage, "replicate": k, "circuit": name,
-                       "shots": STEP_ZERO_SHOTS} for k, name in enumerate(CONTROL_QASM, 1)]
+                       "shots": STEP_ZERO_SHOTS} for k, name in enumerate(CONTROL_QASM, 1)
+                      if not circuits or name in circuits]
         elif stage == "step-zero":
             tasks.append({"machine": machine, "stage": stage, "replicate": 1, "shots": STEP_ZERO_SHOTS})
         else:
@@ -460,9 +461,10 @@ def run_compile() -> None:
 # --- the guarded stages ---------------------------------------------------------
 
 def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circuit_for=None,
-              management=None, scheduler=None, ledger_path: Path = LEDGER) -> list[dict]:
+              management=None, scheduler=None, ledger_path: Path = LEDGER,
+              circuits=None) -> list[dict]:
     """Price, and only on request quote or send, every task of one stage, in order."""
-    tasks = planned_tasks(stage, machines)
+    tasks = planned_tasks(stage, machines, circuits)
     if yes_spend_money and IQM_BLOCK and any(t["machine"] == "IQM Emerald" for t in tasks):
         raise Refused(IQM_BLOCK)
     ledger = read_ledger(ledger_path)
@@ -1515,6 +1517,26 @@ def as_dict(record) -> dict:
     return dict(vars(record))
 
 
+def device_codes(management, scheduler, organization) -> dict:
+    """Job id to the short code of the device the platform holds against that job.
+
+    A job's own record names no device. The account's job list gives each job's
+    backend class, and the backend list gives that class's short code.
+    """
+    listed = management.list_backend_classes()
+    code = {}
+    for item in getattr(listed, "backend_classes", listed):
+        item = as_dict(item)
+        code[item.get("id")] = item.get("short_code")
+    found = {}
+    for status in (*ACTIVE_STATUSES, "Completed", "Failed", "Canceled"):
+        for job in scheduler.list_jobs(organization_id=organization, status=status, limit=50).jobs:
+            job = as_dict(job)
+            if job.get("id") and code.get(job.get("backend_class_id")):
+                found[job["id"]] = code[job["backend_class_id"]]
+    return found
+
+
 def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Path = LEDGER,
                 results_dir: Path = RESULTS) -> list[dict]:
     """Read back every job of a stage: status, results, calibration, proof. Spends nothing.
@@ -1528,8 +1550,12 @@ def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Pat
     organization = getattr(organization, "organizations", organization)[0].id
     balance = management.get_credit_balance(organization)
     collected = []
-    for entry in (e for e in read_ledger(ledger_path) if e.get("stage") == stage):
+    ledger = read_ledger(ledger_path)
+    devices = device_codes(management, scheduler, organization)
+    for entry in (e for e in ledger if e.get("stage") == stage):
         job = scheduler.get_job(entry["job_id"])
+        if entry["job_id"] in devices:
+            entry["device_short_code"] = devices[entry["job_id"]]
         record = {**entry, "status": job.status, "message": job.message,
                   "submitted_at": str(job.submitted_at), "transaction_id": job.transaction_id,
                   "has_output": bool(job.output_data_url),
@@ -1544,8 +1570,10 @@ def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Pat
                 scrub(scheduler.download_job_calibration(job)), indent=1) + "\n")
             record["calibration_file"] = name
         collected.append(record)
-        print(f"  {entry['machine']:<24} {job.status}  output: {record['has_output']}  "
+        print(f"  {entry['machine']:<24} {job.status}  device: {entry.get('device_short_code')}  "
+              f"output: {record['has_output']}  "
               f"calibration: {record['has_calibration']}  proof: {bool(record['proof'])}")
+    ledger_path.write_text(json.dumps(ledger, indent=1) + "\n")
     out = results_dir / f"cross_vendor_{stage.replace('-', '_')}.json"
     out.write_text(json.dumps({"balance_credits": balance.spark_credits + balance.full_credits,
                                "jobs": collected}, indent=1) + "\n")
@@ -1562,6 +1590,8 @@ def main() -> None:
                         help="send a direct stage to IQM Resonance or Quantum Inspire")
     parser.add_argument("--status", action="store_true",
                         help="statuses only for a direct or IBM stage: no counts are read")
+    parser.add_argument("--circuit", action="append", choices=list(CONTROL_QASM),
+                        help="send only this circuit of the control stage")
     parser.add_argument("--quote", action="store_true")
     parser.add_argument("--yes-spend-money", action="store_true")
     parser.add_argument("--collect", action="store_true", help="read back the stage's jobs; spends nothing")
@@ -1610,7 +1640,7 @@ def main() -> None:
         return
     if args.stage == "control":
         run_stage(args.stage, args.machine, quote=args.quote, yes_spend_money=args.yes_spend_money,
-                  circuit_for=lambda task, code: CONTROL_QASM[task["circuit"]])
+                  circuit_for=lambda task, code: CONTROL_QASM[task["circuit"]], circuits=args.circuit)
         return
     if args.stage != "step-zero" and (args.quote or args.yes_spend_money):
         raise SystemExit("main-run circuits are fixed by the plan's amendment after step zero; "
