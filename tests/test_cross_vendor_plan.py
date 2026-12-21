@@ -70,7 +70,9 @@ def test_the_draft_is_short_and_says_what_it_is():
     notes, _, amendment = notes.partition("\n**Amendment, 2026-12-20, before any main-arm data.**")
     assert len(registered.splitlines()) <= 50 and len(notes.splitlines()) <= 9
     amendment, _, second = amendment.partition("\n**Amendment, 2026-12-20, after Tuna-9's step zero")
+    second, _, correction = second.partition("\n**Correction, ")
     assert 0 < len(amendment.splitlines()) <= 27 and 0 < len(second.splitlines()) <= 15
+    assert 0 < len(correction.splitlines()) <= 4
     for deviation in ("sent IonQ's step-zero task to Forte-1 while it was in maintenance",
                       "canceled and refunded", "identity gate on the four idle ones",
                       'only that or "Standard", at a price increase of zero',
@@ -253,14 +255,20 @@ def test_the_pinned_circuits_and_estimates_are_the_ones_the_plan_states():
     assert tuna["gates"] == run.tuna9_native(run.tuna9_circuit()[0])["counts"] and tuna["gates"]["cz"] == 43
     assert tuna["qubits"] == run.TUNA9_QUBITS
     assert f"Tuna-9 (cQASM, 43 `cz`): `{tuna['sha256']}`" in FLAT
-    # the prediction is the direction the two estimates give
-    assert iqm["estimate"] > ibm["estimate"]
+    # the estimates are within the registered 0.05, so the stated direction was withdrawn
+    assert 0 < iqm["estimate"] - ibm["estimate"] < 0.05
+    assert round(iqm["estimate"] - ibm["estimate"], 3) == 0.042
+    assert (f"**Correction, 2026-12-21, before any main-arm data: IQM Emerald gets no direction prediction.** The "
+            "registered rule is no prediction where the estimate is within 0.05 of IBM's, and IQM's 0.152 is "
+            "0.042 from IBM's 0.110.") in FLAT
+    assert "was stated against that rule and is withdrawn; the estimates, the selection and the pinned circuits stand" in FLAT
     assert "**Prediction, direction only: IQM Emerald WORSE THAN IBM.**" in FLAT
     assert f"IQM {iqm['estimate']:.3f}, from interleaved-benchmarking `cz` error and assignment readout error" in FLAT
     assert f"`ibm_kingston` {ibm['estimate']:.3f} for its saved circuit" in FLAT
     assert "(calibration of 2026-12-20 23:05 -05:00)" in FLAT and ibm["calibration"] == "2026-12-20 23:05:27-05:00"
     ledger = (PLAN.parent.parent / "PREDICTIONS.md").read_text()
-    assert f"IQM Emerald WORSE THAN IBM (estimates {iqm['estimate']:.3f} against {ibm['estimate']:.3f})" in ledger
+    assert (f"no prediction for IQM Emerald either, its estimate ({iqm['estimate']:.3f}) being within 0.05 of "
+            f"IBM's ({ibm['estimate']:.3f})") in ledger and "IQM Emerald WORSE THAN IBM" not in ledger
 
 
 def test_the_second_amendment_says_what_was_decided():
