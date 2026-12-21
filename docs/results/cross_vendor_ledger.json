@@ -856,6 +856,10 @@
   "provenance": "run through IQM Resonance",
   "about_to_submit": "2026-12-21T13:18:55Z",
   "job_id": "01a298c1-65b0-74fa-aa60-bf4b28ce66d0",
-  "submitted": "2026-12-21T13:19:02Z"
+  "submitted": "2026-12-21T13:19:02Z",
+  "status": "DONE",
+  "runtime_seconds": 1.028279,
+  "credits": 1.5,
+  "credits_basis": "0.75 a started second, measured at step zero"
  }
 ]
