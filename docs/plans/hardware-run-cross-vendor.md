@@ -54,3 +54,5 @@ job was canceled and refunded, the check now reads the backend list and refuses 
 the task went to Forte Enterprise, as the rule above gives. (2) The platform rejects a circuit with idle
 qubits, so the known-answer circuit carries an identity gate on the four idle ones. (3) The queue is named
 "Standard Queue"; the script accepts only that or "Standard", at a price increase of zero.
+Six tasks then failed with "Edge component failed" on three machines, including Open Quantum's own Bell
+example sent as a control; step zero is paused pending their reply.

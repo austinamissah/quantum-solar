@@ -1,5 +1,5 @@
 {
- "balance_credits": 23,
+ "balance_credits": 24,
  "jobs": [
   {
    "machine": "IQM Emerald",
@@ -13,15 +13,15 @@
    "job_id": "71c13967-2076-4051-8843-64fa14a4daf2",
    "submitted": "2026-12-20T20:14:42Z",
    "provenance": "run through Open Quantum Public Compute",
-   "status": "Queued",
-   "message": null,
+   "status": "Failed",
+   "message": "Edge component failed",
    "submitted_at": "2026-12-20T20:14:42.093Z",
    "transaction_id": null,
    "has_output": false,
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T22:36:31Z"
+   "read": "2026-12-21T01:21:05Z"
   },
   {
    "machine": "Rigetti Cepheus-1-108Q",
@@ -50,7 +50,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T22:36:31Z"
+   "read": "2026-12-21T01:21:05Z"
   },
   {
    "machine": "AQT IBEX Q1",
@@ -72,7 +72,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T22:36:31Z"
+   "read": "2026-12-21T01:21:05Z"
   },
   {
    "machine": "IonQ Forte-1",
@@ -101,7 +101,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T22:36:31Z"
+   "read": "2026-12-21T01:21:05Z"
   },
   {
    "machine": "Rigetti Cepheus-1-108Q",
@@ -123,7 +123,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T22:36:31Z"
+   "read": "2026-12-21T01:21:05Z"
   },
   {
    "machine": "IonQ Forte-1",
@@ -145,7 +145,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-20T22:36:31Z"
+   "read": "2026-12-21T01:21:05Z"
   }
  ]
 }
