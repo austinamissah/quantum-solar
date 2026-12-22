@@ -74,7 +74,8 @@ def test_the_draft_is_short_and_says_what_it_is():
     correction, _, post_hoc = correction.partition("\n**Post hoc note, 2026-12-21")
     post_hoc, _, reselection = post_hoc.partition("\n**Note, 2026-12-21, before IQM's main arm")
     reselection, _, order = reselection.partition("\n**Post hoc note, 2026-12-21: the order of IQM's bits")
-    assert 0 < len(order.splitlines()) <= 7
+    order, _, rigetti = order.partition("\n**Amendment, 2026-12-22, before any Open Quantum main-arm data")
+    assert 0 < len(order.splitlines()) <= 7 and 0 < len(rigetti.splitlines()) <= 13
     assert 0 < len(post_hoc.splitlines()) <= 11 and 0 < len(reselection.splitlines()) <= 9
     assert 0 < len(amendment.splitlines()) <= 27 and 0 < len(second.splitlines()) <= 15
     assert 0 < len(correction.splitlines()) <= 4
@@ -422,3 +423,53 @@ def test_the_post_hoc_note_on_iqms_bit_order_states_what_the_check_finds():
         one = [0.0] * 64
         one[1 << first[index]] = 1.0
         assert posthoc.reread(posthoc.np.array(one), first)[1 << index] == 1.0
+
+
+# --- the amendment of 2026-12-22: Rigetti's arm through Open Quantum ------------------------
+
+def test_rigettis_pinned_circuit_estimate_and_prediction_are_the_ones_the_plan_states(tmp_path):
+    import hashlib
+    import json
+    import cross_vendor_run as run
+    from qiskit import qasm2
+
+    pinned = json.loads(run.PINNED.read_text())
+    rigetti, ibm = pinned["rigetti:cepheus-1-108q"], pinned["ibm"]
+    saved = run.MAIN_QASM.read_bytes()
+    assert hashlib.sha256(saved).hexdigest() == run.MAIN_SHA256 == rigetti["sha256"]
+    assert f"saved as `docs/results/{run.MAIN_QASM.name}`, SHA-256 `{run.MAIN_SHA256}`" in FLAT
+    circuit = qasm2.loads(saved.decode())
+    assert circuit.count_ops()["cx"] == 30 and "30 `cx`" in FLAT
+    assert np.abs(run.outcome_probabilities(circuit) - power.IDEAL).sum() < 1e-9      # the registered circuit
+    assert run.pinned_main_qasm() == saved
+    (tmp_path / "other.qasm").write_bytes(saved + b"\n")
+    with pytest.raises(SystemExit, match="not the pinned"):
+        run.pinned_main_qasm(tmp_path / "other.qasm")
+
+    (cz_label, (e2, g)), = rigetti["figures"]["cz"].items()
+    (ro_label, (er, n)), = rigetti["figures"]["measure"].items()
+    compiled = json.loads(run.COMPILED.read_text())["machines"]["Rigetti Cepheus-1-108Q"]
+    assert (g, n) == (compiled["median"], 6) and (cz_label, ro_label) == ("median of 193 couplers", "median of 107 qubits")
+    assert rigetti["estimate"] == pytest.approx(1 - (1 - e2) ** g * (1 - er) ** n) == run.estimate_from(rigetti["figures"])
+    assert f"g = {g}, the local compile's median; e₂ = {e2:.4f} and e_r = {er:.3f}" in FLAT
+    assert "medians of the 193 couplers' interleaved-benchmarking `cz` error and of the 107 qubits' readout error" in FLAT
+    assert f"ε̂ = {rigetti['estimate']:.3f} against `ibm_kingston`'s {ibm['estimate']:.3f}" in FLAT
+    assert rigetti["calibration_captured"] == "2026-12-21T21:32:03+00:00" and "(captured 2026-12-21 21:32 UTC)" in FLAT
+    # the registered rule: a direction only where the estimates differ by more than 0.05
+    assert rigetti["estimate"] - ibm["estimate"] > 0.05
+    assert "**Prediction, direction only: Rigetti Cepheus-1-108Q WORSE THAN IBM.**" in FLAT
+    for caveat in ("They are device medians because the platform chooses the qubits.", "so the days differ",
+                   "AQT, IonQ and Open Quantum's IQM route stay closed."):
+        assert caveat in FLAT, caveat
+    assert run.MAIN_OPEN == ("Rigetti Cepheus-1-108Q",)
+
+    # the medians are recomputed from a calibration record of the platform's shape
+    record = {"gates": [{"name": "cz", "qubits": ["$0", "$1"], "fidelity": {"value": f}} for f in (0.99, 0.98, 0.90)],
+              "qubits": {"$0": {"readout": {"fidelity": {"value": 0.95}}}, "$1": {"t1": {}},
+                         "$2": {"readout": {"fidelity": {"value": 0.97}}}}}
+    figures = run.open_quantum_figures(record, 43)
+    assert figures["cz"] == {"median of 3 couplers": [pytest.approx(0.02), 43]}
+    assert figures["measure"] == {"median of 2 qubits": [pytest.approx(0.04), 6]}
+    local = run.RESULTS / "cross_vendor_step_zero_calibration_rigetti_cepheus-1-108q.json"
+    if local.exists():                               # kept locally, not in the repository
+        assert run.open_quantum_figures(json.loads(local.read_text()), int(g)) == rigetti["figures"]

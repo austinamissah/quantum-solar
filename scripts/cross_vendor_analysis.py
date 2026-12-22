@@ -33,6 +33,9 @@ ARMS = {
     "ibm_kingston rounded": {"circuit": "rounded", "needs": 10, "against": None},
     "QI Tuna-9": {"circuit": "rounded", "needs": 10, "against": "ibm_kingston rounded"},
     "IQM Emerald": {"circuit": "registered", "needs": 5, "against": "ibm_kingston registered"},
+    "Rigetti Cepheus-1-108Q through Open Quantum": {
+        "circuit": "registered", "needs": 10, "against": "ibm_kingston registered",
+        "predicted": "WORSE THAN IBM"},       # the plan's amendment of 2026-12-22
 }
 
 
@@ -112,12 +115,17 @@ def analyze(replicates: dict) -> dict:
         if other is None:
             continue
         if name not in scores or other not in scores:
-            pairs[name] = {"against": other, "verdict": "not run"}
+            pairs[name] = {"against": other, "verdict": "not run",
+                           **({"predicted": spec["predicted"]} if "predicted" in spec else {})}
             continue
         gap, low, high = map(float, welch_interval(scores[name], scores[other], level=PAIR_LEVEL))
         short = len(scores[name]) < spec["needs"] or len(scores[other]) < ARMS[other]["needs"]
         pairs[name] = {"against": other, "gap": gap, "low": low, "high": high, "level": PAIR_LEVEL,
                        "verdict": "INCOMPLETE" if short else pair_verdict(low, high)}
+        if "predicted" in spec:
+            pairs[name]["predicted"] = spec["predicted"]
+            if not short:
+                pairs[name]["prediction"] = "held" if pairs[name]["verdict"] == spec["predicted"] else "falsified"
     rounding = None
     if all(arm in scores for arm in ("ibm_kingston rounded", "ibm_kingston registered")):
         gap, low, high = map(float, welch_interval(scores["ibm_kingston rounded"],
