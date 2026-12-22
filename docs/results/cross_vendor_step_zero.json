@@ -1,5 +1,5 @@
 {
- "balance_credits": 23,
+ "balance_credits": 18,
  "jobs": [
   {
    "machine": "IQM Emerald",
@@ -22,7 +22,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T23:46:13Z"
+   "read": "2026-12-22T03:09:48Z"
   },
   {
    "machine": "Rigetti Cepheus-1-108Q",
@@ -52,7 +52,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T23:46:13Z"
+   "read": "2026-12-22T03:09:49Z"
   },
   {
    "machine": "AQT IBEX Q1",
@@ -75,7 +75,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T23:46:13Z"
+   "read": "2026-12-22T03:09:49Z"
   },
   {
    "machine": "IonQ Forte-1",
@@ -105,7 +105,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T23:46:13Z"
+   "read": "2026-12-22T03:09:49Z"
   },
   {
    "machine": "Rigetti Cepheus-1-108Q",
@@ -128,7 +128,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T23:46:13Z"
+   "read": "2026-12-22T03:09:49Z"
   },
   {
    "machine": "IonQ Forte-1",
@@ -151,7 +151,7 @@
    "has_calibration": false,
    "proof": {},
    "extra": {},
-   "read": "2026-12-21T23:46:13Z"
+   "read": "2026-12-22T03:09:49Z"
   },
   {
    "machine": "Rigetti Cepheus-1-108Q",
@@ -181,7 +181,7 @@
     "extra": {}
    },
    "extra": {},
-   "read": "2026-12-21T23:46:14Z",
+   "read": "2026-12-22T03:09:49Z",
    "output": {
     "111000": 16,
     "111010": 3,
@@ -198,6 +198,30 @@
     "000110": 1
    },
    "calibration_file": "cross_vendor_step_zero_calibration_rigetti_cepheus-1-108q.json"
+  },
+  {
+   "machine": "IonQ Forte-1",
+   "stage": "step-zero",
+   "replicate": 1,
+   "circuit": "chain",
+   "shots": 100,
+   "list_price": 4.98,
+   "short_code": "ionq:forte-ent",
+   "quote_credits": 5,
+   "balance_before": 23,
+   "job_id": "df9e57b7-a7b7-4f6f-ac2f-aee9129be876",
+   "submitted": "2026-12-22T02:17:02Z",
+   "provenance": "run through Open Quantum Public Compute",
+   "device_short_code": "ionq:forte-ent",
+   "status": "Queued",
+   "message": null,
+   "submitted_at": "2026-12-22T02:17:02.257Z",
+   "transaction_id": null,
+   "has_output": false,
+   "has_calibration": false,
+   "proof": {},
+   "extra": {},
+   "read": "2026-12-22T03:09:49Z"
   }
  ]
 }

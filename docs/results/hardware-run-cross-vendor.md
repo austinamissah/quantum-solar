@@ -33,5 +33,5 @@ nearly level with IBM, 0.301 against 0.306.
 - **Cost.** IBM's arm took 8 QPU seconds and Tuna-9's was free. IQM billed 83.25 credits against 30, of
   which 67.50 for one replicate; whether that is correct is a question with IQM.
 
-**Not run:** Rigetti Cepheus-1-108Q, AQT IBEX Q1 and IonQ Forte-1, the arms that would carry
-predictions. Six test jobs failed on Open Quantum; each arm runs only if a control job succeeds by 2027-01-15.
+**Not run:** Rigetti Cepheus-1-108Q, AQT IBEX Q1 and IonQ Forte-1, through Open Quantum. Where each stands,
+and all six machines side by side: [`../VENDORS.md`](../VENDORS.md).
