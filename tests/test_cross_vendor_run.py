@@ -189,8 +189,10 @@ def test_the_ionq_machine_is_decided_once_and_never_mixed(tmp_path):
     first = run.run_stage("main", ["IonQ Forte-1"], quote=False, yes_spend_money=True, **options)
     assert {t["short_code"] for t in first} == {"ionq:forte-ent"} and fake.checks == 1
     assert len(first) == 10 and {t["shots"] for t in first} == {499}
+    assert run.run_stage("main", ["IonQ Forte-1"], quote=True, yes_spend_money=False, **options) == []
+    ledger.write_text(json.dumps(json.loads(ledger.read_text())[:4]))      # a restart after four tasks
     again = run.run_stage("main", ["IonQ Forte-1"], quote=True, yes_spend_money=False, **options)
-    assert {t["short_code"] for t in again} == {"ionq:forte-ent"} and fake.checks == 1
+    assert len(again) == 6 and {t["short_code"] for t in again} == {"ionq:forte-ent"} and fake.checks == 1
     assert run.decide_backend("IonQ Forte-1", "main", [], Fake(accepting=True)) == "ionq:forte-1"
 
 
@@ -447,7 +449,14 @@ def test_the_main_stage_is_open_for_rigetti_alone_and_sends_the_pinned_file_one_
     assert [(e["replicate"], e["shots"], e["short_code"]) for e in entries] == [
         (k, 998, "rigetti:cepheus-1-108q") for k in range(1, 11)]
     assert [e["balance_before"] for e in entries] == list(range(12, 2, -1))      # read again before each task
+    run.main()                                       # a rerun of a complete arm sends nothing
+    assert len(fake.created) == 10 and len(json.loads(ledger.read_text())) == 10
+    ledger.write_text(json.dumps([e for e in entries if e["replicate"] != 10]))
+    run.main()                                       # and a rerun of a short one, only what is missing
+    resumed = json.loads(ledger.read_text())
+    assert len(fake.created) == 11 and [e["replicate"] for e in resumed] == [*range(1, 10), 10]
+    ledger.write_text(json.dumps(entries[:9]))
     monkeypatch.setattr(run, "MAIN_SHA256", "0" * 64)
     with pytest.raises(run.Refused, match="not the pinned"):
         run.main()
-    assert len(fake.created) == 10
+    assert len(fake.created) == 11

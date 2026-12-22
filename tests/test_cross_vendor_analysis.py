@@ -110,8 +110,13 @@ def test_bit_order_and_malformed_outcomes():
     assert mean == 2 and high - mean == pytest.approx(4.302652729911275 / np.sqrt(3))
 
 
+RIGETTI = "Rigetti Cepheus-1-108Q through Open Quantum"
+
+
 def test_the_write_up_states_the_recorded_results():
+    import itertools
     import json
+    from qiskit import qasm2
     import cross_vendor_iqm_posthoc as posthoc
     import cross_vendor_run as run
 
@@ -120,7 +125,9 @@ def test_the_write_up_states_the_recorded_results():
     assert done == json.loads(json.dumps(analysis.analyze(analysis.load())))     # the saved analysis is current
     pinned = json.loads(run.PINNED.read_text())
     ibm_circuits = run.ibm_main_circuits()[0]
+    sent = qasm2.loads(run.pinned_main_qasm().decode()).count_ops()["cx"]
     gates = {"IQM Emerald": run.iqm_pin()["cz"], "QI Tuna-9": pinned["tuna9"]["gates"]["cz"],
+             RIGETTI: f"{sent} as sent",
              **{f"ibm_kingston {arm}": ibm_circuits[arm].num_nonlocal_gates() for arm in run.IBM_ARMS}}
     for name, arm in done["arms"].items():
         machine = f"`{name.split()[0]}`" if name.startswith("ibm") else name
@@ -136,17 +143,51 @@ def test_the_write_up_states_the_recorded_results():
         assert arm["n"] == 10 and arm["shots"] == [998]
     rounding = done["rounding_on_ibm"]
     assert rounding["low"] < 0 < rounding["high"] and f"moved IBM by {rounding['gap']:+.3f}" in text
-    ibm, iqm, tuna = (done["arms"][n]["secondaries"] for n in ("ibm_kingston registered", "IQM Emerald", "QI Tuna-9"))
+    ibm, iqm, rigetti, tuna = (done["arms"][n]["secondaries"]
+                               for n in ("ibm_kingston registered", "IQM Emerald", RIGETTI, "QI Tuna-9"))
     for words, key in (("linear cross-entropy", "cross_entropy"), ("Hellinger fidelity", "hellinger")):
-        assert ibm[key] > iqm[key] > tuna[key]
-        assert f"{words} {ibm[key]:.3f}, {iqm[key]:.3f} and {tuna[key]:.3f}" in text
+        assert ibm[key] > iqm[key] > rigetti[key] > tuna[key]
+        assert f"{words} {ibm[key]:.3f}, {iqm[key]:.3f}, {rigetti[key]:.3f} and {tuna[key]:.3f}" in text
+    order = [done["arms"][n]["mean"] for n in ("ibm_kingston registered", "IQM Emerald", RIGETTI, "QI Tuna-9")]
+    assert order == sorted(order) and "IBM, IQM, Rigetti, Tuna-9" in text
     assert f"{iqm['top8']:.3f} against {ibm['top8']:.3f}" in text
     assert min(done["arms"]["QI Tuna-9"]["tvd"]) > 1
     found = posthoc.check()
     assert f"best-fitting order gives {found['tvd'][0]:.3f}, and both verdicts stand" in text
     billed = [e["credits"] for e in run.read_ledger() if e.get("route") == "IQM Resonance"]
     assert f"IQM billed {sum(billed):.2f} credits against 30, of which {max(billed):.2f} for one replicate" in text
-    assert "None of these arms carried a prediction" in text and "ranks no vendor in general" in text
+    assert "ranks no vendor in general" in text and "On this circuit, on these days" in text
+    # Rigetti: the one arm with a prediction, and what its worse-than-noise score is not
+    pair = done["against_ibm"][RIGETTI]
+    assert (pair["predicted"], pair["verdict"], pair["prediction"]) == ("WORSE THAN IBM", "WORSE THAN IBM", "held")
+    assert "Rigetti's arm carried the one prediction, WORSE THAN IBM: **held**." in text
+    assert not any("predicted" in p for name, p in done["against_ibm"].items() if name != RIGETTI)
+    main = json.loads((run.RESULTS / "cross_vendor_main.json").read_text())["jobs"]
+    assert len(main) == 10 and {j["status"] for j in main} == {"Completed"}
+    assert {j["submitted"][:10] for j in main} == {"2026-12-22"} and "Rigetti's on 2026-12-22" in text
+    assert min(done["arms"][RIGETTI]["tvd"]) > 1 and "worse than uniform noise too,** in all ten replicates" in text
+    pooled = {}
+    for job in main:
+        for key, n in job["counts"].items():
+            pooled[key] = pooled.get(key, 0) + n
+    ideal = IDEAL["registered"]
+    def score(order):
+        table = {}
+        for key, n in pooled.items():
+            moved = "".join(key[i] for i in order)
+            table[moved] = table.get(moved, 0) + n
+        return analysis.measures(analysis.probabilities(table), ideal)["tvd"]
+    orders = {order: score(order) for order in itertools.permutations(range(6))}
+    registered = orders[tuple(range(6))]
+    assert len(orders) == 720 and registered == min(orders.values())
+    assert f"fits best of all 720 ({registered:.3f} on the pooled counts)" in text
+    shots = sum(pooled.values())
+    ones = [sum(n for key, n in pooled.items() if key[i] == "1") / shots for i in range(6)]
+    expected = [sum(ideal[x] for x in range(64) if format(x, "06b")[i] == "1") for i in range(6)]
+    assert sum(o < e for o, e in zip(ones, expected)) == 5 and "five of the six qubits read 1 less often" in text
+    assert sum(j["quote_credits"] for j in main) == 10
+    assert "Rigetti's ten tasks took 10 of Open Quantum's 25 free credits" in text
+    assert "**Not run:** AQT IBEX Q1 and IonQ Forte-1, through Open Quantum." in text
 
 
 def test_open_quantum_main_counts_are_loaded_through_the_one_bit_order_function(tmp_path, monkeypatch):
@@ -191,7 +232,8 @@ def test_the_at_a_glance_page_states_the_recorded_results_and_where_each_machine
     rows = {line.split("|")[1].strip(): [cell.strip() for cell in line.split("|")[2:-1]]
             for line in raw.splitlines() if line.startswith("| ") and "---" not in line}
     done = json.loads(analysis.OUT.read_text())
-    scored = {"`ibm_kingston`": "ibm_kingston registered", "IQM Emerald": "IQM Emerald", "Tuna-9": "QI Tuna-9"}
+    scored = {"`ibm_kingston`": "ibm_kingston registered", "IQM Emerald": "IQM Emerald", "Tuna-9": "QI Tuna-9",
+              "Rigetti Cepheus-1-108Q": RIGETTI}
     for label, name in scored.items():
         pair = done["against_ibm"].get(name, {})
         assert rows[label][1:4] == ["ran", f"{done['arms'][name]['mean']:.3f}", pair.get("verdict", "")]
@@ -213,7 +255,8 @@ def test_the_at_a_glance_page_states_the_recorded_results_and_where_each_machine
     # Open Quantum: every job the account holds, from the two read-back records
     step_zero = json.loads((run.RESULTS / "cross_vendor_step_zero.json").read_text())
     control = json.loads((run.RESULTS / "cross_vendor_control.json").read_text())
-    jobs = step_zero["jobs"] + control["jobs"]
+    main = json.loads((run.RESULTS / "cross_vendor_main.json").read_text())
+    jobs = step_zero["jobs"] + control["jobs"] + main["jobs"]
     assert {e["job_id"] for e in ledger if e.get("provenance") == run.PROVENANCE} == {j["job_id"] for j in jobs}
     failed = [j for j in jobs if j["status"] == "Failed"]
     assert len(failed) == 7 and len({j["short_code"] for j in failed}) == 4
@@ -222,12 +265,12 @@ def test_the_at_a_glance_page_states_the_recorded_results_and_where_each_machine
     completed = [j for j in jobs if j["status"] == "Completed"]
     spent = sum(j["quote_credits"] for j in completed)
     assert {j["short_code"] for j in completed} == {"rigetti:cepheus-1-108q"}
-    assert rows["Rigetti Cepheus-1-108Q"][4] == f"{spent} credits, on tests" and "25 free credits" in text
+    assert rows["Rigetti Cepheus-1-108Q"][4] == f"{spent} of 25 free credits" and "25 free credits" in text
     waiting = [j for j in jobs if j["status"] in run.ACTIVE_STATUSES]
     assert [(j["short_code"], j["status"]) for j in waiting] == [("ionq:forte-ent", "Queued")]
     held = sum(j["quote_credits"] for j in waiting)
     assert rows["IonQ Forte Enterprise"][1] == "known-answer test queued" and rows["IonQ Forte Enterprise"][4] == f"{held} credits held"
-    assert step_zero["balance_credits"] == 25 - spent - held
+    assert step_zero["balance_credits"] == main["balance_credits"] == 25 - spent - held
     aqt = [j for j in jobs if j["short_code"] == "aqt:ibex-q1"]
     assert [j["status"] for j in aqt] == ["Failed"] and rows["AQT IBEX Q1"][1] == "no job completed"
     bell = next(j for j in control["jobs"] if j["status"] == "Completed")
@@ -236,18 +279,21 @@ def test_the_at_a_glance_page_states_the_recorded_results_and_where_each_machine
     chain = next(j for j in step_zero["jobs"] if j["status"] == "Completed")
     assert chain["counts"]["000111"] == 16 and sum(chain["counts"].values()) == 20
     assert chain["bit_order_as_returned"]["verdict"] == "reversed" and "keyed with qubit 0 first" in text
-    assert rows["Rigetti Cepheus-1-108Q"][5] == "known-answer test right on 16 of 20 shots"
+    assert "its known-answer test was right on 16 of 20" in text
 
     # where the unscored arms stand: tied to the records, so a run cannot leave this page behind
-    assert not [e for e in ledger if e["stage"] in ("main", "second-day")]
+    sent = [e for e in ledger if e["stage"] in ("main", "second-day")]
+    assert {(e["machine"], e["stage"]) for e in sent} == {("Rigetti Cepheus-1-108Q", "main")} and len(sent) == 10
     pinned = json.loads(run.PINNED.read_text())
-    arm = done["against_ibm"]["Rigetti Cepheus-1-108Q through Open Quantum"]
-    assert arm["verdict"] == "not run" and rows["Rigetti Cepheus-1-108Q"][1:4] == [
-        "registered, not run", "", f"predicted {arm['predicted']}"]
-    assert (f"(estimate {pinned['rigetti:cepheus-1-108q']['estimate']:.3f} against IBM's "
-            f"{pinned['ibm']['estimate']:.3f}); its ten tasks have not been sent") in text
+    arm = done["against_ibm"][RIGETTI]
+    assert arm["prediction"] == "held" and min(done["arms"][RIGETTI]["tvd"]) > 1
+    assert rows["Rigetti Cepheus-1-108Q"][5] == "worse than uniform noise; its prediction held"
+    assert (f"with its prediction (estimate {pinned['rigetti:cepheus-1-108q']['estimate']:.3f} against IBM's "
+            f"{pinned['ibm']['estimate']:.3f}) before it ran") in text
+    assert max(e["submitted"] for e in ledger if e["stage"] == "ibm-main") < "2026-12-22" <= min(e["submitted"] for e in sent)
+    assert "on 2026-12-21, Rigetti's on 2026-12-22" in text
     assert run.MAIN_OPEN == ("Rigetti Cepheus-1-108Q",)
-    for caveat in ("this ranks no vendor in general", "on this circuit, on this day", "cause not established",
+    for caveat in ("this ranks no vendor in general", "on this circuit, on these days", "cause not established",
                    "whether the bill is correct is a question with IQM", "No second-day run has been made.",
-                   "The three reached through Open Quantum have no score yet."):
+                   "AQT's and IonQ's, reached through Open Quantum, have no score yet."):
         assert caveat in text, caveat

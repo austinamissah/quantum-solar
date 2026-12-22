@@ -84,8 +84,8 @@ above random guessing. Gate count, not qubit count, is the binding resource
 does the slack-free encoding degrade less than the exact one (yes, and it replicated); how much
 does one circuit vary from run to run (a 10-replicate spread); does a second QAOA layer help net
 of noise (yes, replicated); does compiling to native RZZ gates beat `cz` (yes on the registered
-measure, replicated; at two layers other measures disagree). The same circuit then ran on IQM's and
-Quantum Inspire's machines, and both degraded more than IBM's
+measure, replicated; at two layers other measures disagree). The same circuit then ran on IQM's, Rigetti's
+and Quantum Inspire's machines, and all three degraded more than IBM's
 ([six machines at a glance](docs/VENDORS.md)). Each is written up in
 `docs/results/`. **On IBM, in total: 10 jobs, 193 circuits, 1,158,648 shots, 331 seconds of QPU time**,
 every one listed in [`docs/results/hardware-jobs.md`](docs/results/hardware-jobs.md).

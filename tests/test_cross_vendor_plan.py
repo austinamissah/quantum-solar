@@ -89,7 +89,7 @@ def test_the_draft_is_short_and_says_what_it_is():
                       "Open Quantum writes qubit 0 first", "that order is shown for Rigetti alone"):
         assert deviation in FLAT, deviation
     assert ("**Status: REGISTERED 2026-12-20. Step zero through Open Quantum resumed 2026-12-21 and Rigetti has "
-            "passed (see the dated notes); the `ibm_kingston`, Tuna-9 and IQM Emerald main arms ran 2026-12-21, no other.**") in FLAT
+            "passed (see the dated notes); the `ibm_kingston`, Tuna-9 and IQM Emerald main arms ran 2026-12-21 and Rigetti's 2026-12-22, no other.**") in FLAT
     for sentence in (
         "It ranks no vendor in general.", "deciding no verdict",
         "no prediction where it is within 0.05 of IBM's, in that unit",

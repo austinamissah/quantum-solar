@@ -128,8 +128,33 @@
   },
   "Rigetti Cepheus-1-108Q through Open Quantum": {
    "circuit": "registered",
-   "n": 0,
-   "verdict": "not run"
+   "n": 10,
+   "floor": 0.22058622295052033,
+   "shots": [
+    998
+   ],
+   "tvd": [
+    1.083088967818539,
+    1.0939326882538896,
+    1.104419726235769,
+    1.1071934119214162,
+    1.1350658267943385,
+    1.0926511255125453,
+    1.1330361800150277,
+    1.1580590141551528,
+    1.138104870417529,
+    1.1065384106205698
+   ],
+   "secondaries": {
+    "cross_entropy": 0.4616042692307717,
+    "hellinger": 0.6844818403704785,
+    "top8": 0.24839679358717434
+   },
+   "mean": 1.1152090221744775,
+   "low": 1.097814226121467,
+   "high": 1.132603818227488,
+   "sd": 0.02431624816623193,
+   "verdict": "ABOVE FLOOR"
   }
  },
  "against_ibm": {
@@ -151,8 +176,13 @@
   },
   "Rigetti Cepheus-1-108Q through Open Quantum": {
    "against": "ibm_kingston registered",
-   "verdict": "not run",
-   "predicted": "WORSE THAN IBM"
+   "gap": 0.7977485515252221,
+   "low": 0.7674784068138519,
+   "high": 0.8280186962365922,
+   "level": 0.99,
+   "verdict": "WORSE THAN IBM",
+   "predicted": "WORSE THAN IBM",
+   "prediction": "held"
   }
  },
  "rounding_on_ibm": {

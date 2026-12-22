@@ -487,6 +487,12 @@ def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circu
     if yes_spend_money and IQM_BLOCK and any(t["machine"] == "IQM Emerald" for t in tasks):
         raise Refused(IQM_BLOCK)
     ledger = read_ledger(ledger_path)
+    if stage in ("main", "second-day"):
+        # A restarted arm sends only what is missing: a replicate already recorded, and not
+        # withdrawn, is never sent twice.
+        held = {(e["machine"], e["replicate"], e.get("part")) for e in ledger
+                if e.get("stage") == stage and not e.get("withdrawn")}
+        tasks = [t for t in tasks if (t["machine"], t["replicate"], t.get("part")) not in held]
     targets = json.loads(TARGETS.read_text())["machines"] if TARGETS.exists() else {}
     for task in tasks:
         floor = targets.get(task["machine"], {}).get("limits", {}).get("min_shots", 1)

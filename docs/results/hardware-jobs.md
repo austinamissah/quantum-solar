@@ -5,7 +5,7 @@
 **10 jobs, 193 circuits, 1,158,648 shots, 331 seconds of QPU time on ibm_fez, ibm_kingston.**
 
 Every IBM number in the hardware write-ups traces to one of these job IDs.
-The IQM and Quantum Inspire jobs are in `cross_vendor_direct_main.json`.
+The IQM and Quantum Inspire jobs are in `cross_vendor_direct_main.json`, Rigetti's in `cross_vendor_main.json`.
 They are listed so a reader can see the runs were real, small, and few — and because the most useful decision in the project was *declining* to spend more (docs/LESSONS.md section 9).
 
 | run | date | job ID(s) | circuits | shots | QPU s | write-up |
