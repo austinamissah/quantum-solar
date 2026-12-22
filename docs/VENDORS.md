@@ -1,0 +1,38 @@
+# Six machines from five vendors, at a glance
+
+**Verdict: three machines have a scored result, and on this circuit, on this day, `ibm_kingston` degraded
+least. The three reached through Open Quantum have no score yet.** State on 2026-12-22.
+
+| machine | reached through | status | normalized TVD | against IBM | cost | what stood out |
+|---|---|---|---:|---|---|---|
+| `ibm_kingston` | IBM Open Plan | ran | 0.317 | | free, 8 QPU seconds | compiles onto its own best qubits |
+| IQM Emerald | IQM Resonance | ran | 0.563 | WORSE THAN IBM | 83.25 credits billed against 30 free | runs the circuit as sent; billed by the second |
+| Tuna-9 | Quantum Inspire | ran | 1.304 | WORSE THAN IBM | free | rounds angles to 5°; worse than uniform noise, cause not established |
+| Rigetti Cepheus-1-108Q | Open Quantum | registered, not run | | predicted WORSE THAN IBM | 2 credits, on tests | known-answer test right on 16 of 20 shots |
+| IonQ Forte Enterprise | Open Quantum | known-answer test queued | | | 5 credits held | stands in for Forte-1, in maintenance |
+| AQT IBEX Q1 | Open Quantum | no job completed | | | none | its one test job failed; not accepting jobs since |
+
+Lower is better; 1.0 is uniform noise and 0.221 a perfect machine at this shot count. "Ran" is ten
+replicates of 998 shots of one six-qubit circuit on 2026-12-21. Scores, intervals and limits:
+[`results/hardware-run-cross-vendor.md`](results/hardware-run-cross-vendor.md). Plan and dated amendments:
+[`plans/hardware-run-cross-vendor.md`](plans/hardware-run-cross-vendor.md). **One circuit, one day
+and one calibration per machine: this ranks no vendor in general.**
+
+**The platforms, as they were to use.**
+- **IBM, direct.** Free on the Open Plan. The compiler picks qubits across the whole device, and error
+  mitigation was switched off explicitly.
+- **IQM Resonance.** It sends a circuit as given, with no routing, so the qubits were chosen here from its
+  calibration data, and mitigation was set off explicitly. One replicate ran 90 seconds and cost 67.50
+  credits; whether the bill is correct is a question with IQM.
+- **Quantum Inspire.** Free, with no routing and no mitigation option. Its server rounds every rotation
+  angle to 5°, so Tuna-9 is compared with IBM running the same rounded circuit. Its known-answer test was
+  right on 20 of 20 shots, yet the main arm scored worse than noise in every replicate.
+- **Open Quantum.** One account, one OpenQASM file and a quote in credits before each job, for four
+  vendors; 25 free credits. An outage at one of its providers failed seven test jobs on four machines on
+  2026-12-20, each refunded, and support explained it the next day. Since then a Bell-pair control on
+  Rigetti returned 00 or 11 on 18 of 20 shots. A job returns counts, a calibration snapshot and a signed
+  proof, not the circuit as executed or the qubits used. Rigetti's counts come keyed with qubit 0 first.
+
+**Not yet done.** Rigetti's arm was registered on 2026-12-22 with its prediction (estimate 0.579 against
+IBM's 0.110); its ten tasks have not been sent. IonQ's known-answer test is queued and its arm is not
+open. AQT's arm and IQM's route through Open Quantum are closed. No second-day run has been made.
