@@ -68,7 +68,7 @@ def test_the_draft_is_short_and_says_what_it_is():
 
     registered, _, notes = PLAN.read_text().partition("\n**Note, 2026-12-20, step zero")
     notes, _, amendment = notes.partition("\n**Amendment, 2026-12-20, before any main-arm data.**")
-    assert len(registered.splitlines()) <= 50 and len(notes.splitlines()) <= 18
+    assert len(registered.splitlines()) <= 50 and len(notes.splitlines()) <= 19
     amendment, _, second = amendment.partition("\n**Amendment, 2026-12-20, after Tuna-9's step zero")
     second, _, correction = second.partition("\n**Correction, ")
     correction, _, post_hoc = correction.partition("\n**Post hoc note, 2026-12-21")
@@ -85,10 +85,10 @@ def test_the_draft_is_short_and_says_what_it_is():
                       "step zero is paused pending their reply",
                       "was an outage at one of their providers", "no mitigation by default",
                       "step zero through Open Quantum now sends the chain circuit",
-                      "Open Quantum writes qubit 0 first"):
+                      "Open Quantum writes qubit 0 first", "that order is shown for Rigetti alone"):
         assert deviation in FLAT, deviation
-    assert ("**Status: REGISTERED 2026-12-20. Step-zero test tasks were sent and step zero is paused "
-            "(see the dated note); the `ibm_kingston`, Tuna-9 and IQM Emerald main arms ran 2026-12-21, no other.**") in FLAT
+    assert ("**Status: REGISTERED 2026-12-20. Step zero through Open Quantum resumed 2026-12-21 and Rigetti has "
+            "passed (see the dated notes); the `ibm_kingston`, Tuna-9 and IQM Emerald main arms ran 2026-12-21, no other.**") in FLAT
     for sentence in (
         "It ranks no vendor in general.", "deciding no verdict",
         "no prediction where it is within 0.05 of IBM's, in that unit",
