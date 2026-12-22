@@ -1,7 +1,7 @@
 # Pre-registration: one circuit on five machines from five vendors (T3/cp3, reps=1)
 
-**Status: REGISTERED 2026-12-20. Step-zero test tasks were sent and step zero is paused (see the dated
-note); the `ibm_kingston`, Tuna-9 and IQM Emerald main arms ran 2026-12-21, no other.** Prices: Open Quantum Public list, 2026-12-20. **Circuit:**
+**Status: REGISTERED 2026-12-20. Step zero through Open Quantum resumed 2026-12-21 and Rigetti has passed (see the dated
+notes); the `ibm_kingston`, Tuna-9 and IQM Emerald main arms ran 2026-12-21, no other.** Prices: Open Quantum Public list, 2026-12-20. **Circuit:**
 `T3/cp3`, seed 0, α = 0.021, reps=1, registered angles, six qubits. The IBM arm re-sends the saved reps=1
 `cz` + `rzz` circuit of the fractional run.
 
@@ -66,6 +66,7 @@ Added 2026-12-21, before any step-zero result: step zero through Open Quantum no
 the first amendment's (7), expecting 000111, with no idle qubit or identity gate; earlier tasks sent the first.
 Added 2026-12-21, Rigetti's step zero (job 2e0c1f51): 111000 on 16 of 20 shots, 111010 on 3, 011000 on 1, none
 000111. Open Quantum writes qubit 0 first, the reverse of what step zero assumed; read so, 16 of 20 are right.
+Correction, 2026-12-21: that order is shown for Rigetti alone; no other machine there has a step-zero answer.
 
 **Amendment, 2026-12-20, before any main-arm data.** (1) **Main run, free and direct:** `ibm_kingston`,
 IQM Emerald through IQM Resonance (replacing its Open Quantum route) and Quantum Inspire Tuna-9, ten
