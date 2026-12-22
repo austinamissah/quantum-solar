@@ -146,3 +146,17 @@ gives the registered ideal only in the recorded order (next best: TVD 0.003, bit
 the order best on average (1, 2, 0) IQM scores 0.522 [0.499, 0.546], not 0.563: still ABOVE FLOOR and, at
 +0.205 [+0.168, +0.242], WORSE THAN IBM. That order was picked on these counts, which favors IQM; no
 verdict changes (`scripts/cross_vendor_iqm_posthoc.py`).
+
+**Amendment, 2026-12-22, before any Open Quantum main-arm data: Rigetti's arm opens.** Its control job and
+step zero passed on 2026-12-21 (the dated notes above), the condition the first amendment set. **Circuit
+sent:** the one OpenQASM file, 30 `cx`, saved as `docs/results/cross_vendor_circuit.qasm`, SHA-256
+`bd98645738488dacd96098a2da6fd1b0e8a5b81a6d7fa2f6e392b37ec8d86da6`; the script sends those bytes or nothing.
+**Counts** are read with each key reversed, as step zero showed. **Estimate,** by the registered formula: g =
+43, the local compile's median; e₂ = 0.0142 and e_r = 0.041, the medians of the 193 couplers'
+interleaved-benchmarking `cz` error and of the 107 qubits' readout error in step zero's calibration file
+(captured 2026-12-21 21:32 UTC). They are device medians because the platform chooses the qubits. ε̂ = 0.579
+against `ibm_kingston`'s 0.110; the figures are in `docs/results/cross_vendor_pinned.json`. **Prediction,
+direction only: Rigetti Cepheus-1-108Q WORSE THAN IBM.** It is compared with IBM's registered arm of
+2026-12-21 at the 99% level, so the days differ. Ten tasks of 998 shots are sent one at a time, each after the
+balance, the quote and the machine's availability are read. AQT, IonQ and Open Quantum's IQM route stay
+closed.

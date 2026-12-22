@@ -125,6 +125,11 @@
    "high": 0.5950822724465143,
    "sd": 0.04459919776906235,
    "verdict": "ABOVE FLOOR"
+  },
+  "Rigetti Cepheus-1-108Q through Open Quantum": {
+   "circuit": "registered",
+   "n": 0,
+   "verdict": "not run"
   }
  },
  "against_ibm": {
@@ -143,6 +148,11 @@
    "high": 0.2931587196772613,
    "level": 0.99,
    "verdict": "WORSE THAN IBM"
+  },
+  "Rigetti Cepheus-1-108Q through Open Quantum": {
+   "against": "ibm_kingston registered",
+   "verdict": "not run",
+   "predicted": "WORSE THAN IBM"
   }
  },
  "rounding_on_ibm": {

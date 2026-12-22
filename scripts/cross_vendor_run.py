@@ -62,6 +62,11 @@ MAX_SHOTS_PER_TASK = {"IonQ Forte-1": 499}
 #: lists as supported, logical qubits, default options. The platform compiles it.
 COMMON_BASIS = ["cx", "rz", "rx", "h"]
 MAIN_QASM = RESULTS / "cross_vendor_circuit.qasm"
+#: The file as saved and pinned by the plan's amendment of 2026-12-22: what a main arm sends.
+MAIN_SHA256 = "bd98645738488dacd96098a2da6fd1b0e8a5b81a6d7fa2f6e392b37ec8d86da6"
+#: Main arms open to quotes and spending: a machine joins once its control and step zero
+#: have passed and a dated amendment has fixed its prediction.
+MAIN_OPEN = ("Rigetti Cepheus-1-108Q",)
 COMPILE_SEEDS = range(20)
 STAGE_MACHINES = {"step-zero": list(SHORT_CODE), "main": list(SHORT_CODE),
                   "second-day": [m for m in plan.SECOND_DAY if m in SHORT_CODE],
@@ -216,6 +221,15 @@ def main_qasm() -> bytes:
     from qiskit import qasm2
 
     return qasm2.dumps(main_circuit()).encode()
+
+
+def pinned_main_qasm(path: Path = MAIN_QASM) -> bytes:
+    """The saved circuit file, or a refusal if it is not the one the plan pins."""
+    text = path.read_bytes()
+    found = hashlib.sha256(text).hexdigest()
+    if found != MAIN_SHA256:
+        raise Refused(f"{path.name} has SHA-256 {found}, not the pinned {MAIN_SHA256}")
+    return text
 
 
 def step_zero_qasm() -> bytes:
@@ -467,7 +481,7 @@ def run_compile() -> None:
 
 def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circuit_for=None,
               management=None, scheduler=None, ledger_path: Path = LEDGER,
-              circuits=None) -> list[dict]:
+              circuits=None, require_accepting: bool = False) -> list[dict]:
     """Price, and only on request quote or send, every task of one stage, in order."""
     tasks = planned_tasks(stage, machines, circuits)
     if yes_spend_money and IQM_BLOCK and any(t["machine"] == "IQM Emerald" for t in tasks):
@@ -497,6 +511,8 @@ def run_stage(stage: str, machines, *, quote: bool, yes_spend_money: bool, circu
         if task["machine"] not in backend:
             backend[task["machine"]] = decide_backend(task["machine"], stage, ledger, management)
         code = backend[task["machine"]]
+        if require_accepting and yes_spend_money and not accepting_jobs(management, code):
+            raise Refused(f"REFUSING {task['machine']} r{task['replicate']}: {code} is not accepting jobs")
         balance = management.get_credit_balance(organization)
         credits = balance.spark_credits + balance.full_credits
         active = sum(len(scheduler.list_jobs(organization_id=organization, status=s, limit=50).jobs)
@@ -793,7 +809,8 @@ def run_pin(call=bridge) -> None:
     checked = call("QI Tuna-9", {"action": "validate", "circuit": wire, "shots": plan.SHOTS})
     tuna = {"machine": "QI Tuna-9", "seed": seed, "qubits": wire["qubits_used"],
             "gates": wire["counts"], "sha256": checked["cqasm_sha256"], "cqasm": checked["cqasm"]}
-    PINNED.write_text(json.dumps({"ibm": ibm, "iqm": iqm, "tuna9": tuna}, indent=1) + "\n")
+    kept = json.loads(PINNED.read_text()) if PINNED.exists() else {}
+    PINNED.write_text(json.dumps({**kept, "ibm": ibm, "iqm": iqm, "tuna9": tuna}, indent=1) + "\n")
     print(f"IBM  estimate {ibm['estimate']:.4f}  file sha256 {ibm['sha256']}")
     print(f"IQM  estimate {iqm['estimate']:.4f}  seed {iqm['seed']}, {iqm['cz']} cz on {iqm['qubits']}, "
           f"set {iqm['calibration_set_id']}  sha256 {iqm['sha256']}")
@@ -1575,6 +1592,41 @@ def open_quantum_replicates(jobs: list) -> dict:
     return {machine: list(by_replicate.values()) for machine, by_replicate in pooled.items()}
 
 
+def open_quantum_figures(calibration: dict, two_qubit_gates: int, qubits: int = 6) -> dict:
+    """The registered estimate's inputs for a machine whose qubits the platform chooses.
+
+    No coupler or qubit is ours to name there, so each figure is the device median:
+    the median two-qubit error, used once per compiled gate, and the median readout
+    error, once per measured qubit.
+    """
+    gate = sorted(1.0 - g["fidelity"]["value"] for g in calibration["gates"] if len(g["qubits"]) == 2)
+    readout = sorted(1.0 - q["readout"]["fidelity"]["value"] for q in calibration["qubits"].values()
+                     if "readout" in q)
+    return {"cz": {f"median of {len(gate)} couplers": [statistics.median(gate), two_qubit_gates]},
+            "measure": {f"median of {len(readout)} qubits": [statistics.median(readout), qubits]}}
+
+
+def run_pin_open_quantum(machine: str, *, results_dir: Path = RESULTS, path: Path = PINNED) -> dict:
+    """Pin one Open Quantum machine's estimate from its step-zero calibration file. Offline."""
+    code = SHORT_CODE[machine]
+    source = results_dir / f"cross_vendor_step_zero_calibration_{code.replace(':', '_')}.json"
+    calibration = json.loads(source.read_text())
+    compiled = json.loads(COMPILED.read_text())["machines"][machine]
+    figures = open_quantum_figures(calibration, int(compiled["median"]))
+    pinned = json.loads(path.read_text())
+    pinned[code] = {"machine": machine, "through": "Open Quantum Public Compute",
+                    "calibration_captured": calibration["snapshot"]["captured_at"],
+                    "calibration_source": calibration["snapshot"]["source"],
+                    "source": "step zero's calibration file: interleaved-benchmarking cz fidelity and "
+                              "readout fidelity, device medians; local compile median of 20 seeds",
+                    "circuit_file": MAIN_QASM.name, "sha256": MAIN_SHA256,
+                    "figures": figures, "estimate": estimate_from(figures)}
+    path.write_text(json.dumps(pinned, indent=1) + "\n")
+    print(f"{machine}: estimate {pinned[code]['estimate']:.4f} against ibm_kingston "
+          f"{pinned['ibm']['estimate']:.4f}; wrote {path.name}")
+    return pinned[code]
+
+
 def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Path = LEDGER,
                 results_dir: Path = RESULTS) -> list[dict]:
     """Read back every job of a stage: status, results, calibration, proof. Spends nothing.
@@ -1626,7 +1678,7 @@ def run_collect(stage: str, *, management=None, scheduler=None, ledger_path: Pat
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=["targets", "compile", "ibm-rounded", "pin", "iqm-reselect", IBM_STAGE, *STAGE_MACHINES,
+    parser.add_argument("stage", choices=["targets", "compile", "ibm-rounded", "pin", "pin-open-quantum", "iqm-reselect", IBM_STAGE, *STAGE_MACHINES,
                                           *DIRECT_STAGES])
     parser.add_argument("--machine", action="append", choices=[*SHORT_CODE, *DIRECT])
     parser.add_argument("--yes-submit", action="store_true",
@@ -1649,6 +1701,11 @@ def main() -> None:
         return run_ibm_rounded()
     if args.stage == "pin":
         return run_pin()
+    if args.stage == "pin-open-quantum":
+        if not args.machine or len(args.machine) != 1 or args.machine[0] not in SHORT_CODE:
+            raise SystemExit("pin-open-quantum needs exactly one Open Quantum --machine")
+        run_pin_open_quantum(args.machine[0])
+        return
     if args.stage == "iqm-reselect":
         run_iqm_reselect()
         return
@@ -1683,13 +1740,22 @@ def main() -> None:
         return
     if args.stage == "control":
         run_stage(args.stage, args.machine, quote=args.quote, yes_spend_money=args.yes_spend_money,
-                  circuit_for=lambda task, code: CONTROL_QASM[task["circuit"]], circuits=args.circuit)
+                  circuit_for=lambda task, code: CONTROL_QASM[task["circuit"]], circuits=args.circuit,
+                  require_accepting=True)
+        return
+    if args.stage == "main":
+        closed = sorted(set(args.machine or STAGE_MACHINES["main"]) - set(MAIN_OPEN))
+        if (args.quote or args.yes_spend_money) and closed:
+            raise SystemExit(f"the main arm is open for {', '.join(MAIN_OPEN)} alone: name it with --machine "
+                             f"(not open: {', '.join(closed)})")
+        run_stage(args.stage, args.machine, quote=args.quote, yes_spend_money=args.yes_spend_money,
+                  circuit_for=lambda task, code: pinned_main_qasm(), require_accepting=True)
         return
     if args.stage != "step-zero" and (args.quote or args.yes_spend_money):
-        raise SystemExit("main-run circuits are fixed by the plan's amendment after step zero; "
-                         "this stage is not open yet")
+        raise SystemExit("this stage is not open: no dated amendment of the plan has fixed its circuits")
     run_stage(args.stage, args.machine, quote=args.quote, yes_spend_money=args.yes_spend_money,
-              circuit_for=lambda task, code: chain_qasm())    # since the plan note of 2026-12-21
+              circuit_for=lambda task, code: chain_qasm(),    # since the plan note of 2026-12-21
+              require_accepting=True)
 
 
 if __name__ == "__main__":

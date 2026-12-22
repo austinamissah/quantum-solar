@@ -124,6 +124,9 @@ def test_the_write_up_states_the_recorded_results():
              **{f"ibm_kingston {arm}": ibm_circuits[arm].num_nonlocal_gates() for arm in run.IBM_ARMS}}
     for name, arm in done["arms"].items():
         machine = f"`{name.split()[0]}`" if name.startswith("ibm") else name
+        if arm["verdict"] == "not run":                 # registered and waiting: listed, with no row
+            assert name.removesuffix(" through Open Quantum") in text.split("**Not run:**")[1]
+            continue
         row = (f"| {machine} | {arm['circuit']} ({gates[name]}) | {arm['mean']:.3f} [{arm['low']:.3f}, "
                f"{arm['high']:.3f}] | {arm['floor']:.3f} |")
         pair = done["against_ibm"].get(name)
@@ -159,3 +162,21 @@ def test_open_quantum_main_counts_are_loaded_through_the_one_bit_order_function(
     assert analysis.probabilities(loaded["Rigetti Cepheus-1-108Q through Open Quantum"][0])[0b000111] == 0.8
     monkeypatch.setattr(analysis.run, "open_quantum_counts", lambda counts, code: {"000000": 20})
     assert analysis.load()["Rigetti Cepheus-1-108Q through Open Quantum"] == [{"000000": 20}]
+
+
+def test_rigettis_arm_is_registered_against_ibm_with_its_prediction_judged():
+    name = "Rigetti Cepheus-1-108Q through Open Quantum"
+    assert analysis.ARMS[name] == {"circuit": "registered", "needs": 10, "against": "ibm_kingston registered",
+                                   "predicted": "WORSE THAN IBM"}
+    ibm = tables("registered", 0.2, 10, 1)
+    idle = analysis.analyze({"ibm_kingston registered": ibm})
+    assert idle["arms"][name]["verdict"] == "not run"
+    assert idle["against_ibm"][name] == {"against": "ibm_kingston registered", "verdict": "not run",
+                                         "predicted": "WORSE THAN IBM"}
+    worse = analysis.analyze({"ibm_kingston registered": ibm, name: tables("registered", 0.6, 10, 2)})
+    assert worse["against_ibm"][name]["verdict"] == "WORSE THAN IBM" and worse["against_ibm"][name]["prediction"] == "held"
+    better = analysis.analyze({"ibm_kingston registered": ibm, name: tables("registered", 0.0, 10, 3)})
+    assert better["against_ibm"][name]["verdict"] == "BETTER THAN IBM" and better["against_ibm"][name]["prediction"] == "falsified"
+    short = analysis.analyze({"ibm_kingston registered": ibm, name: tables("registered", 0.6, 9, 2)})
+    assert short["against_ibm"][name]["verdict"] == "INCOMPLETE" and "prediction" not in short["against_ibm"][name]
+    assert "prediction" not in worse["against_ibm"].get("IQM Emerald", {})

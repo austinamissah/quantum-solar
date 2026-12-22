@@ -4182,5 +4182,29 @@
     "measure": 6
    }
   }
+ },
+ "rigetti:cepheus-1-108q": {
+  "machine": "Rigetti Cepheus-1-108Q",
+  "through": "Open Quantum Public Compute",
+  "calibration_captured": "2026-12-21T21:32:03+00:00",
+  "calibration_source": "aws-braket",
+  "source": "step zero's calibration file: interleaved-benchmarking cz fidelity and readout fidelity, device medians; local compile median of 20 seeds",
+  "circuit_file": "cross_vendor_circuit.qasm",
+  "sha256": "bd98645738488dacd96098a2da6fd1b0e8a5b81a6d7fa2f6e392b37ec8d86da6",
+  "figures": {
+   "cz": {
+    "median of 193 couplers": [
+     0.014152443042479423,
+     43
+    ]
+   },
+   "measure": {
+    "median of 107 qubits": [
+     0.041000000000000036,
+     6
+    ]
+   }
+  },
+  "estimate": 0.5785641094549929
  }
 }

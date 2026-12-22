@@ -402,3 +402,52 @@ def test_open_quantum_counts_are_read_with_bit_0_last_and_rigettis_step_zero_is_
     with pytest.raises(ValueError, match="ionq:forte-1"):
         run.open_quantum_replicates([{"machine": "IonQ Forte-1", "short_code": "ionq:forte-1",
                                       "replicate": 1, "output": {"000111": 499}}])
+
+
+def test_the_main_stage_is_open_for_rigetti_alone_and_sends_the_pinned_file_one_task_at_a_time(tmp_path, monkeypatch):
+    import functools
+    import sys
+
+    class Uploads(Fake):
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)
+            self.sent = []
+
+        def upload_job_input(self, file_content=None, file_path=None):
+            self.sent.append(file_content)
+            return "upload"
+
+        def get_credit_balance(self, organization_id):
+            return NS(spark_credits=self.balance - len(self.created), full_credits=0)
+
+    fake, ledger = Uploads(balance=12), tmp_path / "ledger.json"
+    monkeypatch.setattr(run, "clients", lambda: (fake, fake))
+    monkeypatch.setattr(run, "run_stage", functools.partial(run.run_stage, ledger_path=ledger))
+    for closed in (["main"], ["main", "--machine", "AQT IBEX Q1"], ["main", "--machine", "IonQ Forte-1"],
+                   ["main", "--machine", "IQM Emerald"], ["second-day", "--machine", "Rigetti Cepheus-1-108Q"]):
+        for flag in ("--quote", "--yes-spend-money"):
+            monkeypatch.setattr(sys, "argv", ["cross_vendor_run.py", *closed, flag])
+            with pytest.raises(SystemExit, match="open"):
+                run.main()
+    assert fake.sent == [] and fake.created == [] and not ledger.exists()
+
+    rigetti = ["cross_vendor_run.py", "main", "--machine", "Rigetti Cepheus-1-108Q"]
+    monkeypatch.setattr(sys, "argv", rigetti)
+    run.main()
+    assert fake.sent == [] and not ledger.exists()                       # plan only without a flag
+    fake.accepting = False
+    monkeypatch.setattr(sys, "argv", [*rigetti, "--yes-spend-money"])
+    with pytest.raises(run.Refused, match="not accepting jobs"):
+        run.main()
+    assert fake.sent == [] and fake.created == [] and not ledger.exists()
+    fake.accepting = True
+    run.main()
+    entries = json.loads(ledger.read_text())
+    assert fake.sent == [run.MAIN_QASM.read_bytes()] * 10 and len(fake.created) == 10
+    assert [(e["replicate"], e["shots"], e["short_code"]) for e in entries] == [
+        (k, 998, "rigetti:cepheus-1-108q") for k in range(1, 11)]
+    assert [e["balance_before"] for e in entries] == list(range(12, 2, -1))      # read again before each task
+    monkeypatch.setattr(run, "MAIN_SHA256", "0" * 64)
+    with pytest.raises(run.Refused, match="not the pinned"):
+        run.main()
+    assert len(fake.created) == 10
