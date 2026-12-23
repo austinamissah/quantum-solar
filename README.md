@@ -3,17 +3,22 @@
 [![tests](https://github.com/austinamissah/quantum-solar/actions/workflows/tests.yml/badge.svg)](https://github.com/austinamissah/quantum-solar/actions/workflows/tests.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22105805.svg)](https://doi.org/10.5281/zenodo.22105805)
 
-A home battery in Golden, Colorado saves $438 a year under Xcel's Colorado RE-TOU rates in
+I wanted to know when a home battery should charge and discharge, and what that is worth.
+For a home in Golden, Colorado the answer is $438 a year under Xcel's Colorado RE-TOU rates in
 effect through December 2026, and that number has a closed form: 8 kWh of peak-hour
 discharge, times each season's peak/off-peak price spread, summed over the year's 251
 non-holiday weekdays. I built an exact classical optimizer to confirm it on all 365 days.
-Why this problem: it is small enough to solve exactly, so every quantum result is graded
-against an answer already known to be correct.
-The quantum half asked two questions: is the QUBO encoding of this problem
-correct (proved sound, and checked against exhaustive enumeration at 2 to 4
-slots and the exact DP at every size), and can the circuit run on today's
-hardware (no: the 6-slot circuit needs 348 two-qubit gates, and at 290 almost
-no signal survived).
+
+Scheduling is often named as a problem quantum computers should be good at, so the second
+question was how today's machines do on this one. It is small enough to solve exactly, so
+every quantum result is graded against an answer already known to be correct. On free
+plans and free credits I ran it on IBM's hardware, then compared one circuit across
+vendors ([six machines, four with a score](docs/VENDORS.md)). The answer is not yet: the encoding of
+the problem is correct (proved sound, and checked against exhaustive enumeration at 2 to 4
+slots and the exact DP at every size), but the 6-slot circuit needs 348 two-qubit gates,
+and at 290 almost no signal survived. What the work found along the way is under
+[Results](#results), and each prediction was written down before its run
+([docs/PREDICTIONS.md](docs/PREDICTIONS.md)).
 
 **New to quantum computing, or here to learn rather than to use the code?** Start
 with [docs/LESSONS.md](docs/LESSONS.md), which assumes no knowledge of this repo.
