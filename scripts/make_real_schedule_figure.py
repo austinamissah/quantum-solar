@@ -21,6 +21,9 @@ separate from the experiment/demo outputs.
 
     python scripts/make_real_schedule_figure.py
 
+Each day is also drawn a second time as ``*_narrow.png``, the same chart laid out
+for a phone-width column.
+
 Caption suggestion (for the blog post):
   One real summer weekday for a Colorado home in Golden, CO. Top: the time-of-use
   electricity price (red), the household's electricity use (blue), and its rooftop
@@ -237,7 +240,12 @@ def sensitivity(problem):
     }
 
 
-def render(problem, solution, headline, out_path):
+def render(problem, solution, headline, out_path, narrow=False):
+    """Draw one day. ``narrow`` lays the same chart out for a phone-width column:
+    a 3.6 in figure with wrapped titles, so its labels stay readable at ~300 px."""
+    def pick(wide, phone):
+        return phone if narrow else wide
+    br = "\n" if narrow else " "
     charge, _ = problem.decode(solution.x)
     e = problem.charge_energy
     has_peak = float(problem.price.max() - problem.price.min()) > 1e-9
@@ -251,39 +259,41 @@ def render(problem, solution, headline, out_path):
     idle_bill = float(problem.grid_cost(zero, zero))
     ratio = float(problem.price.max() / problem.price.min())
 
-    fig.suptitle("When should a home battery charge and discharge?",
-                 fontsize=17, y=0.995)
+    fig.suptitle(f"When should a home battery{br}charge and discharge?",
+                 fontsize=pick(17, 11.5), y=pick(0.995, 0.99))
     if has_peak:
         ax_top.set_title(
-            f"Electricity costs {ratio:.1f}x more from 5pm to 9pm than overnight. "
-            f"{headline}, Golden CO.", fontsize=13, pad=10)
+            f"Electricity costs {ratio:.1f}x more from 5pm to 9pm{br}than overnight. "
+            f"{headline}, Golden CO.", fontsize=pick(13, 9), pad=pick(10, 6))
         ax_bot.set_title(
             # Escaped: two bare dollar signs in one string make matplotlib read
             # everything between them as mathtext and italicise it.
-            f"Buy cheap, sell into the peak: bill \\${solution.true_energy:.2f} "
+            f"Buy cheap, sell into the peak:{br}bill \\${solution.true_energy:.2f} "
             f"for the day instead of \\${idle_bill:.2f}",
-            fontsize=14, pad=10)
+            fontsize=pick(14, 9.5), pad=pick(10, 6))
     else:
         ax_top.set_title(
-            f"One flat price all day, so there is nothing to arbitrage. "
-            f"{headline}, Golden CO.", fontsize=13, pad=10)
+            f"One flat price all day, so there is nothing{br}to arbitrage. "
+            f"{headline}, Golden CO.", fontsize=pick(13, 9), pad=pick(10, 6))
         ax_bot.set_title(
             f"Doing nothing is optimal: bill ${solution.true_energy:.2f} either way",
-            fontsize=14, pad=10)
-    ax_top.set_ylabel("electricity price ($/kWh)", fontsize=12, color="C3")
-    ax_energy.set_ylabel("energy (kWh)", fontsize=12)
-    ax_bot.set_ylabel("battery action (kWh)", fontsize=12)
-    ax_soc.set_ylabel("battery level (kWh)", fontsize=12)
-    ax_bot.set_xlabel("hour of day", fontsize=12)
+            fontsize=pick(14, 9.5), pad=pick(10, 6))
+    label = pick(12, 8.5)
+    ax_top.set_ylabel("electricity price ($/kWh)", fontsize=label, color="C3")
+    ax_energy.set_ylabel("energy (kWh)", fontsize=label)
+    ax_bot.set_ylabel("battery action (kWh)", fontsize=label)
+    ax_soc.set_ylabel("battery level (kWh)", fontsize=label)
+    ax_bot.set_xlabel("hour of day", fontsize=label)
 
     # A flat tariff would otherwise be auto-scaled to a ~$0.01 window, making a
     # constant price read as structure. Pin the axis so flat looks flat.
     if not has_peak:
         ax_top.set_ylim(0.0, float(problem.price.max()) * 1.7)
         ax_bot.text(
-            12, 0.55 * e,
-            "Flat off-peak price all day: no arbitrage to capture,\nso the battery stays idle",
-            ha="center", va="center", fontsize=11, color="0.15",
+            12, pick(0.55, 1.38) * e,
+            pick("Flat off-peak price all day: no arbitrage to capture,\nso the battery stays idle",
+                 "Flat off-peak price all day:\nno arbitrage to capture,\nso the battery stays idle"),
+            ha="center", va="center", fontsize=pick(11, 8.5), color="0.15",
             bbox=dict(boxstyle="round,pad=0.4", fc="white", ec="0.6", alpha=0.95))
 
     # Mark the 5-9pm peak-price window on both panels (weekends are flat: no peak).
@@ -292,14 +302,14 @@ def render(problem, solution, headline, out_path):
             ax.axvspan(PEAK_START, PEAK_END, color="0.6", alpha=0.15, zorder=0)
         y0, y1 = ax_top.get_ylim()
         ax_top.text((PEAK_START + PEAK_END) / 2, y0 + 0.28 * (y1 - y0), "5-9pm peak price",
-                    ha="center", va="center", fontsize=10, color="0.2",
+                    ha="center", va="center", fontsize=pick(10, 8), color="0.2",
                     bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="0.6", alpha=0.9))
 
     # Convey charge/discharge meaning through a legend on the bottom panel.
     ax_bot.legend(
         handles=[Patch(fc="C2", label="charge (buy)"),
                  Patch(fc="C3", label="discharge (use/sell)")],
-        loc="lower left", fontsize=9.5, framealpha=0.9)
+        loc="lower left", fontsize=pick(9.5, 8), framealpha=0.9)
 
     # Give the battery-level (SoC) line the lower ~60% of the panel so the top is
     # clear for the refill annotation (presentation only; the data is unchanged).
@@ -311,18 +321,30 @@ def render(problem, solution, headline, out_path):
     if has_peak and refill is not None:
         bar_x = refill + 0.5
         ax_bot.annotate(
-            "refill for tomorrow\n(day must end where it started)",
-            xy=(bar_x, 1.02 * e), xytext=(bar_x, 1.32 * e),
-            ha="right", va="center", fontsize=9.5, color="0.15",
+            pick("refill for tomorrow\n(day must end where it started)",
+                 "refill for tomorrow\n(day must end\nwhere it started)"),
+            xy=(bar_x, 1.02 * e), xytext=(bar_x, pick(1.32, 1.58) * e),
+            ha="right", va="center", fontsize=pick(9.5, 8), color="0.15",
             arrowprops=dict(arrowstyle="->", color="0.3", lw=1.3),
             bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="0.6", alpha=0.95))
 
     for ax in (ax_top, ax_bot, ax_energy, ax_soc):
-        ax.tick_params(labelsize=10)
+        ax.tick_params(labelsize=pick(10, 8))
     legend = ax_energy.get_legend()
     if legend is not None:
         for text in legend.get_texts():
-            text.set_fontsize(10)
+            text.set_fontsize(pick(10, 8))
+    if narrow:
+        for ax in (ax_top, ax_energy, ax_soc):
+            for line in ax.get_lines():
+                line.set_markersize(3)
+                line.set_linewidth(1.2)
+        ax_bot.set_ylim(-1.3 * e, 2.1 * e)  # three-line refill note needs the headroom
+        fig.set_size_inches(3.6, 6.0)
+        fig.subplots_adjust(left=0.17, right=0.85, top=0.855, bottom=0.075, hspace=0.33)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(out_path, dpi=200)  # 3.6 * 200 = 720 px wide, shown at about 300
+        return
 
     # Explicit margins so nothing clips at the committed pixel size (no bbox_inches).
     fig.set_size_inches(9.6, 6.9)
@@ -392,6 +414,7 @@ def main():
         out = WEB / ("schedule_real_day.png" if name == "summer_weekday"
                      else f"schedule_real_day_{name}.png")
         render(problem, solution, headline, out)
+        render(problem, solution, headline, out.with_name(out.stem + "_narrow.png"), narrow=True)
         record["buckets"][name] = {
             "day": day, "month": day_to_month(day), "day_type": day_type(day),
             "generation": [round(float(v), 6) for v in problem.generation],
