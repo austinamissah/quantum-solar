@@ -47,7 +47,8 @@ IQM's token in `~/.iqm.env` (`IQM_TOKEN`), Quantum Inspire's from `qi login`, an
 `python scripts/cross_vendor_run.py --help` lists the stages; each prints its plan and sends nothing
 without `--yes-submit` or `--yes-spend-money`.
 
-**Not yet done.** IonQ's known-answer test was right on 100 of 100 shots; its arm is not open. Rigetti's arm was registered
+**Not yet done.** IonQ's known-answer test was right on 100 of 100 shots; its arm is not open. The plan prices its five scored runs at
+$241.32, more than the free credits cover, and that cost is why they have not been sent. Rigetti's arm was registered
 with its prediction (estimate 0.579 against IBM's 0.110) before it ran. AQT's arm and IQM's route through Open Quantum are closed. No second-day run has been made.
 
 **To find out.** Why two machines scored worse than noise. Post hoc fits point to a reversed `Rz` sign on
