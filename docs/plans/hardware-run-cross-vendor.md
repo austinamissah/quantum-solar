@@ -160,3 +160,18 @@ direction only: Rigetti Cepheus-1-108Q WORSE THAN IBM.** It is compared with IBM
 2026-12-21 at the 99% level, so the days differ. Ten tasks of 998 shots are sent one at a time, each after the
 balance, the quote and the machine's availability are read. AQT, IonQ and Open Quantum's IQM route stay
 closed.
+
+**Post hoc note, 2026-12-23: what the two scores above 1.0 are consistent with. Nothing registered, nothing
+sent** (`scripts/cross_vendor_causes_posthoc.py`; pooled counts; deviance, about 63 from sampling alone).
+**Rigetti:** independent bits at the measured shares of 1s fit at deviance 429 against 10,914 for
+uniform noise, and would score 1.18. The registered circuit with 7.2% depolarizing per `cx` and a 1 ending
+as a 0 with probability 0.00 to 0.67 by qubit fits at 293 and predicts 1.10 against 1.12 measured.
+The lean toward 0 carries the score past 1.0 and little of the circuit is left. The known-answer test lost
+1 of 60 ones, on qubits that may differ, which points away from readout alone; median T1 in the calibration
+file is 28 µs. **Tuna-9:** a perfect machine running the cQASM with every `Rz` reversed would score 1.70.
+With depolarizing per `CZ` and per-bit read errors the reversed circuit fits at 1,074 and predicts 1.29
+against 1.30 measured; the circuit as intended fits at 2,682, the same as no circuit. Among 1,440 bit orders and
+signs, reversed in the registered order ranks 6th, so the fit is not unique, and 1,074 is far from 63.
+**To do, not registered:** resend with every `Rz` negated. If the sign is the cause the fit puts the score
+at 0.84 (0.71 to 0.91 at 5% to 10% error per `CZ`); a score still above 1.0 would rule it out. Which part of
+the route reverses the sign is not established.

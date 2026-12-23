@@ -27,10 +27,14 @@ nearly level with IBM, 0.301 against 0.306.
 
 **What limits these results.**
 - **Tuna-9's cause is not established.** It scored worse than uniform noise in all ten replicates. Post
-  hoc circuits point to a reversed rotation sign, which alone does not explain the counts.
+  hoc circuits point to a reversed rotation sign. A perfect machine with that sign reversed would score
+  1.70, and the reversed circuit with noise fits the counts where the intended one does not, though far
+  from fully (the plan's note of 2026-12-23). To do: resend with every `Rz` negated.
 - **Rigetti scored worse than uniform noise too,** in all ten replicates. Post hoc, the registered bit
   order fits best of all 720 (1.094 on the pooled counts), so the order is not the cause; five of the six
-  qubits read 1 less often than the ideal. The platform chose the qubits, a day after IBM's arm.
+  qubits read 1 less often than the ideal. That lean toward 0 would by itself score 1.18 (the plan's note of
+  2026-12-23); whether it is decay during the circuit or readout is not established. The platform chose
+  the qubits, a day after IBM's arm.
 - **IQM's bit order within each half was not tested directly.** Post hoc, the best-fitting order gives
   0.522, and both verdicts stand.
 - **One circuit, one day, one calibration per machine.** The second-day runs have not been made. This
