@@ -37,6 +37,9 @@ NUMBERS ARE COMPUTED BY THE STUDY'S OWN FUNCTION. The sweeps call
 refuses to draw unless it reproduces every annual anchor that file records, in both
 regimes, plus the committed knee.
 
+Also writes ``sizing_narrow.png``: the same two panels, one above the other, for a
+phone-width column.
+
 Run:  python scripts/make_sizing_figure.py
 """
 
@@ -58,6 +61,7 @@ from battery_sizing_study import SNAP, annual_savings_for  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 STUDY = ROOT / "docs" / "results" / "capacity_rate_sensitivity.json"
 OUT = ROOT / "docs" / "figures" / "web" / "sizing.png"
+NARROW = OUT.with_name("sizing_narrow.png")   # the same two panels, one above the other
 
 PEAK_HOURS = 4                 # the RE-TOU on-peak window, 5pm to 9pm
 CAPACITIES = (2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 20.0)
@@ -157,6 +161,66 @@ def sweeps():
     return by_capacity, by_rate, knee_capacity, knee_rate, per_kwh.pop()
 
 
+def draw_narrow(by_capacity, by_rate, knee_capacity, knee_rate, constant,
+                rule: str, note: str, footer: str) -> None:
+    """The same two panels stacked, for a phone-width column.
+
+    3.6 in wide at 200 dpi, so text set at 8 to 9.5 pt is still about 9 to 11 px
+    when the 720 px image is shown 300 px wide. The sweeps and the three strings
+    under the panels are the wide figure's own, passed in from ``main``.
+    """
+    import textwrap
+
+    ymax = max(by_capacity.max(), by_rate.max())
+    fig, (ax_c, ax_r) = plt.subplots(2, 1, figsize=(3.6, 9.9))
+    for ax, xs, ys, knee, fixed_label, xlabel, binds, aside in (
+        (ax_c, CAPACITIES, by_capacity, knee_capacity,
+         f"inverter fixed at {FIXED_RATE:g} kW", "battery capacity (kWh)",
+         "the inverter binds",
+         f"slope: ${constant:.2f}/yr\nper kWh/day of\npeak throughput"),
+        (ax_r, RATES, by_rate, knee_rate,
+         f"pack fixed at {FIXED_CAPACITY:g} kWh", "inverter rating (kW)",
+         "the pack binds", "line = the rule\npoints = exact\n365-day solves"),
+    ):
+        xs = np.array(xs, dtype=float)
+        dense = np.linspace(xs.min(), xs.max(), 400)
+        predicted = [constant * useful(d, FIXED_RATE) if ax is ax_c
+                     else constant * useful(FIXED_CAPACITY, d) for d in dense]
+        ax.plot(dense, predicted, color=RULE, lw=4, solid_capstyle="round", zorder=1)
+        ax.plot(xs, ys, "o", color=INK, ms=6, zorder=3)
+        plateau = ys.max()
+        ax.axvline(knee, color=ACCENT, ls="--", lw=1.4, zorder=2)
+        ax.text(knee + (xs.max() - xs.min()) * 0.04, plateau + ymax * 0.06,
+                f"knee at {knee:g} {'kWh' if ax is ax_c else 'kW'}",
+                ha="left", fontsize=9, weight="bold", color=ACCENT)
+        ax.text(knee + (xs.max() - xs.min()) * 0.04, plateau * 0.42,
+                f"flat past here:\n{binds}", fontsize=8.5, color=ACCENT, va="center")
+        ax.text(0.97, 0.97, aside, transform=ax.transAxes, fontsize=8,
+                color="#2A6099", va="top", ha="right")
+        ax.set_xlabel(xlabel, fontsize=8.5)
+        ax.set_ylabel("annual battery savings ($/yr)", fontsize=8.5)
+        ax.set_title(fixed_label, fontsize=9.5)
+        ax.set_ylim(0, ymax * 1.52)
+        ax.tick_params(labelsize=8)
+        ax.grid(alpha=0.25, lw=0.7)
+        ax.set_axisbelow(True)
+
+    fig.suptitle("Vendors sell kWh. kWh is the\nwrong number to buy on.",
+                 fontsize=11.5, y=0.992)
+    fig.subplots_adjust(left=0.20, right=0.96, top=0.90, bottom=0.335, hspace=0.36)
+    head, tail = rule.split(", ", 1)
+    fig.text(0.5, 0.262, f"{head},\n    {tail}", ha="center", va="center",
+             fontsize=7.8, color=INK, family="monospace",
+             bbox=dict(boxstyle="round,pad=0.55", facecolor="#EEF2F8",
+                       edgecolor="#C6D3E4"))
+    fig.text(0.5, 0.148,
+             "\n".join(textwrap.fill(part, 58) for part in note.splitlines()),
+             ha="center", va="center", fontsize=7.8, color="0.3")
+    fig.text(0.5, 0.008, textwrap.fill(footer, 60), ha="center", va="bottom",
+             fontsize=7.5, color="0.35")
+    fig.savefig(NARROW, dpi=200)
+
+
 def main() -> None:
     by_capacity, by_rate, knee_capacity, knee_rate, constant = sweeps()
     ymax = max(by_capacity.max(), by_rate.max())
@@ -204,33 +268,39 @@ def main() -> None:
                  fontsize=15.5, y=0.975)
     fig.tight_layout(rect=(0, 0.265, 1, 0.945))
 
+    rule = "saving = min(capacity_kWh, rate_kW × peak_hours) × price_spread"
     fig.text(
         0.5, 0.150,
-        "saving = min(capacity_kWh, rate_kW × peak_hours) × price_spread",
+        rule,
         ha="center", va="center", fontsize=13, color=INK, family="monospace",
         bbox=dict(boxstyle="round,pad=0.55", facecolor="#EEF2F8",
                   edgecolor="#C6D3E4"),
     )
-    fig.text(
-        0.5, 0.075,
+    note = (
         f"The binding term is the smaller of the two, and on most installed systems "
         f"it is the inverter. A {FIXED_CAPACITY:g} kWh pack behind a {FIXED_RATE:g} kW "
         f"inverter on a {PEAK_HOURS}-hour peak is a {knee_capacity:g} kWh pack as far "
         f"as the bill is concerned.\nBelow the bind both panels are linear at the same "
         f"${constant:.4f}/yr per kWh/day, which is just the year's price spreads "
         f"summed. Read your own peak-window length off your bill and multiply by your "
-        f"inverter rating.",
+        f"inverter rating.")
+    footer = ("Golden CO, Xcel RE-TOU, lossless. Verified against the exact DP at 56 "
+              "swept points with no mismatches; at a 0.90 round trip the multiplier "
+              "scales but the knee does not move.")
+    fig.text(
+        0.5, 0.075,
+        note,
         ha="center", va="center", fontsize=10, color="0.3",
     )
     fig.text(0.5, 0.018,
-             "Golden CO, Xcel RE-TOU, lossless. Verified against the exact DP at 56 "
-             "swept points with no mismatches; at a 0.90 round trip the multiplier "
-             "scales but the knee does not move.",
+             footer,
              ha="center", fontsize=10, color="0.35")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT, dpi=140, bbox_inches="tight")
     print(f"wrote {OUT}")
+    draw_narrow(by_capacity, by_rate, knee_capacity, knee_rate, constant, rule, note, footer)
+    print(f"wrote {NARROW}")
     print(f"  capacity sweep at {FIXED_RATE:g} kW: "
           + ", ".join(f"{c:g}kWh=${s:.2f}" for c, s in zip(CAPACITIES, by_capacity)))
     print(f"  rate sweep at {FIXED_CAPACITY:g} kWh: "
