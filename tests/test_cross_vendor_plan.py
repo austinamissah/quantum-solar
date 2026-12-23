@@ -75,7 +75,9 @@ def test_the_draft_is_short_and_says_what_it_is():
     post_hoc, _, reselection = post_hoc.partition("\n**Note, 2026-12-21, before IQM's main arm")
     reselection, _, order = reselection.partition("\n**Post hoc note, 2026-12-21: the order of IQM's bits")
     order, _, rigetti = order.partition("\n**Amendment, 2026-12-22, before any Open Quantum main-arm data")
+    rigetti, _, causes = rigetti.partition("\n**Post hoc note, 2026-12-23")
     assert 0 < len(order.splitlines()) <= 7 and 0 < len(rigetti.splitlines()) <= 13
+    assert 0 < len(causes.splitlines()) <= 15
     assert 0 < len(post_hoc.splitlines()) <= 11 and 0 < len(reselection.splitlines()) <= 9
     assert 0 < len(amendment.splitlines()) <= 27 and 0 < len(second.splitlines()) <= 15
     assert 0 < len(correction.splitlines()) <= 4
@@ -473,3 +475,66 @@ def test_rigettis_pinned_circuit_estimate_and_prediction_are_the_ones_the_plan_s
     local = run.RESULTS / "cross_vendor_step_zero_calibration_rigetti_cepheus-1-108q.json"
     if local.exists():                               # kept locally, not in the repository
         assert run.open_quantum_figures(json.loads(local.read_text()), int(g)) == rigetti["figures"]
+
+
+# --- the post hoc note on the two scores above 1.0 ---------------------------------------
+
+def test_the_causes_note_states_what_the_fits_found():
+    import json
+    import cross_vendor_analysis as analysis
+    import cross_vendor_causes_posthoc as causes
+
+    found = json.loads(causes.OUT.read_text())
+    arms = json.loads(analysis.OUT.read_text())["arms"]
+    r, t = found["rigetti"], found["tuna9"]
+    assert "**Post hoc note, 2026-12-23:" in FLAT and "Nothing registered, nothing sent" in FLAT
+    assert (f"fit at deviance {r['no_circuit']['deviance']:,.0f} against {r['uniform']['deviance']:,.0f} for uniform "
+            f"noise, and would score {r['no_circuit']['predicted_score']:.2f}") in FLAT
+    lost = r["decay"]["one_ends_as_zero"]
+    assert (f"with {r['decay']['error_per_cx']:.1%} depolarizing per `cx` and a 1 ending as a 0 with probability "
+            f"{min(lost):.2f} to {max(lost):.2f} by qubit fits at {r['decay']['deviance']:,.0f} and predicts "
+            f"{r['decay']['predicted_score']:.2f} against {arms[causes.RIGETTI]['mean']:.2f} measured") in FLAT
+    assert r["no_circuit"]["predicted_score"] > 1 and r["no_circuit"]["deviance"] < 0.05 * r["uniform"]["deviance"]
+    assert f"lost {r['known_answer_ones_lost'][0]} of {r['known_answer_ones_lost'][1]} ones" in FLAT
+    assert f"is {r['calibration_t1_median_us']:.0f} µs" in FLAT
+    ideal, measured = r["share_of_ones"]["ideal"], r["share_of_ones"]["measured"]
+    assert sum(m < i for m, i in zip(measured, ideal)) == 5
+    assert f"every `Rz` reversed would score {t['reversed_perfect_machine_score']:.2f}" in FLAT
+    back, forth = t["reversed"]["with_read_errors"], t["intended"]["with_read_errors"]
+    assert (f"the reversed circuit fits at {back['deviance']:,.0f} and predicts {back['predicted_score']:.2f} against "
+            f"{arms['QI Tuna-9']['mean']:.2f} measured; the circuit as intended fits at {forth['deviance']:,.0f}, the "
+            "same as no circuit") in FLAT
+    assert forth["deviance"] == pytest.approx(t["no_circuit"]["deviance"], abs=1.0)
+    orders = t["bit_orders"]
+    assert (f"Among {orders['tried']:,} bit orders and signs, reversed in the registered order ranks "
+            f"{orders['rank_of_reversed_in_registered_order']}th, so the fit is not unique") in FLAT
+    rerun = t["rerun_with_rz_negated"]
+    assert (f"at {rerun['at_fitted_error']:.2f} ({rerun['range'][0]:.2f} to {rerun['range'][1]:.2f} at 5% to 10% "
+            "error per `CZ`)") in FLAT and rerun["range"][1] < 1 < back["predicted_score"]
+    assert "Which part of the route reverses the sign is not established." in FLAT
+    write_up = " ".join((ROOT / "docs" / "results" / "hardware-run-cross-vendor.md").read_text().split())
+    assert f"would score {t['reversed_perfect_machine_score']:.2f}, and the reversed circuit" in write_up
+    assert f"would by itself score {r['no_circuit']['predicted_score']:.2f}" in write_up
+    assert "not established" in write_up
+
+
+def test_the_causes_simulator_matches_the_ideal_and_a_hand_case():
+    import json
+    import cross_vendor_analysis as analysis
+    import cross_vendor_causes_posthoc as causes
+    import cross_vendor_run as run
+
+    ideal = analysis.ideals()
+    sent = causes.parse_qasm((run.RESULTS / "cross_vendor_circuit.qasm").read_text())
+    assert sum(name == "CX" for name, *_ in sent) == 30
+    assert causes.noisy(sent) == pytest.approx(ideal["registered"], abs=1e-6)
+    cqasm = causes.parse(json.loads(run.PINNED.read_text())["tuna9"]["cqasm"])
+    assert causes.noisy(cqasm) == pytest.approx(ideal["rounded"], abs=1e-6)
+    assert causes.noisy(cqasm, sign={"Rz": -1}) == pytest.approx(causes.simulate(cqasm, sign={"Rz": -1}), abs=1e-9)
+    bell = causes.parse_qasm("h q[0]; cx q[0],q[1]; measure q[0] -> meas[0]; measure q[1] -> meas[1];")
+    assert causes.noisy(bell) == pytest.approx([0.5, 0, 0, 0.5])
+    assert causes.noisy(bell, error=1.0) == pytest.approx([0.25] * 4)        # fully depolarized
+    assert causes.misread(np.array([0.0, 0.0, 0.0, 1.0]), [(0, 0.5), (0, 0)]) == pytest.approx([0, 0, 0.5, 0.5])
+    with pytest.raises(ValueError):
+        causes.parse_qasm("swap q[0],q[1];")
+

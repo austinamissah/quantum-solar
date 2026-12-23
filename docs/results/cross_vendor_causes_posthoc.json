@@ -1,0 +1,174 @@
+{
+ "exploratory": "registered nowhere; no QPU; decides no verdict",
+ "deviance_from_sampling_alone": 63,
+ "rigetti": {
+  "shots_pooled": 9980,
+  "share_of_ones": {
+   "ideal": [
+    0.4359335357734617,
+    0.43802117039166516,
+    0.40465865407562973,
+    0.49011564791765916,
+    0.4878785872882758,
+    0.52536502916361
+   ],
+   "measured": [
+    0.3020040080160321,
+    0.33046092184368736,
+    0.150501002004008,
+    0.40751503006012024,
+    0.2917835671342685,
+    0.5702404809619238
+   ]
+  },
+  "uniform": {
+   "deviance": 10914.482690570192
+  },
+  "no_circuit": {
+   "deviance": 429.1088491414266,
+   "model_to_counts": 0.20846748617991856,
+   "predicted_score": 1.184773116026135,
+   "what": "independent bits at the measured shares of 1s"
+  },
+  "depolarizing_alone": {
+   "deviance": 8473.086160109437,
+   "model_to_counts": 0.9687171637452573,
+   "predicted_score": 0.6374523791486416,
+   "error_per_cx": 0.059741180460145114
+  },
+  "decay": {
+   "deviance": 292.76032341082464,
+   "model_to_counts": 0.18458190005108524,
+   "predicted_score": 1.1023465094846856,
+   "error_per_cx": 0.0722509755036273,
+   "one_ends_as_zero": [
+    0.36588623959810973,
+    0.30526001658692925,
+    0.6704549364224788,
+    0.16693885929311506,
+    0.40307840193522704,
+    0.0
+   ]
+  },
+  "calibration_t1_median_us": 28.38775563707152,
+  "known_answer_ones_lost": [
+   1,
+   60
+  ]
+ },
+ "tuna9": {
+  "shots_pooled": 9980,
+  "reversed_perfect_machine_score": 1.7026096310472374,
+  "uniform": {
+   "deviance": 3735.220519992319
+  },
+  "no_circuit": {
+   "deviance": 2682.369311688788,
+   "model_to_counts": 0.5044961828793855,
+   "predicted_score": 1.0993395628700997,
+   "what": "independent bits at the measured shares of 1s"
+  },
+  "intended": {
+   "depolarizing_alone": {
+    "deviance": 3735.423117070459,
+    "model_to_counts": 0.6265993832813058,
+    "predicted_score": 1.025384491554208,
+    "error_per_cz": 0.5
+   },
+   "with_read_errors": {
+    "deviance": 2682.445966267449,
+    "model_to_counts": 0.5045173361139211,
+    "predicted_score": 1.099978385341976,
+    "error_per_cz": 0.5,
+    "read_errors": [
+     [
+      0.22908943804785467,
+      0.030527152567760823
+     ],
+     [
+      0.2213301903571922,
+      0.2954258001535356
+     ],
+     [
+      0.13591528554195814,
+      0.1468946573228979
+     ],
+     [
+      0.3480413273500537,
+      0.23811360657500838
+     ],
+     [
+      0.1072440495767499,
+      0.26610468236645135
+     ],
+     [
+      0.11544280876775478,
+      0.2656901605145291
+     ]
+    ]
+   }
+  },
+  "reversed": {
+   "depolarizing_alone": {
+    "deviance": 3006.413076802186,
+    "model_to_counts": 0.5709400041094327,
+    "predicted_score": 1.2118011236283956,
+    "error_per_cz": 0.07603078782746997
+   },
+   "with_read_errors": {
+    "deviance": 1073.8326826635166,
+    "model_to_counts": 0.325060210892693,
+    "predicted_score": 1.2853410235862535,
+    "error_per_cz": 0.0017500557333608585,
+    "read_errors": [
+     [
+      0.6,
+      0.41799685945088544
+     ],
+     [
+      0.5384465950629018,
+      0.5977536408610269
+     ],
+     [
+      0.12493193408948798,
+      0.24959028568304972
+     ],
+     [
+      0.19246012745702906,
+      0.1005610900537415
+     ],
+     [
+      0.0,
+      0.17504086429238164
+     ],
+     [
+      0.05143353438524401,
+      0.15917532735168746
+     ]
+    ]
+   }
+  },
+  "bit_orders": {
+   "tried": 1440,
+   "error_per_cz": 0.07603078782746997,
+   "rank_of_reversed_in_registered_order": 6
+  },
+  "rerun_with_rz_negated": {
+   "what": "predicted registered score if the reversed sign is the cause; not registered, not sent",
+   "at_fitted_error": 0.8393824366379071,
+   "range": [
+    0.7104879171458409,
+    0.9089101345379024
+   ],
+   "errors_for_range": [
+    0.05,
+    0.1
+   ]
+  }
+ },
+ "settings": {
+  "seed": 20261223,
+  "draws": 2000,
+  "shots": 998
+ }
+}

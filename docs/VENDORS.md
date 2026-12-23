@@ -49,3 +49,9 @@ without `--yes-submit` or `--yes-spend-money`.
 
 **Not yet done.** IonQ's known-answer test was right on 100 of 100 shots; its arm is not open. Rigetti's arm was registered
 with its prediction (estimate 0.579 against IBM's 0.110) before it ran. AQT's arm and IQM's route through Open Quantum are closed. No second-day run has been made.
+
+**To find out.** Why two machines scored worse than noise. Post hoc fits point to a reversed `Rz` sign on
+Tuna-9 and a lean toward 0 on Rigetti's machine; neither is established. The test for Tuna-9 is the same
+circuit with every `Rz` negated, which should then score below 1.0
+([the plan's note of 2026-12-23](plans/hardware-run-cross-vendor.md)). The circuit, the known-answer test
+and the scoring are already written, so a new machine is one more row.
