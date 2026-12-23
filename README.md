@@ -152,6 +152,8 @@ real-data cells need an `NREL_API_KEY`.
   submission, open items, and conventions. Start here before changing anything.
 - [`docs/LESSONS.md`](docs/LESSONS.md) — a standalone field report on what went
   wrong in this project and what each mistake cost. Readable on its own.
+- [`docs/VENDORS.md`](docs/VENDORS.md) — **the vendor comparison**: one circuit on six
+  machines from five vendors, in one table, with how each platform was to use.
 - [`docs/PREDICTIONS.md`](docs/PREDICTIONS.md) — every registered prediction in one
   table, with what the run returned and whether it held, and the process figure.
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — the forks where a cheaper or more

@@ -3,6 +3,10 @@
 **Verdict: four machines have a scored result, and on this circuit, on these days, `ibm_kingston` degraded
 least. AQT's and IonQ's, reached through Open Quantum, have no score yet.** State on 2026-12-23.
 
+**Reading the table.** Normalized TVD is how far a machine's measured outcomes sit from the ideal ones: 0
+is an exact match. Lower is better; 1.0 is uniform noise and 0.221 a perfect machine at this shot count,
+from sampling alone.
+
 | machine | reached through | status | normalized TVD | against IBM | cost | what stood out |
 |---|---|---|---:|---|---|---|
 | `ibm_kingston` | IBM Open Plan | ran | 0.317 | | free, 8 QPU seconds | compiles onto its own best qubits |
@@ -12,8 +16,8 @@ least. AQT's and IonQ's, reached through Open Quantum, have no score yet.** Stat
 | IonQ Forte Enterprise | Open Quantum | known-answer test passed | | | 5 of 25 free credits | stands in for Forte-1, in maintenance |
 | AQT IBEX Q1 | Open Quantum | no job completed | | | none | its one test job failed; not accepting jobs since |
 
-Lower is better; 1.0 is uniform noise and 0.221 a perfect machine at this shot count. "Ran" is ten
-replicates of 998 shots of one six-qubit circuit on 2026-12-21, Rigetti's on 2026-12-22. Scores, intervals and limits:
+"Ran" is ten replicates of 998 shots of one six-qubit circuit on 2026-12-21, Rigetti's on 2026-12-22.
+`ibm_fez` ran this project's earlier experiments, not this comparison, so it has no row. Scores, intervals and limits:
 [`results/hardware-run-cross-vendor.md`](results/hardware-run-cross-vendor.md). Plan and dated amendments:
 [`plans/hardware-run-cross-vendor.md`](plans/hardware-run-cross-vendor.md). **One circuit, one day
 and one calibration per machine: this ranks no vendor in general.**
