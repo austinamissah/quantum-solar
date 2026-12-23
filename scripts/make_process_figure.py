@@ -39,6 +39,9 @@ A correction counts only where a write-up corrects one of its own claims. Credit
 a correction made in another document is not the same act, and counting it inflated
 this number by one for as long as the rule was a bare keyword search.
 
+Also writes ``process_narrow.png``: the same stages, notes and counts as a
+vertical list, for a phone-width column.
+
 Run:  python scripts/make_process_figure.py
 """
 
@@ -63,6 +66,7 @@ JOBS = RESULTS / "hardware-jobs.md"
 LEDGER = ROOT / "docs" / "PREDICTIONS.md"
 DECISIONS = ROOT / "docs" / "DECISIONS.md"
 OUT = ROOT / "docs" / "figures" / "web" / "process.png"
+NARROW = OUT.with_name("process_narrow.png")   # the same content as a vertical list
 
 GENERATED = {"hardware-jobs.md"}          # provenance table, makes no claims
 CORRECTION = re.compile(r"retract|corrected|walked back|superseded", re.I)
@@ -308,6 +312,61 @@ def gather():
             "qpu": int(totals.group(4))}
 
 
+def draw_narrow(hardware_note: str, falsified_note: str, summary: str, footer: str) -> None:
+    """The same stages, notes and counts as a vertical list, for a phone-width column.
+
+    3.6 in wide at 200 dpi, so text set at 8 to 9.5 pt is still about 9 to 11 px
+    when the 720 px image is shown 300 px wide. Every string is the wide figure's
+    own, passed in from ``main`` and re-wrapped; nothing is retyped here.
+    """
+    import textwrap
+
+    def flow(text: str, width: int) -> str:
+        return textwrap.fill(" ".join(text.split()), width)
+
+    fig, ax = plt.subplots(figsize=(3.6, 11.6))
+    ax.set_xlim(0, 10)
+    ax.set_ylim(-15.7, 0.45)
+    ax.axis("off")
+    line, x_dot, x_text = 0.265, 0.75, 1.65   # one text line, in axis units
+    y, dots = 0.0, []
+    for i, (title, adds, checked, _files) in enumerate(STAGES):
+        dots.append(y - 0.5 * line)
+        ax.text(x_text, y, " ".join(title.split()), va="top", fontsize=9.5,
+                weight="bold", color=INK)
+        body = flow(adds, 44)
+        ax.text(x_text, y - 1.15 * line, body, va="top", fontsize=8.2, color="0.38")
+        rows = body.count("\n") + 1
+        check = flow("checked by: " + checked, 44)
+        ax.text(x_text, y - (1.15 + rows) * line, check, va="top", fontsize=8.2,
+                color=CHECK)
+        y -= (1.15 + rows + check.count("\n") + 1 + 1.0) * line
+    ax.add_patch(FancyArrowPatch((x_dot, dots[0]), (x_dot, y + 0.3 * line),
+                                 arrowstyle="-|>", mutation_scale=14, color="0.72",
+                                 lw=2.0, zorder=1))
+    for i, dot in enumerate(dots):
+        ax.plot(x_dot, dot, "o", ms=13, color=INK, zorder=3)
+        ax.text(x_dot, dot, str(i + 1), ha="center", va="center", color="white",
+                fontsize=8.5, weight="bold", zorder=4)
+
+    y -= 1.2 * line
+    note = flow(hardware_note, 46)
+    ax.text(0.3, y, note, va="top", fontsize=8.8, color=HARDWARE)
+    y -= (note.count("\n") + 1 + 1.2) * line * 1.08
+    note = flow(falsified_note, 44)
+    ax.text(0.3, y, note, va="top", fontsize=8.8, color=ACCENT, weight="bold")
+    y -= (note.count("\n") + 1 + 1.8) * line * 1.08
+    ax.text(0.45, y, "\n".join(flow(part, 47) for part in summary.splitlines()),
+            va="top", fontsize=8.5, color=INK,
+            bbox=dict(boxstyle="round,pad=0.5", facecolor=BOX, edgecolor="#C6D3E4"))
+    fig.text(0.5, 0.008, flow(footer, 60), ha="center", va="bottom", fontsize=7.5,
+             color="0.35")
+    fig.suptitle("What I built, in the order I built it,\nand what checked each step",
+                 fontsize=11.5, y=0.992)
+    fig.subplots_adjust(left=0.03, right=0.97, top=0.94, bottom=0.075)
+    fig.savefig(NARROW, dpi=200)
+
+
 def main() -> None:
     starts = check_order()
     d = gather()
@@ -337,40 +396,45 @@ def main() -> None:
     # The two decisions worth attaching to a stage rather than to a date. Naming
     # the prediction matters: "a prediction was falsified" is a claim about
     # temperament, and only the actual prediction makes it checkable.
-    ax.text(3, -1.14, f"{d['jobs']} IBM jobs, {d['circuits']} circuits, {d['qpu']} "
-            f"seconds\nof quantum processor time in all.\nAn experiment was "
-            f"designed,\ncosted, and then not run: it has no\nplan file, so it is "
-            f"in DECISIONS.md.",
+    hardware_note = (f"{d['jobs']} IBM jobs, {d['circuits']} circuits, {d['qpu']} "
+                     f"seconds\nof quantum processor time in all.\nAn experiment was "
+                     f"designed,\ncosted, and then not run: it has no\nplan file, so it is "
+                     f"in DECISIONS.md.")
+    falsified_note = ("Predicted: the tuner would converge\nless reliably at penalty "
+                      "weights on\nBOTH sides of the derived one.\nBelow it, reliability never "
+                      "drops.\nFALSIFIED, and published as such.")
+    ax.text(3, -1.14, hardware_note,
             ha="center", va="top", fontsize=10.5, color=HARDWARE)
-    ax.text(7, -1.14, "Predicted: the tuner would converge\nless reliably at penalty "
-            "weights on\nBOTH sides of the derived one.\nBelow it, reliability never "
-            "drops.\nFALSIFIED, and published as such.",
+    ax.text(7, -1.14, falsified_note,
             ha="center", va="top", fontsize=10.5, color=ACCENT, weight="bold")
 
     fig.suptitle("What I built, in the order I built it, and what checked each step",
                  fontsize=15.5, y=0.955)
     fig.subplots_adjust(left=0.02, right=0.98, top=0.90, bottom=0.20)
 
-    fig.text(
-        0.5, 0.125,
+    summary = (
         f"Each stage rests on the one before it, and none was trusted on its own.\n"
         f"{d['predictions']} registered predictions across {d['plans']} "
         f"pre-registrations: {d['held']} held, {d['falsified']} falsified, "
         f"{d['rules']} resolved by a decision rule rather than a directional claim"
         + (f", {d['pending']} awaiting its run.\n" if d["pending"] else ".\n") +
         f"{d['corrected']} of {d['writeups']} write-ups carry a correction or a "
-        f"retraction. Being wrong was the normal case, not the exception.",
+        f"retraction. Being wrong was the normal case, not the exception.")
+    footer = ("The stage order is checked against the repository: the script refuses "
+              "to draw unless each stage's modules first appear no earlier than the "
+              "previous stage's. Within a stage, the order is dependency order.")
+    fig.text(
+        0.5, 0.125, summary,
         ha="center", va="center", fontsize=10.5, color=INK,
         bbox=dict(boxstyle="round,pad=0.5", facecolor=BOX, edgecolor="#C6D3E4"))
-    fig.text(0.5, 0.032,
-             "The stage order is checked against the repository: the script refuses "
-             "to draw unless each stage's modules first appear no earlier than the "
-             "previous stage's. Within a stage, the order is dependency order.",
+    fig.text(0.5, 0.032, footer,
              ha="center", fontsize=10, color="0.35")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT, dpi=140, bbox_inches="tight")
     print(f"wrote {OUT}")
+    draw_narrow(hardware_note, falsified_note, summary, footer)
+    print(f"wrote {NARROW}")
     for i, ((title, *_), start) in enumerate(zip(STAGES, starts), 1):
         print(f"  {i}. {title.replace(chr(10), ' '):<40} earliest module {start}")
     print(f"  order check passed; {d['predictions']} predictions in "

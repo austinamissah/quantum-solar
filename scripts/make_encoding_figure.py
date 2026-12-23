@@ -42,6 +42,9 @@ none of the arithmetic in this figure is restated here where it could drift from
 the implementation. The script then REFUSES TO DRAW unless the totals it computed
 match the ones published in `docs/results/slack-free-encoding.md`.
 
+Also writes ``encoding_narrow.png``: the same four panels and the same numbers,
+one panel per row, for a phone-width column.
+
 Run:  python scripts/make_encoding_figure.py
 """
 
@@ -73,6 +76,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SNAPSHOT = ROOT / "docs" / "figures" / "web" / "schedule_real_day.json"
 STUDY = ROOT / "docs" / "results" / "slack-free-encoding.md"
 OUT = ROOT / "docs" / "figures" / "web" / "encoding.png"
+NARROW = OUT.with_name("encoding_narrow.png")   # the same four panels, one per row
 
 BUCKET = "summer_weekday"
 SPACING = 5   # asserted below to equal max_sound_spacing on this instance
@@ -115,7 +119,7 @@ def trajectory(problem, solution) -> np.ndarray:
 
 
 def draw_schedule(ax, problem, soc, *, title, marks, mark_label, band, bits_each,
-                  band_note=None):
+                  band_note=None, narrow=False):
     """One encoding: the band it enforces, where it enforces it, and the path.
 
     A tightened band is drawn as a segment **at each checkpoint only**, not across
@@ -139,18 +143,118 @@ def draw_schedule(ax, problem, soc, *, title, marks, mark_label, band, bits_each
         ax.plot(m, soc[m], "o", color=AUX, ms=6, zorder=5)
 
     ax.set_xlim(-0.6, t + 0.6)
-    ax.set_ylim(-0.6, problem.capacity + 3.2)
+    ax.set_ylim(-0.6, problem.capacity + (5.9 if narrow else 3.2))
     ax.set_xticks([0, 6, 12, 18, 24])
     ax.set_yticks([0, problem.capacity / 2, problem.capacity])
     ax.set_xlabel("hour")
-    ax.set_title(title, fontsize=12)
-    ax.text(0.5, problem.capacity + 2.8,
+    ax.set_title(title, fontsize=9.5 if narrow else 12)
+    ax.text(0.5, problem.capacity + (5.5 if narrow else 2.8),
             f"{len(marks)} × {bits_each} bit{'s' if bits_each != 1 else ''} "
-            f"= {len(marks) * bits_each} auxiliary qubits   ({mark_label})",
-            fontsize=9.5, color=AUX, va="top")
+            f"= {len(marks) * bits_each} auxiliary qubits"
+            + ("\n" if narrow else "   ") + f"({mark_label})",
+            fontsize=8 if narrow else 9.5, color=AUX, va="top")
     if band_note:
-        ax.text(0.5, problem.capacity + 1.5, band_note, fontsize=9,
-                color="#2A6099", va="top")
+        ax.text(0.5, problem.capacity + (2.9 if narrow else 1.5), band_note,
+                fontsize=8 if narrow else 9, color="#2A6099", va="top")
+
+
+def draw_narrow(problem, exact_solution, cp_solution, *, totals, exact_slots, cp_slots,
+                bits_each, aux_counts, half, headroom, e, n_max, k0) -> None:
+    """The same four panels stacked in one column, for a phone-width screen.
+
+    3.6 in wide at 200 dpi, so text set at 8 to 9.5 pt is still about 9 to 11 px
+    when the 720 px image is shown 300 px wide. Same numbers as the wide figure:
+    every value is passed in from ``main``, none is recomputed or retyped here.
+    """
+    import textwrap
+
+    t, decision_bits = problem.num_slots, 2 * problem.num_slots
+    fig, (ax_exact, ax_cp, ax_sound, ax_bars) = plt.subplots(
+        4, 1, figsize=(3.6, 13.4), gridspec_kw={"height_ratios": [1.0, 1.0, 0.95, 0.55]})
+    for ax in (ax_exact, ax_cp, ax_sound, ax_bars):
+        ax.tick_params(labelsize=8)
+        ax.xaxis.label.set_size(8.5)
+        ax.yaxis.label.set_size(8.5)
+
+    draw_schedule(
+        ax_exact, problem, trajectory(problem, exact_solution), narrow=True,
+        title=f"Exact: a slack register at\nevery interior hour, {totals['exact']} qubits",
+        marks=exact_slots, mark_label=f"{len(exact_slots)} interior hours",
+        band=(0.0, problem.capacity), bits_each=bits_each[0],
+    )
+    draw_schedule(
+        ax_cp, problem, trajectory(problem, cp_solution), narrow=True,
+        title=f"Checkpoint({SPACING}, banded): pinned every\n{SPACING}th hour, "
+              f"{totals['cp5band']} qubits,\nand the same ${cp_solution.true_energy:.2f} bill",
+        marks=cp_slots, mark_label=f"every {SPACING}th hour",
+        band=(half * e, problem.capacity - half * e), bits_each=bits_each[1],
+        band_note=f"pinned inside the tightened band\n[{half * e:g}, "
+                  f"{problem.capacity - half * e:g}] kWh, and free in between",
+    )
+    for ax in (ax_exact, ax_cp):
+        ax.set_ylabel("state of charge (kWh)", fontsize=8.5)
+        ax.set_xlabel("hour", fontsize=8.5)
+
+    j = np.arange(SPACING + 1)
+    envelope = np.minimum(j, SPACING - j)
+    ax_sound.fill_between(j, -envelope, envelope, color=BAND, zorder=1)
+    ax_sound.plot(j, envelope, color=INK, lw=1.6, zorder=3)
+    ax_sound.plot(j, -envelope, color=INK, lw=1.6, zorder=3)
+    for edge in (headroom, -headroom):
+        ax_sound.axhline(edge, color=AUX, ls="--", lw=1.4, zorder=4)
+    ax_sound.plot([0, SPACING], [0, 0], "o", color=AUX, ms=7, zorder=5)
+    ax_sound.set_xlim(-0.35, SPACING + 0.35)
+    ax_sound.set_ylim(-headroom - 2.9, headroom + 1.2)
+    ax_sound.set_xticks(j)
+    ax_sound.set_yticks(range(-headroom, headroom + 1))
+    ax_sound.set_xlabel(f"slots after a checkpoint  (gap k = {SPACING})", fontsize=8.5)
+    ax_sound.set_ylabel("grid steps from the pin", fontsize=8.5)
+    ax_sound.set_title("Why pinning every 5th hour is enough", fontsize=9.5)
+    ax_sound.text(SPACING / 2, headroom * 0.30,
+                  f"rises at most j,\nmust fall within k−j\n"
+                  f"⌊k/2⌋ = {half} steps, either way",
+                  ha="center", va="center", fontsize=8, color=INK)
+    ax_sound.text(SPACING / 2, headroom + 0.5,
+                  f"headroom min(k₀, n_max−k₀) = {headroom}",
+                  ha="center", va="bottom", fontsize=8, color=AUX)
+    ax_sound.text(SPACING / 2, -headroom - 0.55,
+                  f"sound iff ⌊k/2⌋ ≤ min(k₀, n_max−k₀):\n{half} ≤ {headroom} ✓\n"
+                  f"(k={SPACING} is the ceiling, no margin)",
+                  ha="center", va="top", fontsize=8, color=AUX, weight="bold")
+
+    labels = [f"Exact\n{totals['exact']} qubits",
+              f"Checkpoint\n({SPACING}, banded)\n{totals['cp5band']} qubits"]
+    y = np.arange(2)
+    ax_bars.barh(y, [decision_bits, decision_bits], color=DECISION, height=0.5)
+    ax_bars.barh(y, aux_counts, left=decision_bits, color=AUX, height=0.5)
+    for i, aux in enumerate(aux_counts):
+        ax_bars.text(decision_bits + aux + 2, i, f"{decision_bits} + {aux}",
+                     va="center", fontsize=8.5, color=INK)
+    ax_bars.set_yticks(y)
+    ax_bars.set_yticklabels(labels, fontsize=8)
+    ax_bars.invert_yaxis()
+    ax_bars.set_xlim(0, max(totals.values()) * 1.32)
+    ax_bars.set_xlabel("qubits", fontsize=8.5)
+    ax_bars.set_title("The decision bits are the same;\nthe slack is what goes", fontsize=9.5)
+    ax_bars.legend(handles=[Patch(color=DECISION, label=f"decision bits (2T = {decision_bits})"),
+                            Patch(color=AUX, label="auxiliary / slack")],
+                   fontsize=7.5, loc="upper center", bbox_to_anchor=(0.4, -0.42),
+                   ncol=2, frameon=False, columnspacing=1.0, handlelength=1.2)
+
+    fig.suptitle("Where the qubits go, and how the\nslack-free encoding removes them",
+                 fontsize=11.5, y=0.992)
+    note = (
+        f"Real Golden CO instance: {t} hours, {problem.capacity:g} kWh at "
+        f"{problem.charge_energy:g} kWh/slot, so the SoC grid has {n_max + 1} levels "
+        f"and S₀ sits at level {k0}. Both panels show that encoding's OWN optimum. "
+        f"Checkpointing is an inner approximation and is SOUND: every zero-penalty "
+        f"assignment is genuinely feasible, so its optimum can be suboptimal but "
+        f"never infeasible. On this instance it gives up nothing."
+    )
+    fig.text(0.5, 0.008, textwrap.fill(note, 62), ha="center", va="bottom",
+             fontsize=7.5, color="0.35")
+    fig.subplots_adjust(left=0.25, right=0.96, top=0.925, bottom=0.135, hspace=0.50)
+    fig.savefig(NARROW, dpi=200)
 
 
 def main() -> None:
@@ -296,6 +400,11 @@ def main() -> None:
     OUT.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT, dpi=140, bbox_inches="tight")
     print(f"wrote {OUT}")
+    draw_narrow(problem, exact_solution, cp_solution, totals=totals,
+                exact_slots=exact_slots, cp_slots=cp_slots,
+                bits_each=(exact_bits_each, cp_bits_each), aux_counts=aux_counts,
+                half=half, headroom=headroom, e=e, n_max=n_max, k0=k0)
+    print(f"wrote {NARROW}")
     print(f"  exact    {len(exact_slots)} interior hours × {exact_bits_each} bits "
           f"= {exact_aux} aux  →  {totals['exact']} qubits  [matches the study]")
     print(f"  cp{SPACING}band  {len(cp_slots)} checkpoints × {cp_bits_each} bit "
