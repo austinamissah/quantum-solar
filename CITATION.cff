@@ -5,8 +5,8 @@ authors:
   - family-names: Amissah
     given-names: Austin
     website: "https://amissah.net"
-version: "1.0.2"
-date-released: 2026-09-02
+version: "1.1.0"
+date-released: 2026-12-23
 doi: 10.5281/zenodo.22105805
 license: MIT
 identifiers:
@@ -31,7 +31,8 @@ abstract: >-
   cost of overshooting it; and in-constraint probability used as a post-hoc
   selector among tuning restarts. Only the first appears to be new, on a
   prior-art scan whose limits are recorded in docs/FINDINGS.md; the other two
-  are rediscoveries, kept for their measurements. Six small pre-registered
-  hardware runs on ibm_fez back the device-level claims. Not a claim of
-  quantum advantage: an exact dynamic program solves every instance here in
-  microseconds.
+  are rediscoveries, kept for their measurements. Nine small pre-registered
+  hardware runs on ibm_fez and ibm_kingston back the device-level claims, and
+  one circuit was compared across IBM, IQM, Rigetti and Quantum Inspire
+  machines. Not a claim of quantum advantage: an exact dynamic program solves
+  every instance here in microseconds.

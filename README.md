@@ -168,7 +168,7 @@ Each release is archived on Zenodo under the concept DOI
 metadata in `CITATION.cff`.
 
 > Amissah, A. (2026). *quantum-solar: an exactly-solved battery-scheduling instance
-> for QAOA method work, with a slack-free encoding* (v1.0.2). Zenodo.
+> for QAOA method work, with a slack-free encoding* (v1.1.0). Zenodo.
 > https://doi.org/10.5281/zenodo.22105805
 
 ## How this work gets made
