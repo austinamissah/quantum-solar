@@ -19,19 +19,29 @@ replicates of 998 shots of one six-qubit circuit on 2026-12-21, Rigetti's on 202
 and one calibration per machine: this ranks no vendor in general.**
 
 **The platforms, as they were to use.**
-- **IBM, direct.** Free on the Open Plan. The compiler picks qubits across the whole device, and error
-  mitigation was switched off explicitly.
-- **IQM Resonance.** It sends a circuit as given, with no routing, so the qubits were chosen here from its
-  calibration data, and mitigation was set off explicitly. One replicate ran 90 seconds and cost 67.50
-  credits; whether the bill is correct is a question with IQM.
-- **Quantum Inspire.** Free, with no routing and no mitigation option. Its server rounds every rotation
-  angle to 5°, so Tuna-9 is compared with IBM running the same rounded circuit. Its known-answer test was
-  right on 20 of 20 shots, yet the main arm scored worse than noise in every replicate.
-- **Open Quantum.** One account, one OpenQASM file and a quote in credits before each job, for four
-  vendors; 25 free credits. An outage at one of its providers failed seven test jobs on four machines on
+- **IBM, direct.** Free on the Open Plan, with an account from <https://quantum.cloud.ibm.com>. The compiler
+  picks qubits across the whole device, and error mitigation was switched off explicitly.
+- **IQM Resonance.** 30 free credits with an account from <https://resonance.meetiqm.com>. It sends a
+  circuit as given, with no routing, so the qubits were chosen here from its calibration data, and
+  mitigation was set off explicitly. One replicate ran 90 seconds and cost 67.50 credits, more than the
+  free allowance; whether the bill is correct is a question with IQM.
+- **Quantum Inspire.** Free, with an account from <https://www.quantum-inspire.com>; no routing and no
+  mitigation option. Its server rounds every rotation angle to 5°, so Tuna-9 is compared with IBM running
+  the same rounded circuit. Its known-answer test was right on 20 of 20 shots, yet the main arm scored
+  worse than noise in every replicate.
+- **Open Quantum.** One account, from <https://www.openquantum.com>, one OpenQASM file and a quote in
+  credits before each job, for four vendors; 25 free credits. An outage at one of its providers failed seven test jobs on four machines on
   2026-12-20, each refunded, and support explained it the next day. Since then a Bell-pair control on
   Rigetti returned 00 or 11 on 18 of 20 shots, and its known-answer test was right on 16 of 20. A job returns counts, a calibration snapshot and a signed
   proof, not the circuit as executed or the qubits used. Rigetti's and IonQ's counts come keyed with qubit 0 first.
+
+**Repeating it.** `python scripts/cross_vendor_analysis.py` rebuilds every score from the committed counts,
+with no account. A new run uses the accounts above: IBM's saved once with `QiskitRuntimeService.save_account`,
+IQM's token in `~/.iqm.env` (`IQM_TOKEN`), Quantum Inspire's from `qi login`, and Open Quantum's key in
+`~/.openquantum.env` (`OPENQUANTUM_CLIENT_ID`, `OPENQUANTUM_CLIENT_SECRET`). `iqm-client` and
+`qiskit-quantuminspire` sit in their own environments, `.venv-iqm` and `.venv-qi`.
+`python scripts/cross_vendor_run.py --help` lists the stages; each prints its plan and sends nothing
+without `--yes-submit` or `--yes-spend-money`.
 
 **Not yet done.** IonQ's known-answer test was right on 100 of 100 shots; its arm is not open. Rigetti's arm was registered
 with its prediction (estimate 0.579 against IBM's 0.110) before it ran. AQT's arm and IQM's route through Open Quantum are closed. No second-day run has been made.
