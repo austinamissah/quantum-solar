@@ -371,7 +371,10 @@ def test_open_quantum_counts_are_read_with_bit_0_last_and_rigettis_step_zero_is_
     assert counts == {"000111": 16, "010111": 3, "000110": 1} == job["counts"]
     assert run.bit_order(counts) == {"verdict": "as expected", "top": "000111", "share": 0.8}
     assert run.open_quantum_counts({"10": 3, "1 0": 2, "01": 1}, "rigetti:cepheus-1-108q") == {"01": 5, "10": 1}
-    for unshown in ("aqt:ibex-q1", "ionq:forte-1", "ionq:forte-ent", "iqm:emerald"):
+    ionq = next(j for j in recorded if j["job_id"].startswith("df9e57b7"))
+    assert ionq["output"] == {"111000": 100} and ionq["bit_order_as_returned"]["verdict"] == "reversed"
+    assert run.open_quantum_counts(ionq["output"], ionq["device_short_code"]) == {"000111": 100} == ionq["counts"]
+    for unshown in ("aqt:ibex-q1", "ionq:forte-1", "iqm:emerald"):
         with pytest.raises(ValueError, match="no step zero has shown the bit order"):
             run.open_quantum_counts({"111000": 20}, unshown)
 

@@ -263,23 +263,26 @@ def test_the_at_a_glance_page_states_the_recorded_results_and_where_each_machine
     assert all(j["message"] == "Edge component failed" and j["submitted"] < "2026-12-21" for j in failed)
     assert "failed seven test jobs on four machines on 2026-12-20, each refunded" in text
     completed = [j for j in jobs if j["status"] == "Completed"]
-    spent = sum(j["quote_credits"] for j in completed)
-    assert {j["short_code"] for j in completed} == {"rigetti:cepheus-1-108q"}
-    assert rows["Rigetti Cepheus-1-108Q"][4] == f"{spent} of 25 free credits" and "25 free credits" in text
-    waiting = [j for j in jobs if j["status"] in run.ACTIVE_STATUSES]
-    assert [(j["short_code"], j["status"]) for j in waiting] == [("ionq:forte-ent", "Queued")]
-    held = sum(j["quote_credits"] for j in waiting)
-    assert rows["IonQ Forte Enterprise"][1] == "known-answer test queued" and rows["IonQ Forte Enterprise"][4] == f"{held} credits held"
-    assert step_zero["balance_credits"] == main["balance_credits"] == 25 - spent - held
+    spent = {code: sum(j["quote_credits"] for j in completed if j["short_code"] == code)
+             for code in ("rigetti:cepheus-1-108q", "ionq:forte-ent")}
+    assert {j["short_code"] for j in completed} == set(spent)
+    assert rows["Rigetti Cepheus-1-108Q"][4] == f"{spent['rigetti:cepheus-1-108q']} of 25 free credits" and "25 free credits" in text
+    assert not [j for j in jobs if j["status"] in run.ACTIVE_STATUSES]
+    assert rows["IonQ Forte Enterprise"][1] == "known-answer test passed"
+    assert rows["IonQ Forte Enterprise"][4] == f"{spent['ionq:forte-ent']} of 25 free credits"
+    assert step_zero["balance_credits"] == main["balance_credits"] == 25 - sum(spent.values())
     aqt = [j for j in jobs if j["short_code"] == "aqt:ibex-q1"]
     assert [j["status"] for j in aqt] == ["Failed"] and rows["AQT IBEX Q1"][1] == "no job completed"
     bell = next(j for j in control["jobs"] if j["status"] == "Completed")
     assert bell["counts"]["00"] + bell["counts"]["11"] == 18 and sum(bell["counts"].values()) == 20
     assert "returned 00 or 11 on 18 of 20 shots" in text
-    chain = next(j for j in step_zero["jobs"] if j["status"] == "Completed")
+    chain = next(j for j in step_zero["jobs"] if j["status"] == "Completed" and j["machine"].startswith("Rigetti"))
     assert chain["counts"]["000111"] == 16 and sum(chain["counts"].values()) == 20
     assert chain["bit_order_as_returned"]["verdict"] == "reversed" and "keyed with qubit 0 first" in text
     assert "its known-answer test was right on 16 of 20" in text
+    ionq = next(j for j in step_zero["jobs"] if j["status"] == "Completed" and j["short_code"] == "ionq:forte-ent")
+    assert ionq["counts"] == {"000111": 100} and ionq["bit_order_as_returned"]["verdict"] == "reversed"
+    assert "IonQ's known-answer test was right on 100 of 100 shots; its arm is not open." in text
 
     # where the unscored arms stand: tied to the records, so a run cannot leave this page behind
     sent = [e for e in ledger if e["stage"] in ("main", "second-day")]

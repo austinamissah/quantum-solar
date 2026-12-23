@@ -1567,8 +1567,9 @@ def device_codes(management, scheduler, organization) -> dict:
 
 #: Devices whose Open Quantum counts are keyed with qubit 0 first, each shown by its own
 #: step zero: Rigetti's chain circuit returned 111000 on 16 of 20 shots (job 2e0c1f51,
-#: 2026-12-21). A device absent from here has no step-zero answer, so its order is unknown.
-OPEN_QUANTUM_QUBIT_0_FIRST = {"rigetti:cepheus-1-108q"}
+#: 2026-12-21), IonQ Forte Enterprise's on 100 of 100 (job df9e57b7, sent 2026-12-22).
+#: A device absent from here has no step-zero answer, so its order is unknown.
+OPEN_QUANTUM_QUBIT_0_FIRST = {"rigetti:cepheus-1-108q", "ionq:forte-ent"}
 
 
 def open_quantum_counts(counts: dict, short_code: str) -> dict:
