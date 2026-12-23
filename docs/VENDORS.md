@@ -1,7 +1,7 @@
 # Six machines from five vendors, at a glance
 
 **Verdict: four machines have a scored result, and on this circuit, on these days, `ibm_kingston` degraded
-least. AQT's and IonQ's, reached through Open Quantum, have no score yet.** State on 2026-12-22.
+least. AQT's and IonQ's, reached through Open Quantum, have no score yet.** State on 2026-12-23.
 
 | machine | reached through | status | normalized TVD | against IBM | cost | what stood out |
 |---|---|---|---:|---|---|---|
@@ -9,7 +9,7 @@ least. AQT's and IonQ's, reached through Open Quantum, have no score yet.** Stat
 | IQM Emerald | IQM Resonance | ran | 0.563 | WORSE THAN IBM | 83.25 credits billed against 30 free | runs the circuit as sent; billed by the second |
 | Tuna-9 | Quantum Inspire | ran | 1.304 | WORSE THAN IBM | free | rounds angles to 5°; worse than uniform noise, cause not established |
 | Rigetti Cepheus-1-108Q | Open Quantum | ran | 1.115 | WORSE THAN IBM | 12 of 25 free credits | worse than uniform noise; its prediction held |
-| IonQ Forte Enterprise | Open Quantum | known-answer test queued | | | 5 credits held | stands in for Forte-1, in maintenance |
+| IonQ Forte Enterprise | Open Quantum | known-answer test passed | | | 5 of 25 free credits | stands in for Forte-1, in maintenance |
 | AQT IBEX Q1 | Open Quantum | no job completed | | | none | its one test job failed; not accepting jobs since |
 
 Lower is better; 1.0 is uniform noise and 0.221 a perfect machine at this shot count. "Ran" is ten
@@ -31,7 +31,7 @@ and one calibration per machine: this ranks no vendor in general.**
   vendors; 25 free credits. An outage at one of its providers failed seven test jobs on four machines on
   2026-12-20, each refunded, and support explained it the next day. Since then a Bell-pair control on
   Rigetti returned 00 or 11 on 18 of 20 shots, and its known-answer test was right on 16 of 20. A job returns counts, a calibration snapshot and a signed
-  proof, not the circuit as executed or the qubits used. Rigetti's counts come keyed with qubit 0 first.
+  proof, not the circuit as executed or the qubits used. Rigetti's and IonQ's counts come keyed with qubit 0 first.
 
-**Not yet done.** IonQ's known-answer test is queued and its arm is not open. Rigetti's arm was registered
+**Not yet done.** IonQ's known-answer test was right on 100 of 100 shots; its arm is not open. Rigetti's arm was registered
 with its prediction (estimate 0.579 against IBM's 0.110) before it ran. AQT's arm and IQM's route through Open Quantum are closed. No second-day run has been made.
