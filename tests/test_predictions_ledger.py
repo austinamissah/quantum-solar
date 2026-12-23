@@ -218,7 +218,7 @@ def test_exploratory_plans_link_real_files_and_leave_the_counts_alone():
         assert (DOCS / entry["plan"]).is_file(), f"no such plan: {entry['plan']}"
         assert (DOCS / entry["result"]).is_file(), f"no such result: {entry['result']}"
         assert "Exploratory and post hoc." in flatten((DOCS / entry["plan"]).read_text())
-    assert "**Counts: 31 predictions — 14 held, 10 falsified, 6 rule verdicts, 1 not run.**" in PRED_TEXT
+    assert "**Counts: 31 predictions — 15 held, 10 falsified, 6 rule verdicts, 0 not run.**" in PRED_TEXT
 
 
 def test_every_row_names_a_real_plan_and_a_real_result():
@@ -357,24 +357,31 @@ def test_the_falsified_rows_land_where_their_writeups_report_them():
     assert actual == expected
 
 
-def test_not_run_is_the_one_registered_run_awaiting_submission():
-    """Sixteen of seventeen ran; the declined experiment never reached a plan file.
+def test_no_row_is_not_run_and_the_cross_vendor_row_follows_the_spending_ledger():
+    """All seventeen ran; the declined experiment never reached a plan file.
 
-    The *not run* row is tied to the spending ledger holding no main-run job on an arm
-    that carries a prediction, so the row cannot outlive such a run: once one is recorded
-    this fails until the row is revisited.
+    The cross-vendor row is tied to the spending ledger: its one prediction is Rigetti's,
+    so a main-run job on another Open Quantum arm fails this until the row is revisited.
     """
-    pending = [r for r in ROWS if r["verdict"] == "not run"]
-    assert [Path(r["plan"]).name for r in pending] == ["hardware-run-cross-vendor.md"]
+    assert not [r for r in ROWS if r["verdict"] == "not run"]
+    row = next(r for r in ROWS if Path(r["plan"]).name == "hardware-run-cross-vendor.md")
     spending = RESULTS / "cross_vendor_ledger.json"
-    entries = json.loads(spending.read_text()) if spending.exists() else []
+    entries = json.loads(spending.read_text())
     main = {e["machine"] for e in entries
-            if e["stage"] not in {"step-zero", "control", "direct-step-zero"}}
-    assert main <= {"ibm_kingston", "QI Tuna-9", "IQM Emerald"}, "a main-run job with a prediction is recorded: revisit the row"
+            if e["stage"] not in {"step-zero", "control", "direct-step-zero", "direct-diagnostic"}}
+    assert main == {"ibm_kingston", "QI Tuna-9", "IQM Emerald", "Rigetti Cepheus-1-108Q"}, (
+        "a main-run job on another arm is recorded: revisit the row")
+    done = json.loads((RESULTS / "cross_vendor_analysis.json").read_text())["against_ibm"]
+    pair = done["Rigetti Cepheus-1-108Q through Open Quantum"]
+    assert (pair["predicted"], pair["verdict"], pair["prediction"]) == ("WORSE THAN IBM", "WORSE THAN IBM", "held")
+    assert row["verdict"] == "held"
+    assert (f"Rigetti's ran 2026-12-22 at {pair['gap']:+.3f} [{pair['low']:+.3f}, {pair['high']:+.3f}] against IBM, "
+            "WORSE THAN IBM") in flatten(PRED_TEXT)
     assert "`ibm_kingston`, Tuna-9 and IQM Emerald main arms ran 2026-12-21 and carry no prediction" in flatten(PRED_TEXT)
+    assert "AQT's and IonQ's arms have no prediction and have not run" in flatten(PRED_TEXT)
     assert "REGISTERED 2026-12-20. Step zero through Open Quantum resumed 2026-12-21 and Rigetti has passed" in flatten(
-        (DOCS / pending[0]["plan"]).read_text())
-    assert "*not run* is one row: sixteen of the seventeen pre-registrations ran" in flatten(PRED_TEXT)
+        (DOCS / row["plan"]).read_text())
+    assert "No row is *not run*: all seventeen pre-registrations ran" in flatten(PRED_TEXT)
     assert "DECISIONS.md" in PRED_TEXT
 
 
